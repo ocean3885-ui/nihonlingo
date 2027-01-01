@@ -14,7 +14,7 @@ import { generateTTS } from '@/lib/tts';
 import WordExtractor from './WordExtractor';
 import JSONWordImporter from './JSONWordImporter';
 import TTSRegenerator from '@/components/admin/TTSRegenerator';
-import { ACTIVE_LANGUAGE, formatDate } from '@/lib/utils';
+import { ACTIVE_LANGUAGE, formatDate, getPublicUrl } from '@/lib/utils';
 
 const POS_MAP: Record<string, string> = {
   'noun': '명사', 'verb': '동사', 'adjective': '형용사', 'adverb': '부사',
@@ -49,12 +49,7 @@ function getMeaningDisplay(meaning: any): string {
 }
 
 function getFullAudioUrl(path: string | null): string | null {
-  if (!path) return null;
-  if (path.startsWith('http')) return path;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET || 'holalingo';
-  if (!supabaseUrl) return path;
-  return `${supabaseUrl}/storage/v1/object/public/${bucket}/${path.replace(/^\/+/, '')}`;
+  return getPublicUrl(path);
 }
 
 export default function SentenceDetailContent({ 

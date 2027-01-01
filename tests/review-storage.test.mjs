@@ -6,21 +6,27 @@ import { PGlite } from '@electric-sql/pglite';
 
 async function fixture() {
   const db = new PGlite();
-  await db.exec(`CREATE ROLE service_role;
-    CREATE TABLE auth_users(id text PRIMARY KEY);
-    CREATE TABLE words(id bigint PRIMARY KEY);
-    CREATE TABLE sentences(id bigint PRIMARY KEY);
-    CREATE TABLE bundle(id uuid PRIMARY KEY, is_published boolean DEFAULT true, access_level text DEFAULT 'free');
-    CREATE TABLE bundle_items(id uuid PRIMARY KEY);
-    INSERT INTO auth_users VALUES ('u1'),('u2'); INSERT INTO words VALUES (1),(2); INSERT INTO sentences VALUES(1);`);
-  for (const name of ['20260508171300_add_user_sentence_interactions.sql','20260529143000_add_user_learning_interactions.sql',
-    '20260603221706_add_interaction_pinning_and_metadata.sql','20260605120000_add_current_practice_items_to_bundle_interactions.sql','20260605130000_add_user_learning_daily_activity.sql',
-    '20260605150000_add_user_learning_stats.sql','20260606100000_extend_user_learning_daily_activity.sql', '20261024090000_add_atomic_review_attempts.sql']) {
-    await db.exec(fs.readFileSync(new URL(`../supabase/migrations/${name}`, import.meta.url), 'utf8'));
-  }
   await db.exec(`
+    CREATE ROLE service_role;
+    CREATE SCHEMA IF NOT EXISTS auth;
+    CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);
+    CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT current_user::text $$;
+  `);
+  await db.exec(
+    fs.readFileSync(new URL('../supabase/migrations/20270101000000_initial_schema.sql', import.meta.url), 'utf8'),
+  );
+  await db.exec(`
+    INSERT INTO auth_users(id, email, password_hash, password_salt) VALUES
+      ('u1', 'u1@example.com', 'supabase-auth', 'supabase-auth'),
+      ('u2', 'u2@example.com', 'supabase-auth', 'supabase-auth');
+    INSERT INTO words(id, word, lang_code) OVERRIDING SYSTEM VALUE VALUES
+      (1, 'hola', 'es'),
+      (2, 'amigo', 'es');
+    INSERT INTO sentences(id, sentence, translation) OVERRIDING SYSTEM VALUE VALUES
+      (1, 'hola amigo', '안녕 친구');
     INSERT INTO user_word_interactions(user_id,word_id,correct_count,proficiency_level,streak_count,last_reviewed_at)
-    VALUES ('u1',1,1,1,1,'2020-01-01');`);
+    VALUES ('u1',1,1,1,1,'2020-01-01');
+  `);
   return db;
 }
 const payload = { attemptId:'10000000-0000-4000-8000-000000000001', sessionId:'20000000-0000-4000-8000-000000000001', type:'words', targetId:'1', mode:'word_quiz', correct:true };
@@ -102,8 +108,8 @@ test('review service preserves bundle completion and Word Fill secondary effects
   const db=await fixture();
   try {
     const bundleId='30000000-0000-4000-8000-000000000001', itemId='40000000-0000-4000-8000-000000000001';
-    await db.query('INSERT INTO bundle(id) VALUES($1)',[bundleId]);
-    await db.query('INSERT INTO bundle_items(id) VALUES($1)',[itemId]);
+    await db.query("INSERT INTO bundle(id, title, is_published, access_level) VALUES($1, 'Test bundle', true, 'free')",[bundleId]);
+    await db.query('INSERT INTO bundle_items(id, bundle_id, sentence_id) VALUES($1, $2, 1)',[itemId, bundleId]);
     await db.query("INSERT INTO user_bundle_interactions(user_id,bundle_id,is_started) VALUES('u1',$1,true)",[bundleId]);
     await db.exec("INSERT INTO user_sentence_interactions(user_id,sentence_id,proficiency_level,last_reviewed_at) VALUES('u1',1,1,'2020-01-01')");
     const items=[{id:itemId,sentence_id:1,sentences:{sentence:'hola amigo',translation:'안녕 친구',word_sentence_map:[{used_as:'hola',words:{id:1,word:'hola',meaning_ko:'안녕'}}]}}];
@@ -140,7 +146,7 @@ test('bundle word review marks word as completed for the bundle and updates bund
   const db = await fixture();
   try {
     const bundleId = '30000000-0000-4000-8000-000000000001';
-    await db.exec(`INSERT INTO bundle(id) VALUES ('${bundleId}');`);
+    await db.exec(`INSERT INTO bundle(id, title, is_published, access_level) VALUES ('${bundleId}', 'Test bundle', true, 'free');`);
     const items = [{ id: '20000000-0000-4000-8000-000000000002', words: { id: 1, word: 'hola', meaning_ko: '안녕' } }];
     const load = loadModules({
       '@/lib/supabase/admin': { createAdminClient: () => databaseClient(db) },

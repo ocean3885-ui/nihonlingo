@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, BookOpen, Info, Layers, MessageSquare, Pencil, Trash2, X, Save, Loader2, Zap, Volume2, RotateCw, Copy, Check, ChevronRight } from 'lucide-react';
 import AudioButton from '@/components/AudioButton';
+import { getPublicUrl } from '@/lib/utils';
 
 const POS_MAP: Record<string, string> = {
   'noun': '명사', 'verb': '동사', 'adjective': '형용사', 'adverb': '부사',
@@ -148,12 +149,7 @@ function highlightWord(sentence: string, wordToHighlight: string) {
 }
 
 function getFullAudioUrl(path: string | null): string | null {
-  if (!path) return null;
-  if (path.startsWith('http')) return path;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET || 'holalingo';
-  if (!supabaseUrl) return path;
-  return `${supabaseUrl}/storage/v1/object/public/${bucket}/${path.replace(/^\/+/, '')}`;
+  return getPublicUrl(path);
 }
 
 function extractMeaningString(meaning: any): string {

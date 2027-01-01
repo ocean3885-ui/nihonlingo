@@ -1,9 +1,11 @@
+import { getSupabaseStorageBucket } from "./env";
+
 export function getStorageBucket(): string {
-  const bucket = process.env.SUPABASE_STORAGE_BUCKET;
-  if (!bucket || !bucket.trim()) {
-    throw new Error('SUPABASE_STORAGE_BUCKET 환경 변수가 설정되지 않았습니다. (.env.local 확인)');
+  const bucket = getSupabaseStorageBucket();
+  if (!bucket) {
+    throw new Error('SUPABASE_STORAGE_BUCKET 환경 변수가 설정되지 않았습니다. (.env 또는 .env.local 확인)');
   }
-  return bucket.trim();
+  return bucket;
 }
 
 export function isBucketNotFoundError(error: unknown): boolean {

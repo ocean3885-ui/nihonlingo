@@ -1,14 +1,17 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import {
+  getPublicSupabaseStorageBucket,
+  getSupabaseUrl,
+  hasSupabaseEnvVars,
+} from "./supabase/env";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 // This check can be removed, it is just for tutorial purposes
-export const hasEnvVars =
-  process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+export const hasEnvVars = hasSupabaseEnvVars();
 
 // 현재 활성 학습 언어 (추후 다국어 확장을 위해 상수화)
 export const ACTIVE_LANGUAGE = 'es';
@@ -65,8 +68,8 @@ export function formatDate(iso: string | null): string {
 export function getPublicUrl(path: string | null): string | null {
   if (!path) return null;
   if (path.startsWith('http')) return path;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const bucket = process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET || 'holalingo';
+  const supabaseUrl = getSupabaseUrl();
+  const bucket = getPublicSupabaseStorageBucket();
   if (!supabaseUrl) return path;
   return `${supabaseUrl}/storage/v1/object/public/${bucket}/${path.replace(/^\/+/, '')}`;
 }
