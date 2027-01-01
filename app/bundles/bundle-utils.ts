@@ -103,7 +103,7 @@ export function getCategoryName(bundle: BundleRow, language: Language) {
     (language === 'en' ? bundle.bundle_category?.name_en : bundle.bundle_category?.name) ||
     bundle.bundle_category?.name ||
     bundle.bundle_category?.name_en ||
-    'Hola Start'
+    'Nihon Start'
   );
 }
 

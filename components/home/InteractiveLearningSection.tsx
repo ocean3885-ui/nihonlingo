@@ -1,471 +1,373 @@
-"use client";
+'use client';
 
-import {
-    CheckCircle2,
-    Repeat,
-    BarChart3,
-    Trophy,
-    MoveHorizontal,
-    PencilLine,
-    Layers3,
-} from "lucide-react";
+import { useState } from 'react';
+import { CheckCircle2, Volume2 } from 'lucide-react';
 
 interface InteractiveLearningSectionProps {
-    lang?: "ko" | "en";
+  lang?: 'ko' | 'en';
 }
 
+type WordKey = 'kesa' | 'kaigi';
+
+const wordEntries: Record<
+  WordKey,
+  {
+    word: string;
+    jlpt: string;
+    ko: string;
+    en: string;
+  }
+> = {
+  kesa: {
+    word: '今朝 (けさ)',
+    jlpt: 'N5',
+    ko: '명사 · 오늘 아침 · 今朝は寒い (오늘 아침은 춥다)',
+    en: 'Noun · this morning · 今朝は寒い (This morning is cold)',
+  },
+  kaigi: {
+    word: '会議 (かいぎ)',
+    jlpt: 'N4',
+    ko: '명사 · 회의, 미팅 · 会議に出る (회의에 참석하다)',
+    en: 'Noun · meeting · 会議に出る (to attend a meeting)',
+  },
+};
+
+const fillOptions = [
+  { id: 'omoshiroi', label: 'おもしろい', isCorrect: true },
+  { id: 'oishii', label: 'おいしい', isCorrect: false },
+  { id: 'isogashii', label: 'いそがしい', isCorrect: false },
+];
+
 const translations = {
-    ko: {
-        badge: "인터랙티브 학습",
-        title: (
-            <>
-                다양한 문제 유형으로
-                <br />
-                정말 이해했는지{" "}
-                <span className="text-[#6C9B6E]">확인하며 학습해요</span>
-            </>
-        ),
-        description: (
-            <>
-                읽고 넘어가는 것이 아니라, 직접 풀고 맞히며
-                <br className="hidden sm:block" />
-                일본어를 내 것으로 만듭니다.
-            </>
-        ),
-        card1: {
-            title: "단어 배열 퀴즈",
-            desc: "단어를 올바른 순서로 배열하며 문장 구조를 자연스럽게 익혀요.",
-        },
-        card2: {
-            title: "문장 빈칸 채우기",
-            desc: "문맥을 이해하고 빈칸을 채우며 실력을 탄탄하게 다져요.",
-        },
-        card3: {
-            title: "단어 플래시카드",
-            desc: "단어를 반복해서 보고 익히며 오래 기억할 수 있도록 도와줘요.",
-        },
-        features: [
-            {
-                title: "정확한 실력 체크",
-                desc: "다양한 문제를 통해 이해도를 정확히 확인해요.",
-            },
-            {
-                title: "반복 학습 강화",
-                desc: "틀린 문제는 다시 학습하며 자연스럽게 익혀요.",
-            },
-            {
-                title: "학습 기록 분석",
-                desc: "나의 학습 데이터를 기반으로 성장 흐름을 확인해요.",
-            },
-            {
-                title: "성취감과 동기부여",
-                desc: "단계별 학습으로 꾸준한 습관을 만들어요.",
-            },
-        ],
-        previews: {
-            quizPrompt: "저는 아침에 회의가 있어요.",
-            quizInstruction: "단어를 선택하여 문장을 완성하세요",
-            blankFeedback: "✓ 정답이에요! コーヒー",
-            blankTip: "Tip: 飲む(のむ)는 '마시다'라는 뜻으로 자주 쓰여요.",
-            flashHint: "카드를 눌러 뒤집어 보세요",
-            flashMeaning: "여행",
-            flashExample: "よい旅行を！(즐거운 여행 되세요!)",
-            flashKnow: "알고 있어요",
-            flashUnknown: "아직 헷갈려요",
-        },
-    },
-    en: {
-        badge: "Interactive Learning",
-        title: (
-            <>
-                Master Japanese with
-                <br />
-                <span className="text-[#6C9B6E]">Interactive Exercises</span>
-            </>
-        ),
-        description: (
-            <>
-                Don't just read—actively solve puzzles and complete
-                <br className="hidden sm:block" />
-                sentences to truly own the language.
-            </>
-        ),
-        card1: {
-            title: "Sentence Builder Quiz",
-            desc: "Arrange words in the correct order to naturally master sentence structures.",
-        },
-        card2: {
-            title: "Fill in the Blanks",
-            desc: "Understand the context and fill in the missing words to build solid skills.",
-        },
-        card3: {
-            title: "Word Flash Cards",
-            desc: "Review words repeatedly to ensure long-term retention and mastery.",
-        },
-        features: [
-            {
-                title: "Accurate Assessment",
-                desc: "Verify your understanding through diverse interactive problems.",
-            },
-            {
-                title: "Reinforced Learning",
-                desc: "Strengthen your memory by revisiting and correcting mistakes.",
-            },
-            {
-                title: "Progress Analytics",
-                desc: "Track your growth with data-driven insights and learning history.",
-            },
-            {
-                title: "Achievement & Motivation",
-                desc: "Build consistent habits through rewarding, step-by-step learning.",
-            },
-        ],
-        previews: {
-            quizPrompt: "I have a meeting in the morning.",
-            quizInstruction: "Tap the words to complete the sentence",
-            blankFeedback: "✓ Correct! コーヒー",
-            blankTip: "Tip: '飲む(のむ)' means 'to drink' in Japanese.",
-            flashHint: "Tap the card to flip it over",
-            flashMeaning: "Trip / Journey",
-            flashExample: "よい旅行を！ (Have a nice trip!)",
-            flashKnow: "I know it",
-            flashUnknown: "Learning",
-        },
-    },
+  ko: {
+    badge: '4가지 실전 학습 모드',
+    title: '지루할 틈 없는 참여형 일본어 트레이닝',
+    subtitle: '문장 배열부터 빈칸 채우기, 플래시카드, 그리고 단어 탭 즉시 조회까지.',
+    card1Title: '1. 단어 시트 & 후리가나 리더',
+    card1Badge: '탭하여 조회',
+    card1Translation: '오늘 아침에는 회의가 있습니다.',
+    card2Title: '2. 문장 배열 퀴즈',
+    card2Badge: '어절 블록',
+    card2Prompt: '“내일 도쿄역에서 친구를 만납니다.”',
+    card2Complete: '정확한 어순이에요!',
+    card2Hint: '아래 동사 블록을 눌러 문장을 완성하세요',
+    card3Title: '3. 문장 빈칸 채우기',
+    card3Badge: '문맥 퀴즈',
+    card3Correct: '정답! “이 책은 정말 재미있습니다.”',
+    card3Wrong: '힌트: 책(本)을 꾸미는 자연스러운 형용사를 골라 보세요.',
+    card4Title: '4. 단어 플래시카드 & 가나 철자',
+    card4Badge: 'N4 필수',
+    card4Sub: '히라가나 철자 조합',
+    card4Meaning: '= 여행',
+    card4Example: 'よい旅行を！ (즐거운 여행 되세요!)',
+    card4Hint: '가나 타일을 눌러 발음과 예문을 확인하세요',
+  },
+  en: {
+    badge: '4 Interactive Modes',
+    title: 'Hands-on Japanese Training You Will Enjoy',
+    subtitle:
+      'From sentence building and fill-in-the-blank to flashcards and instant word inspection.',
+    card1Title: '1. Word Sheet & Furigana Reader',
+    card1Badge: 'Tap to inspect',
+    card1Translation: 'I have a meeting this morning.',
+    card2Title: '2. Sentence Builder Quiz',
+    card2Badge: 'Chunk blocks',
+    card2Prompt: '“I will meet a friend at Tokyo Station tomorrow.”',
+    card2Complete: 'Perfect word order!',
+    card2Hint: 'Tap the verb block below to finish the sentence',
+    card3Title: '3. Fill in the Blank',
+    card3Badge: 'Context quiz',
+    card3Correct: 'Correct! “This book is very interesting.”',
+    card3Wrong: 'Hint: Choose the adjective that naturally describes a book (本).',
+    card4Title: '4. Flashcard & Kana Spelling',
+    card4Badge: 'N4 Core',
+    card4Sub: 'Hiragana tile builder',
+    card4Meaning: '= Trip',
+    card4Example: 'よい旅行を！ (Have a great trip!)',
+    card4Hint: 'Tap the kana tiles to reveal the example phrase',
+  },
 };
 
 export default function InteractiveLearningSection({
-    lang = "ko",
+  lang = 'ko',
 }: InteractiveLearningSectionProps) {
-    const t = translations[lang];
-    const titleLeadingClass = lang === "ko" ? "leading-[1.4] md:leading-[1.34]" : "leading-tight";
+  const t = translations[lang];
+  const [selectedWord, setSelectedWord] = useState<WordKey>('kaigi');
+  const [isVerbPlaced, setIsVerbPlaced] = useState(false);
+  const [selectedFill, setSelectedFill] = useState<string>('omoshiroi');
+  const [showCardExample, setShowCardExample] = useState(false);
 
-    return (
-        <section className="relative overflow-hidden bg-[#f8f5f1] dark:bg-zinc-950 pt-12 pb-12 transition-colors duration-300">
-            <div className="mx-auto max-w-7xl px-6 lg:px-8">
-                {/* Top Badge */}
-                <div className="flex justify-center">
-                    <div className="rounded-full border border-[#8BAA8C]/40 dark:border-emerald-500/20 bg-[#eef6ee] dark:bg-emerald-500/10 px-5 py-2 text-sm font-medium text-[#5F7D60] dark:text-emerald-300">
-                        {t.badge}
-                    </div>
-                </div>
+  const activeWord = wordEntries[selectedWord];
+  const activeFill = fillOptions.find((option) => option.id === selectedFill) ?? fillOptions[0];
 
-                {/* Heading */}
-                <div className="mx-auto mt-8 max-w-4xl text-center">
-                    <h2 className={`text-4xl font-extrabold ${titleLeadingClass} tracking-tight text-[#1c1c1c] dark:text-zinc-100 md:text-5xl lg:text-6xl break-keep`}>
-                        {t.title}
-                    </h2>
+  return (
+    <section
+      id="showcase"
+      className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-y border-editorial-border dark:border-editorial-darkBorder transition-colors duration-300"
+    >
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 py-16 sm:py-20">
+        <div className="flex flex-col items-center text-center gap-3 mb-10 sm:mb-12">
+          <span className="px-3.5 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-xs font-medium">
+            {t.badge}
+          </span>
+          <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[36px] lg:leading-[46px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep text-balance">
+            {t.title}
+          </h2>
+          <p className="text-base sm:text-[17px] text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-[620px] break-keep">
+            {t.subtitle}
+          </p>
+        </div>
 
-                    <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#666] dark:text-zinc-400 md:text-lg break-keep">
-                        {t.description}
-                    </p>
-                </div>
-
-                {/* Cards */}
-                <div className="mt-16 grid gap-6 lg:grid-cols-3">
-                    {/* Card 1 */}
-                    <LearningCard
-                        number="01"
-                        title={t.card1.title}
-                        description={t.card1.desc}
-                        accent="orange"
-                        icon={<MoveHorizontal className="h-5 w-5" />}
-                    >
-                        <SentenceArrangementPreview lang={lang} />
-                    </LearningCard>
-
-                    {/* Card 2 */}
-                    <LearningCard
-                        number="02"
-                        title={t.card2.title}
-                        description={t.card2.desc}
-                        accent="green"
-                        icon={<PencilLine className="h-5 w-5" />}
-                    >
-                        <FillBlankPreview lang={lang} />
-                    </LearningCard>
-
-                    {/* Card 3 */}
-                    <LearningCard
-                        number="03"
-                        title={t.card3.title}
-                        description={t.card3.desc}
-                        accent="yellow"
-                        icon={<Layers3 className="h-5 w-5" />}
-                    >
-                        <FlashCardPreview lang={lang} />
-                    </LearningCard>
-                </div>
-
-                {/* Bottom Features */}
-                <div className="mt-16 grid gap-4 rounded-[32px] border border-white/60 dark:border-zinc-700/40 bg-white/60 dark:bg-zinc-900/60 p-6 shadow-sm backdrop-blur md:grid-cols-2 xl:grid-cols-4">
-                    <FeatureItem
-                        icon={<CheckCircle2 className="h-5 w-5" />}
-                        title={t.features[0].title}
-                        desc={t.features[0].desc}
-                        iconBg="bg-blue-50 dark:bg-blue-500/10"
-                        iconColor="text-blue-600 dark:text-blue-400"
-                    />
-
-                    <FeatureItem
-                        icon={<Repeat className="h-5 w-5" />}
-                        title={t.features[1].title}
-                        desc={t.features[1].desc}
-                        iconBg="bg-emerald-50 dark:bg-emerald-500/10"
-                        iconColor="text-emerald-600 dark:text-emerald-400"
-                    />
-
-                    <FeatureItem
-                        icon={<BarChart3 className="h-5 w-5" />}
-                        title={t.features[2].title}
-                        desc={t.features[2].desc}
-                        iconBg="bg-amber-50 dark:bg-amber-500/10"
-                        iconColor="text-amber-600 dark:text-amber-400"
-                    />
-
-                    <FeatureItem
-                        icon={<Trophy className="h-5 w-5" />}
-                        title={t.features[3].title}
-                        desc={t.features[3].desc}
-                        iconBg="bg-rose-50 dark:bg-rose-500/10"
-                        iconColor="text-rose-600 dark:text-rose-400"
-                    />
-                </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+          {/* 1. Word Sheet & Furigana Reader */}
+          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                {t.card1Title}
+              </h3>
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-mono text-[11px] font-medium">
+                {t.card1Badge}
+              </span>
             </div>
-        </section>
-    );
-}
 
-/* -------------------------------------------------------------------------- */
-/*                                   CARD                                     */
-/* -------------------------------------------------------------------------- */
-
-function LearningCard({
-    number,
-    title,
-    description,
-    accent,
-    icon,
-    children,
-}: {
-    number: string;
-    title: string;
-    description: string;
-    accent: "orange" | "green" | "yellow";
-    icon: React.ReactNode;
-    children: React.ReactNode;
-}) {
-    const styles = {
-        orange: {
-            border: "border-[#f5d7c8] dark:border-orange-400/30",
-            bg: "bg-[#fff8f4] dark:bg-orange-950/20",
-            badge: "bg-[#f07f53]",
-        },
-        green: {
-            border: "border-[#d7e8d7] dark:border-emerald-400/30",
-            bg: "bg-[#f6fbf6] dark:bg-emerald-950/20",
-            badge: "bg-[#6C9B6E]",
-        },
-        yellow: {
-            border: "border-[#f3e2b6] dark:border-amber-400/30",
-            bg: "bg-[#fffaf0] dark:bg-amber-950/20",
-            badge: "bg-[#f2b632]",
-        },
-    };
-
-    return (
-        <div
-            className={`rounded-[32px] border p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${styles[accent].border} ${styles[accent].bg}`}
-        >
-            <div className="flex items-center gap-3">
-                <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-white ${styles[accent].badge}`}
+            <div className="p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2">
+              <div className="font-jp text-2xl sm:text-[30px] leading-[1.6] text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.52em] [&_rt]:font-medium">
+                <button
+                  type="button"
+                  onClick={() => setSelectedWord('kesa')}
+                  className={`px-1 rounded transition-colors ${
+                    selectedWord === 'kesa'
+                      ? 'bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk'
+                      : 'hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50'
+                  }`}
                 >
-                    {number}
-                </div>
+                  <ruby>
+                    今朝<rt>けさ</rt>
+                  </ruby>
+                </button>
+                は
+                <button
+                  type="button"
+                  onClick={() => setSelectedWord('kaigi')}
+                  className={`px-1 rounded transition-colors ${
+                    selectedWord === 'kaigi'
+                      ? 'bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk'
+                      : 'hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50'
+                  }`}
+                >
+                  <ruby>
+                    会議<rt>かいぎ</rt>
+                  </ruby>
+                </button>
+                があります。
+              </div>
+              <span className="text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                {t.card1Translation}
+              </span>
+            </div>
 
+            <div className="p-4 rounded border border-editorial-border dark:border-editorial-darkBorder bg-editorial-tertiaryBg/50 dark:bg-editorial-darkTertiaryBg/40 flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex items-center gap-2">
-                    <div className="text-[#444] dark:text-zinc-300">{icon}</div>
-                    <h3 className="text-lg font-bold text-[#1c1c1c] dark:text-zinc-100">{title}</h3>
+                  <span className="font-editorial font-jp text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                    {activeWord.word}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full bg-editorial-primary/10 dark:bg-editorial-darkPrimary/20 text-editorial-primary dark:text-editorial-darkPrimary font-mono text-xs font-medium">
+                    {activeWord.jlpt}
+                  </span>
                 </div>
+                <span className="text-xs sm:text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted break-keep">
+                  {activeWord[lang]}
+                </span>
+              </div>
+              <Volume2 className="w-5 h-5 shrink-0 text-editorial-primary dark:text-editorial-darkPrimary" />
+            </div>
+          </article>
+
+          {/* 2. Sentence Ordering Quiz */}
+          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                {t.card2Title}
+              </h3>
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-[11px] font-medium">
+                {t.card2Badge}
+              </span>
             </div>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#666] dark:text-zinc-400 break-keep min-h-[40px]">
-                {description}
+            <p className="text-sm sm:text-[15px] text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              {t.card2Prompt}
             </p>
 
-            <div className="mt-6">{children}</div>
-        </div>
-    );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                              PREVIEW COMPONENTS                            */
-/* -------------------------------------------------------------------------- */
-
-function SentenceArrangementPreview({ lang }: { lang: "ko" | "en" }) {
-    const t = translations[lang].previews;
-    return (
-        <div className="rounded-[24px] bg-white dark:bg-zinc-900 p-4 shadow-sm">
-            {/* Prompt */}
-            <div className="mb-3">
-                <span className="text-[9px] font-black uppercase tracking-widest text-[#f07f53]">Translation Quiz</span>
-                <p className="mt-0.5 text-base font-bold text-[#1c1c1c] dark:text-zinc-100 break-keep">
-                    {t.quizPrompt}
-                </p>
-                {lang === "ko" && (
-                    <p className="text-[11px] text-[#888] dark:text-zinc-500 italic leading-tight">I have a meeting in the morning.</p>
-                )}
+            <div className="p-4 sm:p-5 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder flex flex-wrap gap-2 min-h-[76px] items-center">
+              <span className="px-3.5 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder border-b-2 font-jp text-sm sm:text-[15px] font-semibold text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.6em] [&_rt]:font-medium">
+                <ruby>
+                  明日<rt>あした</rt>
+                </ruby>
+              </span>
+              <span className="px-3.5 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder border-b-2 font-jp text-sm sm:text-[15px] font-semibold text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.6em] [&_rt]:font-medium">
+                <ruby>
+                  東京駅<rt>とうきょうえき</rt>
+                </ruby>
+                で
+              </span>
+              <span className="px-3.5 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder border-b-2 font-jp text-sm sm:text-[15px] font-semibold text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.6em] [&_rt]:font-medium">
+                <ruby>
+                  友達<rt>ともだち</rt>
+                </ruby>
+                に
+              </span>
+              {isVerbPlaced && (
+                <button
+                  type="button"
+                  onClick={() => setIsVerbPlaced(false)}
+                  className="px-3.5 py-1.5 rounded bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk font-jp text-sm sm:text-[15px] font-semibold transition-all active:scale-95 [&_rt]:text-[0.6em] [&_rt]:font-medium"
+                >
+                  <ruby>
+                    会<rt>あ</rt>
+                  </ruby>
+                  います
+                </button>
+              )}
             </div>
 
-            {/* Answer Area (Slots) */}
-            <div className="mt-3 min-h-[52px] rounded-xl border-2 border-dashed border-[#f5d7c8] dark:border-orange-500/40 bg-[#fffaf8] dark:bg-zinc-950/50 p-2">
-                <div className="flex flex-wrap gap-1.5">
-                    {["私は", "朝に", "会議が"].map((word, i) => (
-                        <div
-                            key={i}
-                            className="rounded-lg bg-[#f07f53] px-2.5 py-1 text-xs font-bold text-white shadow-sm animate-in fade-in slide-in-from-bottom-1 duration-300"
-                        >
-                            {word}
-                        </div>
-                    ))}
-                    {/* Empty slots indicator */}
-                    <div className="h-6 w-12 rounded-lg border-2 border-dashed border-[#f5d7c8]" />
-                    <div className="h-6 w-16 rounded-lg border-2 border-dashed border-[#f5d7c8]" />
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {!isVerbPlaced ? (
+                <button
+                  type="button"
+                  onClick={() => setIsVerbPlaced(true)}
+                  className="px-3.5 py-1.5 rounded bg-editorial-primary/10 dark:bg-editorial-darkPrimary/15 text-editorial-primary dark:text-editorial-darkPrimary border border-editorial-primary/30 dark:border-editorial-darkPrimary/40 font-jp text-sm sm:text-[15px] font-semibold transition-all hover:bg-editorial-primary/20 active:scale-95 [&_rt]:text-[0.6em] [&_rt]:font-medium"
+                >
+                  <ruby>
+                    会<rt>あ</rt>
+                  </ruby>
+                  います
+                </button>
+              ) : (
+                <span className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-mono">
+                  4 / 4
+                </span>
+              )}
+
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                  isVerbPlaced
+                    ? 'text-editorial-success dark:text-emerald-300'
+                    : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+                }`}
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{isVerbPlaced ? t.card2Complete : t.card2Hint}</span>
+              </span>
+            </div>
+          </article>
+
+          {/* 3. Fill in the Blank */}
+          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                {t.card3Title}
+              </h3>
+              <span className="shrink-0 font-mono text-[11px] font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                {t.card3Badge}
+              </span>
             </div>
 
-            {/* Scrambled Words (Options) */}
-            <div className="mt-4">
-                <p className="text-[10px] font-bold text-[#aaa] mb-2">{t.quizInstruction}</p>
-                <div className="flex flex-wrap gap-1.5">
-                    {["あります", "。"].map((word) => (
-                        <button
-                            key={word}
-                            className="rounded-lg border-2 border-[#f0f0f0] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-[#444] dark:text-zinc-200 shadow-sm transition-all hover:border-[#f07f53] hover:text-[#f07f53] active:scale-95"
-                        >
-                            {word}
-                        </button>
-                    ))}
-                    {/* Already selected (dimmed) */}
-                    {["私は", "朝に", "会議が"].map((word) => (
-                        <div
-                            key={word}
-                            className="rounded-lg bg-[#f5f5f5] dark:bg-zinc-950 px-3 py-1.5 text-xs font-bold text-[#ccc] dark:text-zinc-700 cursor-default"
-                        >
-                            {word}
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </div>
-    );
-}
-
-function FillBlankPreview({ lang }: { lang: "ko" | "en" }) {
-    const t = translations[lang].previews;
-    return (
-        <div className="rounded-[24px] bg-white dark:bg-zinc-900 p-4 shadow-sm">
-            <div className="flex gap-1.5">
-                <div className="h-1.5 w-10 rounded-full bg-[#6CBE72]" />
-                <div className="h-1.5 w-10 rounded-full bg-[#6CBE72]" />
-                <div className="h-1.5 w-10 rounded-full bg-[#E5E5E5] dark:bg-zinc-800" />
-                <div className="h-1.5 w-10 rounded-full bg-[#E5E5E5] dark:bg-zinc-800" />
+            <div className="flex flex-col gap-2">
+              <p className="font-jp text-lg sm:text-xl leading-relaxed text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.58em] [&_rt]:font-medium">
+                この
+                <ruby>
+                  本<rt>ほん</rt>
+                </ruby>
+                はとても（{' '}
+                <span
+                  className={`inline-block px-3 py-0.5 rounded font-semibold ${
+                    activeFill.isCorrect
+                      ? 'bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk'
+                      : 'bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+                  }`}
+                >
+                  {activeFill.label}
+                </span>{' '}
+                ）です。
+              </p>
+              <p
+                className={`text-xs font-medium ${
+                  activeFill.isCorrect
+                    ? 'text-editorial-success dark:text-emerald-300'
+                    : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+                }`}
+              >
+                {activeFill.isCorrect ? t.card3Correct : t.card3Wrong}
+              </p>
             </div>
 
-            <p className="mt-4 text-lg font-medium text-[#222] dark:text-zinc-200">
-                朝に ____ を飲むのが好きです。
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              {fillOptions.map((option) => {
+                const isActive = option.id === selectedFill;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setSelectedFill(option.id)}
+                    className={`py-2.5 px-2 rounded font-jp text-xs sm:text-[15px] font-semibold transition-all active:scale-95 ${
+                      isActive
+                        ? 'bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk'
+                        : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder text-editorial-ink dark:text-editorial-darkInk hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/50'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </article>
+
+          {/* 4. Flashcard & Kana Spelling */}
+          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                {t.card4Title}
+              </h3>
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-mono text-[11px] font-medium">
+                {t.card4Badge}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowCardExample((prev) => !prev)}
+              className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh hover:bg-editorial-surfaceMid/70 dark:hover:bg-editorial-darkSurfaceHigh/80 transition-colors"
+            >
+              <div className="flex flex-col gap-1">
+                <span className="font-editorial font-jp text-3xl sm:text-[34px] font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                  旅行
+                </span>
+                <span className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                  {showCardExample ? t.card4Example : t.card4Sub}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="px-3 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border-b-2 border-editorial-primary dark:border-editorial-darkPrimary font-jp text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                  りょ
+                </span>
+                <span className="px-3 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border-b-2 border-editorial-primary dark:border-editorial-darkPrimary font-jp text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                  こう
+                </span>
+                <span className="text-sm sm:text-[15px] text-editorial-primary dark:text-editorial-darkPrimary font-bold pl-1">
+                  {t.card4Meaning}
+                </span>
+              </div>
+            </button>
+
+            <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              {t.card4Hint}
             </p>
-
-            <div className="mt-5 grid grid-cols-3 gap-2">
-                <button className="rounded-xl border border-[#93d29a] dark:border-emerald-500/50 bg-[#e8f8ea] dark:bg-emerald-950/30 px-2 py-2 text-sm font-medium text-[#3d8a45] dark:text-emerald-400">
-                    コーヒー
-                </button>
-
-                <button className="rounded-xl border border-[#e6e6e6] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-300">
-                    家
-                </button>
-
-                <button className="rounded-xl border border-[#e6e6e6] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-300">
-                    本
-                </button>
-            </div>
-
-            <div className="mt-4 rounded-xl bg-[#f3fbf4] dark:bg-emerald-950/20 p-3 text-xs text-[#4c8a52] dark:text-emerald-400">
-                {t.blankFeedback}
-            </div>
-
-            <div className="mt-3 p-2 bg-[#f0f9f0] dark:bg-emerald-950/10 rounded-lg border border-[#d1e9d3] dark:border-emerald-900/30">
-                <p className="text-[10px] text-[#4c8a52] dark:text-emerald-400 leading-tight font-medium">
-                    {t.blankTip}
-                </p>
-            </div>
+          </article>
         </div>
-    );
-}
-
-function FlashCardPreview({ lang }: { lang: "ko" | "en" }) {
-    const t = translations[lang].previews;
-    return (
-        <div className="rounded-[24px] bg-white dark:bg-zinc-900 p-6 shadow-sm">
-            <div className="flex justify-between items-center mb-4">
-                <div className="text-[11px] text-[#888] dark:text-zinc-500">1 / 20</div>
-                <div className="flex gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-[#f2b632]" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-gray-200 dark:bg-zinc-800" />
-                    <div className="w-1.5 h-1.5 rounded-full bg-gray-200 dark:bg-zinc-800" />
-                </div>
-            </div>
-
-            <div className="text-center py-2">
-                <h4 className="text-4xl font-bold text-[#222] dark:text-zinc-100">旅行</h4>
-                <p className="mt-1 text-base text-[#666] dark:text-zinc-400">{t.flashMeaning}</p>
-                <p className="mt-2 text-[11px] text-[#999] dark:text-zinc-500 italic">{t.flashExample}</p>
-            </div>
-
-            <div className="mt-4 flex gap-2">
-                <button className="flex-1 py-1.5 rounded-lg bg-[#f0f9f0] dark:bg-emerald-950/20 border border-[#d1e9d3] dark:border-emerald-900/30 text-[10px] font-bold text-[#4c8a52] dark:text-emerald-400 hover:bg-[#e1f2e3] dark:hover:bg-emerald-950/40">
-                    {t.flashKnow}
-                </button>
-                <button className="flex-1 py-1.5 rounded-lg bg-[#fff1f2] dark:bg-rose-950/20 border border-[#fecdd3] dark:border-rose-900/30 text-[10px] font-bold text-[#be123c] dark:text-rose-400 hover:bg-[#ffe4e6] dark:hover:bg-rose-950/40">
-                    {t.flashUnknown}
-                </button>
-            </div>
-
-            <div className="mt-5 border-t border-dashed border-[#ddd] dark:border-zinc-700 pt-3 text-center text-[10px] text-[#888] dark:text-zinc-500">
-                {t.flashHint}
-            </div>
-        </div>
-    );
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                FEATURE ITEM                                */
-/* -------------------------------------------------------------------------- */
-
-function FeatureItem({
-    icon,
-    title,
-    desc,
-    iconBg,
-    iconColor,
-}: {
-    icon: React.ReactNode;
-    title: string;
-    desc: string;
-    iconBg: string;
-    iconColor: string;
-}) {
-    return (
-        <div className="flex gap-4 rounded-2xl p-3 border border-transparent hover:border-zinc-200/50 dark:hover:border-zinc-700/50 hover:bg-white/40 dark:hover:bg-white/[0.02] transition-all duration-200">
-            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${iconBg} ${iconColor}`}>
-                {icon}
-            </div>
-
-            <div>
-                <h4 className="font-semibold text-[#1c1c1c] dark:text-zinc-200">{title}</h4>
-                <p className="mt-1 text-sm leading-relaxed text-[#666] dark:text-zinc-400 break-keep">{desc}</p>
-            </div>
-        </div>
-    );
+      </div>
+    </section>
+  );
 }

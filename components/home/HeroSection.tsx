@@ -1,205 +1,283 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { AudioLines, CheckCircle2, Play } from 'lucide-react';
 
 interface HeroSectionProps {
   userCount: number;
   lang?: 'ko' | 'en';
 }
 
-const translations = {
-  ko: {
-    badge: "진짜 입이 열리는 실전 일본어",
-    title: (
-      <>
-        <span className="inline-block">
-          우리의 <span className="text-[#E27D60]">일상</span>이
-        </span><br className="hidden sm:inline" />{' '}
-        <span className="inline-block">일본어가</span>{' '}
-        <span className="inline-block">됩니다</span>
-      </>
-    ),
-    titleSub: "毎日の暮らしが、日本語になる",
-    description: (
-      <>
-        일상 회화부터 몰입감 넘치는 숏 스토리까지, 다채로운 테마로 일본어를 경험하세요.<br />
-        단순히 눈으로 보는 것을 넘어, 직접 말하고 완성하는 훈련이 당신을 '진짜 말할 수 있는' 단계로 이끕니다.
-      </>
-    ),
-    features: [
-      { title: '다채로운 번들', desc: '매일 업데이트되는 다채로운 테마의 학습 콘텐츠' },
-      { title: '능동적 실전 훈련', desc: '직접 문장을 완성하며 체득하는 능동적 실전 연습' },
-      { title: '맞춤형 단계별 학습', desc: '왕초보부터 고급까지 내 수준에 딱 맞는 맞춤형 구성' },
-    ],
-    primaryCta: '학습 시작하기',
-    secondaryCta: '번들 둘러보기',
-    usersLearning: '명 함께 학습 중',
-  },
-  en: {
-    badge: 'From Passive Input to Active Output',
-    title: (
-      <>
-        Turn everyday moments<br />
-        into <span className="text-[#E27D60]">natural Japanese</span>
-      </>
-    ),
-    titleSub: "毎日の暮らしが、日本語になる",
-    description: (
-      <>
-        From everyday conversations to immersive stories, experience Japanese through diverse themes.<br />
-        Active output training transforms passive knowledge into a language you can confidently speak.
-      </>
-    ),
-    features: [
-      { title: 'Diverse Bundles', desc: 'Engaging learning themes updated daily.' },
-      { title: 'Active Learning', desc: 'Output-centric design focusing on completing sentences.' },
-      { title: 'Step-by-Step', desc: 'Tailored content perfectly matching your current level.' },
-    ],
-    primaryCta: 'Start Learning',
-    secondaryCta: 'Browse Bundles',
-    usersLearning: ' users learning together',
-  }
+type HeroChunk = {
+  id: string;
+  label: React.ReactNode;
 };
 
-export default function HeroSection({ userCount, lang = 'ko' }: HeroSectionProps) {
+const translations = {
+  ko: {
+    badge: '진짜 입이 열리는 실전 일본어',
+    titleLine1: '우리의 일상이',
+    titleLine2: '일본어가 됩니다',
+    titleSub: '毎日の暮らしが、日本語になる',
+    description:
+      '짧은 일상 대화와 따뜻한 스토리 속에서 직접 문장을 조립하고 소리 내어 보세요. 눈으로 외우는 대신, 손끝과 입으로 익히는 참여형 일본어 학습 앱입니다.',
+    primaryCta: '학습 시작하기',
+    secondaryCta: '번들 둘러보기',
+    widgetBadge: '오늘의 실전 문장 · N5',
+    furiganaOn: '후리가나 ON',
+    furiganaOff: '후리가나 OFF',
+    romajiOn: '로마자 ON',
+    romajiOff: '로마자 OFF',
+    translation: '커피 한 잔 부탁드립니다.',
+    prompt: '직접 어절을 눌러 문장을 완성해 보세요:',
+    promptComplete: '완성! 자연스러운 주문 표현이에요.',
+    reset: '다시하기',
+    episodeTitle: '도쿄 시부야 카페 에피소드',
+    episodeMeta: '원어민 음성 + 어절 조합 12문장 수록',
+  },
+  en: {
+    badge: 'Real Japanese You Actually Speak',
+    titleLine1: 'Turn everyday life',
+    titleLine2: 'into natural Japanese',
+    titleSub: '毎日の暮らしが、日本語になる',
+    description:
+      'Build and speak real sentences inside short daily conversations and warm stories. Learn Japanese actively with your hands and voice instead of passive memorization.',
+    primaryCta: 'Start Learning',
+    secondaryCta: 'Browse Bundles',
+    widgetBadge: "Today's Sentence · N5",
+    furiganaOn: 'Furigana ON',
+    furiganaOff: 'Furigana OFF',
+    romajiOn: 'Romaji ON',
+    romajiOff: 'Romaji OFF',
+    translation: 'One coffee, please.',
+    prompt: 'Tap each chunk to build the sentence:',
+    promptComplete: 'Complete! Natural cafe Japanese.',
+    reset: 'Reset',
+    episodeTitle: 'Tokyo Shibuya Cafe Episode',
+    episodeMeta: 'Native audio + 12 chunk-builder sentences',
+  },
+};
+
+const heroChunks: HeroChunk[] = [
+  { id: 'coffee', label: 'コーヒーを' },
+  {
+    id: 'one',
+    label: (
+      <>
+        <ruby>
+          一<rt>ひと</rt>
+        </ruby>
+        つ
+      </>
+    ),
+  },
+  {
+    id: 'please',
+    label: (
+      <>
+        お
+        <ruby>
+          願<rt>ねが</rt>
+        </ruby>
+        いします
+      </>
+    ),
+  },
+];
+
+export default function HeroSection({ userCount: _userCount, lang = 'ko' }: HeroSectionProps) {
   const t = translations[lang];
-  const titleLeadingClass = lang === 'ko' ? 'leading-[1.28] sm:leading-[1.38]' : 'leading-[1.2]';
-  const titleTrackingClass = lang === 'ko' ? 'tracking-[-0.01em]' : 'tracking-tight';
+  const [showFurigana, setShowFurigana] = useState(true);
+  const [showRomaji, setShowRomaji] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>(['coffee', 'one']);
+
+  const allSelected = selectedIds.length === heroChunks.length;
+
+  const toggleChunk = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
 
   return (
-    <section className="relative overflow-hidden px-6 pt-12 pb-8 sm:pt-20 sm:pb-12 transition-colors duration-300">
-
-      <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-12 items-center">
-        {/* Left: Content */}
-        <div className="space-y-6 text-center lg:text-left relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-[#85A094] dark:text-emerald-300 text-xs sm:text-sm font-medium border border-emerald-100 dark:border-emerald-500/20">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#85A094] dark:bg-emerald-400"></span>
-            </span>
-            {t.badge}
+    <section className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left: Editorial Copy */}
+        <div className="lg:col-span-6 flex flex-col gap-6">
+          <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk text-xs font-medium">
+            <AudioLines className="w-4 h-4 shrink-0" />
+            <span>{t.badge}</span>
           </div>
 
-          <div>
-            <h1 className={`text-4xl sm:text-5xl lg:text-6xl font-black ${titleLeadingClass} ${titleTrackingClass} text-zinc-900 dark:text-zinc-100 break-keep text-balance`}>
-              {t.title}
+          <div className="flex flex-col gap-3">
+            <h1 className="font-editorial text-4xl sm:text-5xl lg:text-[52px] lg:leading-[64px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep text-balance">
+              {t.titleLine1}
+              <br />
+              {t.titleLine2}
             </h1>
-            <p className="text-lg sm:text-xl font-bold text-[#E27D60] mt-3">
+            <p className="font-jp text-lg sm:text-xl font-bold text-editorial-primary dark:text-editorial-darkPrimary">
               {t.titleSub}
             </p>
           </div>
 
-          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium break-keep">
+          <p className="text-base sm:text-[17px] leading-7 text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-[540px] break-keep">
             {t.description}
           </p>
 
-          {/* Mobile Hero Image */}
-          <div className="lg:hidden relative w-full aspect-[16/10] sm:aspect-[2/1] rounded-[1.5rem] overflow-hidden shadow-lg border border-zinc-100 dark:border-zinc-800">
-            <Image
-              src="/images/heroimg_land.jpg"
-              alt="Learning Japanese"
-              fill
-              className="object-cover"
-              priority
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            />
-          </div>
-
-          {/* Feature Highlights */}
-          <div className="flex flex-col gap-4 pt-2">
-            {t.features.map((feature, idx) => (
-              <div key={idx} className="flex items-start gap-3 text-left">
-                <div className="mt-0.5 shrink-0 bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 p-1.5 rounded-full">
-                  <Check size={16} strokeWidth={3} />
-                </div>
-                <div>
-                  <span className="font-bold text-zinc-900 dark:text-zinc-100 mr-2 text-sm sm:text-base">[{feature.title}]</span>
-                  <span className="text-zinc-600 dark:text-zinc-400 text-sm">{feature.desc}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <Link
               href="/learn"
-              className="w-full sm:w-auto px-8 py-4 bg-[#E27D60] hover:bg-[#c96a4f] text-white hover:text-orange-100 text-lg font-bold rounded-[1.25rem] flex items-center justify-center gap-2 transition-all active:scale-95"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white text-sm font-semibold border-b-2 border-editorial-secondaryInk/30 transition-all active:scale-95"
             >
-              {t.primaryCta}
+              <span>{t.primaryCta}</span>
+              <Play className="w-4 h-4 fill-current" />
             </Link>
             <Link
               href="/bundles"
-              className="group w-full sm:w-auto px-8 py-4 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 text-lg font-bold rounded-[1.25rem] transition-all flex items-center justify-center gap-2 active:scale-95"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-ink dark:text-editorial-darkInk hover:border-editorial-primary dark:hover:border-editorial-darkPrimary text-sm font-semibold transition-all active:scale-95"
             >
-              {t.secondaryCta}
-              <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+              <span>{t.secondaryCta}</span>
             </Link>
           </div>
         </div>
 
-        {/* Right: Hero Image Visual */}
-        <div className="relative hidden lg:block h-full min-h-[600px]">
-          <div className="absolute inset-0 flex items-center justify-center">
-            {/* Decorative background element */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-emerald-50/50 to-orange-50/50 dark:from-emerald-900/10 dark:to-orange-900/10 rounded-full blur-3xl -z-10" />
+        {/* Right: Tactile Interactive Hero Widget */}
+        <div className="lg:col-span-6 p-5 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="px-3 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-xs font-medium">
+              {t.widgetBadge}
+            </span>
 
-            {/* Main Image Container */}
-            <div className="relative w-[400px] h-[540px] group">
-              {/* Background accent frame */}
-              <div className="absolute -inset-4 border-2 border-zinc-100 dark:border-zinc-800 rounded-[2.5rem] -rotate-3 group-hover:rotate-0 transition-transform duration-500" />
-
-              <div className="relative w-full h-full rounded-[2rem] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] transform rotate-2 group-hover:rotate-0 transition-transform duration-500 border border-white/20">
-                <Image
-                  src="/images/heroimg_port.jpg"
-                  alt="Student studying Japanese"
-                  fill
-                  className="object-cover"
-                  priority
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 400px"
-                />
-
-              </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={showFurigana}
+                onClick={() => setShowFurigana((prev) => !prev)}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  showFurigana
+                    ? 'bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk'
+                    : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-ink dark:hover:text-editorial-darkInk'
+                }`}
+              >
+                {showFurigana ? t.furiganaOn : t.furiganaOff}
+              </button>
+              <button
+                type="button"
+                aria-pressed={showRomaji}
+                onClick={() => setShowRomaji((prev) => !prev)}
+                className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                  showRomaji
+                    ? 'bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk'
+                    : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-ink dark:hover:text-editorial-darkInk'
+                }`}
+              >
+                {showRomaji ? t.romajiOn : t.romajiOff}
+              </button>
             </div>
           </div>
+
+          <div
+            className={`p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2 ${
+              showFurigana ? '' : '[&_rt]:opacity-0'
+            }`}
+          >
+            <p className="font-editorial font-jp text-2xl sm:text-[32px] leading-[1.6] tracking-wide text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.52em] [&_rt]:font-medium [&_rt]:transition-opacity">
+              コーヒーを
+              <ruby>
+                一<rt>ひと</rt>
+              </ruby>
+              つお
+              <ruby>
+                願<rt>ねが</rt>
+              </ruby>
+              いします。
+            </p>
+            {showRomaji && (
+              <p className="font-mono text-xs sm:text-[13px] font-medium text-editorial-primary dark:text-editorial-darkPrimary">
+                Kōhī o hitotsu onegaishimasu.
+              </p>
+            )}
+            <p className="text-sm sm:text-[15px] text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              {t.translation}
+            </p>
+          </div>
+
+          {/* Mini Interactive Word Chunk Quiz */}
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                {t.prompt}
+              </span>
+              {allSelected && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds([])}
+                  className="text-xs font-medium text-editorial-primary dark:text-editorial-darkPrimary hover:underline"
+                >
+                  {t.reset}
+                </button>
+              )}
+            </div>
+
+            <div
+              className={`flex flex-wrap gap-2 ${showFurigana ? '' : '[&_rt]:opacity-0'}`}
+            >
+              {heroChunks.map((chunk) => {
+                const isSelected = selectedIds.includes(chunk.id);
+                return (
+                  <button
+                    key={chunk.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => toggleChunk(chunk.id)}
+                    className={`px-3.5 py-2 rounded font-jp text-sm sm:text-[15px] font-semibold border-b-2 transition-all active:scale-95 [&_rt]:text-[0.6em] [&_rt]:font-medium ${
+                      isSelected
+                        ? 'bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk border-editorial-primary/40 dark:border-editorial-darkPrimary/50'
+                        : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-ink dark:text-editorial-darkInk border border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/50'
+                    }`}
+                  >
+                    {chunk.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {allSelected && (
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-editorial-success dark:text-emerald-300 pt-0.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{t.promptComplete}</span>
+              </p>
+            )}
+          </div>
+
+          {/* Warm Cafe Episode Strip */}
+          <Link
+            href="/bundles"
+            className="group flex items-center gap-4 pt-4 border-t border-editorial-border dark:border-editorial-darkBorder"
+          >
+            <div className="relative w-16 h-16 rounded-md overflow-hidden shrink-0 border border-editorial-border dark:border-editorial-darkBorder">
+              <Image
+                src="/images/tokyo-morning-cafe.jpg"
+                alt={t.episodeTitle}
+                fill
+                priority
+                sizes="64px"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-editorial text-sm sm:text-[15px] font-semibold text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors truncate">
+                {t.episodeTitle}
+              </span>
+              <span className="text-xs sm:text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted truncate">
+                {t.episodeMeta}
+              </span>
+            </div>
+          </Link>
         </div>
       </div>
     </section>
-  );
-}
-
-// Helper for Arrow icon if not imported
-function ArrowRight({ size, className }: { size: number, className?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M5 12h14M12 5l7 7-7 7" />
-    </svg>
-  );
-}
-
-function Check({ size, className, strokeWidth = 2 }: { size: number, className?: string, strokeWidth?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
   );
 }

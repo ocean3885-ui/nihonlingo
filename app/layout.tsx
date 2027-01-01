@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { getAppUserFromServer, getDisplayLanguage } from '@/lib/auth/app-user';
 
-import { Inter, Noto_Sans_KR, Noto_Sans_JP } from 'next/font/google'; 
+import { Inter, Noto_Sans_KR, Noto_Sans_JP, Noto_Serif_KR, JetBrains_Mono } from 'next/font/google'; 
 import Header from '@/components/layout/Header'; 
 import Footer from '@/components/layout/Footer'; 
 import { ThemeProvider } from '@/components/theme-provider';
@@ -33,6 +33,18 @@ const notoJp = Noto_Sans_JP({
   variable: '--font-noto-jp',
 });
 
+const notoSerifKr = Noto_Serif_KR({
+  preload: false,
+  weight: ['500', '600', '700'],
+  variable: '--font-serif-kr',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+});
+
 // Root Layout Component
 export default async function RootLayout({
   children,
@@ -44,10 +56,10 @@ export default async function RootLayout({
   return (
     <html lang={lang} suppressHydrationWarning>
       {/* 💡 개선: 폰트 변수와 안티-앨리어싱 적용 */}
-      <body className={`${inter.variable} ${noto.variable} ${notoJp.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} ${noto.variable} ${notoJp.variable} ${notoSerifKr.variable} ${jetbrainsMono.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           {/* 전체 컨테이너: flex-col 및 min-h-screen 유지 */}
-          <div className="flex flex-col min-h-screen">
+          <div className="flex flex-col min-h-screen overflow-x-clip">
 
             {/* 1. 상단: 네비게이션 바 */}
             <Header />

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
@@ -84,24 +83,18 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
     router.refresh();
   };
 
-  if (!mounted) return <div className="h-16 bg-[#F9F7F2] dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800" />;
+  if (!mounted) return <div className="h-20 bg-editorial-bg dark:bg-editorial-darkBg border-b border-editorial-border dark:border-editorial-darkBorder" />;
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-[#F9F7F2]/80 dark:bg-zinc-950/80 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 transition-colors duration-300">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-50 w-full bg-editorial-bg/95 dark:bg-editorial-darkBg/95 backdrop-blur-md border-b border-editorial-border dark:border-editorial-darkBorder transition-colors duration-300">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 h-20 flex items-center justify-between gap-4">
 
         {/* Left: Logo */}
         <Link href="/" prefetch={false} className="flex items-center gap-2.5 shrink-0 active:scale-95 transition-transform group">
-          <div className="relative h-7 w-8 overflow-hidden shadow-sm">
-            <Image
-              src="/images/logo_bg.png"
-              alt="Logo Background"
-              fill
-              className="object-cover"
-              sizes="32px"
-            />
-          </div>
-          <span className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:text-[#E27D60] transition-colors">
+          <span className="w-9 h-9 rounded bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk flex items-center justify-center font-editorial text-lg font-semibold leading-none transition-colors group-hover:bg-editorial-primaryHover dark:group-hover:opacity-90">
+            に
+          </span>
+          <span className="font-editorial text-2xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">
             NihonLingo
           </span>
         </Link>
@@ -118,9 +111,9 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
               key={item.href}
               href={item.href}
               prefetch={false}
-              className={`px-4 py-2 rounded-full text-sm font-bold transition-all duration-200 active:scale-95 ${isActiveNavItem(item.href)
-                ? 'bg-[#DFF1E5] text-[#2F7D4A] hover:bg-[#cfe8d7] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-sm dark:shadow-emerald-950/50 dark:hover:bg-emerald-300 dark:hover:text-zinc-950'
-                : 'text-zinc-600 hover:bg-zinc-200/50 hover:text-[#E27D60] dark:text-zinc-300 dark:hover:bg-zinc-800/50'
+              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-150 active:scale-95 ${isActiveNavItem(item.href)
+                ? 'bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
+                : 'text-editorial-inkMuted hover:bg-editorial-surfaceMid/70 hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:hover:bg-editorial-darkSurface dark:hover:text-editorial-darkPrimary'
                 }`}
             >
               {item.name}
@@ -129,20 +122,21 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
         </nav>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {/* Language Toggle (Switch Style) */}
           <button
+            type="button"
             onClick={() => handleLangUpdate(language === 'ko' ? 'en' : 'ko')}
-            className="hidden sm:flex items-center bg-zinc-200/50 dark:bg-zinc-800/50 p-1 rounded-full border border-zinc-300/30 dark:border-zinc-700/30 cursor-pointer hover:bg-zinc-300/50 dark:hover:bg-zinc-700/50 transition-colors group"
+            className="hidden sm:flex items-center bg-editorial-surfaceLow dark:bg-editorial-darkSurface p-1 rounded-full border border-editorial-border dark:border-editorial-darkBorder cursor-pointer hover:border-editorial-primary/40 dark:hover:border-editorial-darkPrimary/40 transition-colors group"
             title={language === 'ko' ? 'Switch to English' : '한국어로 변경'}
           >
             <span
-              className={`text-[10px] font-bold px-2.5 py-1 rounded-full transition-all ${language === 'ko' ? 'bg-white dark:bg-zinc-700 text-[#E27D60] shadow-sm' : 'text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`}
+              className={`font-mono text-[10px] font-semibold px-2.5 py-1 rounded-full transition-all ${language === 'ko' ? 'bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-editorial-primary dark:text-editorial-darkPrimary shadow-sm' : 'text-editorial-inkMuted/70 group-hover:text-editorial-ink dark:text-editorial-darkInkMuted/70 dark:group-hover:text-editorial-darkInk'}`}
             >
               KO
             </span>
             <span
-              className={`text-[10px] font-bold px-2.5 py-1 rounded-full transition-all ${language === 'en' ? 'bg-white dark:bg-zinc-700 text-[#E27D60] shadow-sm' : 'text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'}`}
+              className={`font-mono text-[10px] font-semibold px-2.5 py-1 rounded-full transition-all ${language === 'en' ? 'bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-editorial-primary dark:text-editorial-darkPrimary shadow-sm' : 'text-editorial-inkMuted/70 group-hover:text-editorial-ink dark:text-editorial-darkInkMuted/70 dark:group-hover:text-editorial-darkInk'}`}
             >
               EN
             </span>
@@ -150,47 +144,49 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
 
           {/* Theme Toggle */}
           <button
+            type="button"
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
-            className="p-2 rounded-full hover:bg-zinc-200/50 dark:hover:bg-zinc-800/50 transition-colors text-zinc-600 dark:text-zinc-400"
+            aria-label={resolvedTheme === 'dark' ? (language === 'ko' ? '라이트 모드로 전환' : 'Switch to light mode') : (language === 'ko' ? '다크 모드로 전환' : 'Switch to dark mode')}
+            className="w-9 h-9 rounded-full bg-editorial-surfaceLow dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/40 dark:hover:border-editorial-darkPrimary/40 flex items-center justify-center transition-colors text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary"
           >
-            {resolvedTheme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+            {resolvedTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
           {/* User Account / Login */}
-          <div className="h-8 w-px bg-zinc-200 dark:bg-zinc-800 hidden xs:block mx-1" />
+          <div className="h-6 w-px bg-editorial-border dark:bg-editorial-darkBorder hidden sm:block mx-0.5" />
 
           {isLoggedIn ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="flex items-center gap-2 p-1 pl-1 pr-3 rounded-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-all active:scale-95">
-                  <div className="w-7 h-7 rounded-full bg-[#85A094] flex items-center justify-center text-white">
-                    <UserIcon size={14} strokeWidth={3} />
+                <button className="flex items-center gap-2 p-1 pl-1 pr-3 rounded-full bg-editorial-surfaceLow dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/40 dark:hover:border-editorial-darkPrimary/40 transition-all active:scale-95">
+                  <div className="w-7 h-7 rounded-full bg-editorial-primary dark:bg-editorial-darkPrimary flex items-center justify-center text-white dark:text-editorial-darkPrimaryInk">
+                    <UserIcon size={14} strokeWidth={2.5} />
                   </div>
-                  <span className="hidden sm:inline text-xs font-bold text-zinc-700 dark:text-zinc-300 max-w-[100px] truncate">{userDisplayName}</span>
+                  <span className="hidden sm:inline text-xs font-semibold text-editorial-ink dark:text-editorial-darkInk max-w-[100px] truncate">{userDisplayName}</span>
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="mt-2 w-56 rounded-lg border border-zinc-200 bg-[#F9F7F2]/95 p-2 shadow-lg shadow-zinc-900/10 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/95 dark:shadow-black/30"
+                className="mt-2 w-56 rounded-lg border border-editorial-border bg-editorial-bg/95 p-2 shadow-lg shadow-editorial-ink/10 backdrop-blur-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface/95 dark:shadow-black/40"
               >
-                <DropdownMenuLabel className="rounded-md bg-white/70 px-3 py-2.5 dark:bg-zinc-900/80">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide text-[#85A094] dark:text-emerald-300">
+                <DropdownMenuLabel className="rounded-md bg-editorial-surface px-3 py-2.5 dark:bg-editorial-darkSurfaceLow">
+                  <span className="block font-mono text-[10px] font-semibold uppercase tracking-wide text-editorial-primary dark:text-editorial-darkPrimary">
                     {t.myAccount}
                   </span>
-                  <span className="mt-1 block truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                  <span className="mt-1 block truncate text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
                     {userDisplayName}
                   </span>
                 </DropdownMenuLabel>
 
-                <DropdownMenuSeparator className="mx-1 my-2 bg-zinc-200/80 dark:bg-zinc-800" />
+                <DropdownMenuSeparator className="mx-1 my-2 bg-editorial-border dark:bg-editorial-darkBorder" />
 
                 <DropdownMenuItem asChild>
                   <Link
                     href="/profile"
                     prefetch={false}
-                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#DFF1E5] hover:text-[#2F7D4A] focus:bg-[#DFF1E5] focus:text-[#2F7D4A] dark:text-zinc-200 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-100"
+                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-editorial-ink transition-colors hover:bg-editorial-secondaryBg/60 hover:text-editorial-secondaryInk focus:bg-editorial-secondaryBg/60 focus:text-editorial-secondaryInk dark:text-editorial-darkInk dark:hover:bg-editorial-darkSecondaryBg/50 dark:hover:text-editorial-darkSecondaryInk dark:focus:bg-editorial-darkSecondaryBg/50 dark:focus:text-editorial-darkSecondaryInk"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EAF4E8] text-[#5d9361] dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
                       <UserIcon size={16} strokeWidth={2.5} />
                     </span>
                     <span>{t.profile}</span>
@@ -201,22 +197,22 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
                   <Link
                     href="/learn/progress"
                     prefetch={false}
-                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-[#DFF1E5] hover:text-[#2F7D4A] focus:bg-[#DFF1E5] focus:text-[#2F7D4A] dark:text-zinc-200 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-100"
+                    className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-editorial-ink transition-colors hover:bg-editorial-secondaryBg/60 hover:text-editorial-secondaryInk focus:bg-editorial-secondaryBg/60 focus:text-editorial-secondaryInk dark:text-editorial-darkInk dark:hover:bg-editorial-darkSecondaryBg/50 dark:hover:text-editorial-darkSecondaryInk dark:focus:bg-editorial-darkSecondaryBg/50 dark:focus:text-editorial-darkSecondaryInk"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EAF4E8] text-[#5d9361] dark:bg-emerald-950/50 dark:text-emerald-200">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-editorial-tertiaryBg text-editorial-tertiaryInk dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk">
                       <BarChart3 size={16} strokeWidth={2.5} />
                     </span>
                     <span>{t.progress}</span>
                   </Link>
                 </DropdownMenuItem>
 
-                <DropdownMenuSeparator className="mx-1 my-2 bg-zinc-200/80 dark:bg-zinc-800" />
+                <DropdownMenuSeparator className="mx-1 my-2 bg-editorial-border dark:bg-editorial-darkBorder" />
 
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-[#C65D47] transition-colors hover:bg-[#FBE9E2] focus:bg-[#FBE9E2] focus:text-[#A94C3A] dark:text-orange-300 dark:hover:bg-orange-950/30 dark:focus:bg-orange-950/30"
+                  className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-editorial-primary transition-colors hover:bg-editorial-secondaryBg focus:bg-editorial-secondaryBg focus:text-editorial-secondaryInk dark:text-editorial-darkPrimary dark:hover:bg-editorial-darkSecondaryBg/60 dark:focus:bg-editorial-darkSecondaryBg/60"
                 >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FBE9E2] text-[#C65D47] dark:bg-orange-950/40 dark:text-orange-200">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg/60 dark:text-editorial-darkPrimary">
                     <LogOut size={16} strokeWidth={2.5} />
                   </span>
                   <span>{t.logout}</span>
@@ -226,7 +222,7 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
           ) : (
             <Link
               href={`/auth/login?redirectTo=${encodeURIComponent(pathname)}`}
-              className="bg-[#E27D60] hover:bg-[#d16d51] text-white px-5 py-2 rounded-full text-xs font-bold transition-all active:scale-95"
+              className="bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white px-5 py-2 rounded-full text-sm font-semibold transition-all active:scale-95"
             >
               {t.login}
             </Link>
@@ -234,8 +230,10 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
 
           {/* Mobile Menu Toggle */}
           <button
+            type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 text-zinc-600 dark:text-zinc-400"
+            aria-label={language === 'ko' ? '메뉴 열기' : 'Toggle menu'}
+            className="md:hidden p-2 text-editorial-inkMuted dark:text-editorial-darkInkMuted"
           >
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
@@ -244,8 +242,8 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
 
       {/* Mobile Menu Overlay */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-[#F9F7F2] dark:bg-zinc-950 animate-in slide-in-from-top duration-300">
-          <nav className="flex flex-col p-4 gap-4">
+        <div className="md:hidden border-t border-editorial-border dark:border-editorial-darkBorder bg-editorial-bg dark:bg-editorial-darkBg animate-in slide-in-from-top duration-200">
+          <nav className="flex flex-col p-4 gap-2">
             {[
               { name: t.study, href: '/learn' },
               { name: t.bundles, href: '/bundles' },
@@ -257,23 +255,24 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
                 href={item.href}
                 prefetch={false}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`rounded-xl px-4 py-3 text-lg font-bold transition-colors ${isActiveNavItem(item.href)
-                  ? 'bg-[#DFF1E5] text-[#2F7D4A] hover:bg-[#cfe8d7] dark:bg-emerald-400 dark:text-zinc-950 dark:shadow-sm dark:shadow-emerald-950/50 dark:hover:bg-emerald-300 dark:hover:text-zinc-950'
-                  : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                className={`rounded-lg px-4 py-3 text-base font-semibold transition-colors ${isActiveNavItem(item.href)
+                  ? 'bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
+                  : 'text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInk dark:hover:bg-editorial-darkSurface'
                   }`}
               >
                 {item.name}
               </Link>
             ))}
-            <div className="h-px bg-zinc-200 dark:bg-zinc-800 my-2" />
+            <div className="h-px bg-editorial-border dark:bg-editorial-darkBorder my-2" />
             <div className="flex items-center justify-between px-2">
-              <span className="text-sm font-medium text-zinc-500">{language === 'ko' ? '언어 설정' : 'Language Settings'}</span>
+              <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">{language === 'ko' ? '언어 설정' : 'Language Settings'}</span>
               <button
+                type="button"
                 onClick={() => handleLangUpdate(language === 'ko' ? 'en' : 'ko')}
-                className="flex bg-zinc-200/50 dark:bg-zinc-800/50 p-1 rounded-full border border-zinc-300/10 dark:border-zinc-700/10"
+                className="flex bg-editorial-surfaceLow dark:bg-editorial-darkSurface p-1 rounded-full border border-editorial-border dark:border-editorial-darkBorder"
               >
-                <span className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${language === 'ko' ? 'bg-white dark:bg-zinc-700 text-[#E27D60] shadow-sm' : 'text-zinc-500'}`}>KO</span>
-                <span className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${language === 'en' ? 'bg-white dark:bg-zinc-700 text-[#E27D60] shadow-sm' : 'text-zinc-500'}`}>EN</span>
+                <span className={`font-mono px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${language === 'ko' ? 'bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-editorial-primary dark:text-editorial-darkPrimary shadow-sm' : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'}`}>KO</span>
+                <span className={`font-mono px-4 py-1.5 rounded-full text-xs font-semibold transition-all ${language === 'en' ? 'bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-editorial-primary dark:text-editorial-darkPrimary shadow-sm' : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'}`}>EN</span>
               </button>
             </div>
           </nav>

@@ -4,6 +4,7 @@ import { listBundles, listCategories } from '@/lib/supabase/services/bundles';
 import HeroSection from '@/components/home/HeroSection';
 import InteractiveLearningSection from '@/components/home/InteractiveLearningSection';
 import BundleCategoriesSection from '@/components/home/BundleCategoriesSection';
+import LandingCtaSection from '@/components/home/LandingCtaSection';
 import type { BundleCategoryRow, BundleRow } from './bundles/types';
 
 export default async function HomePage() {
@@ -11,11 +12,11 @@ export default async function HomePage() {
     getDisplayLanguage(),
     countAuthUsers(),
     listCategories(),
-    listBundles({ publishedOnly: true, limit: 6 }),
+    listBundles({ publishedOnly: true, limit: 24 }),
   ]);
 
   return (
-    <div className="flex flex-col">
+    <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
       <HeroSection userCount={userCount} lang={lang} />
       <InteractiveLearningSection lang={lang} />
       <BundleCategoriesSection
@@ -23,6 +24,7 @@ export default async function HomePage() {
         bundles={bundles as BundleRow[]}
         lang={lang}
       />
+      <LandingCtaSection lang={lang} />
     </div>
   );
 }
