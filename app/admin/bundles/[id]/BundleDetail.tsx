@@ -785,13 +785,13 @@ ${sentenceLines}
   };
 
   return (
-    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-gray-50 dark:bg-background min-h-screen">
+    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-screen transition-colors duration-300">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Navigation and Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <Link 
             href="/admin/bundles"
-            className="inline-flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors group"
+            className="inline-flex items-center gap-2 text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary transition-colors group"
           >
             <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-1" />
             <span>번들 목록으로 돌아가기</span>
@@ -807,7 +807,7 @@ ${sentenceLines}
                 }
               }}
               title={isEditing ? '취소' : '정보 수정'}
-              className={`inline-flex items-center justify-center w-10 h-10 rounded-xl transition-all ${isEditing ? 'bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300' : 'bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 shadow-sm'}`}
+              className={`inline-flex items-center justify-center w-10 h-10 rounded-xl transition-all ${isEditing ? 'bg-editorial-surfaceHigh dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted' : 'bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh shadow-sm'}`}
             >
               {isEditing ? <X className="w-5 h-5" /> : <Edit2 className="w-5 h-5" />}
             </button>
@@ -823,7 +823,7 @@ ${sentenceLines}
         </div>
 
         {/* Publish Readiness Checklist Bar */}
-        <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurface px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -892,7 +892,7 @@ ${sentenceLines}
                   type="button"
                   onClick={handleTogglePublish}
                   disabled={isTogglingPublish}
-                  className="inline-flex items-center gap-1 rounded-xl border border-gray-200 dark:border-gray-700 px-3 py-1.5 text-xs font-bold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-xl border border-editorial-border dark:border-editorial-darkBorder px-3 py-1.5 text-xs font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition disabled:opacity-50"
                 >
                   {isTogglingPublish ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <EyeOff className="w-3.5 h-3.5" />}
                   비공개 전환
@@ -906,7 +906,7 @@ ${sentenceLines}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition disabled:opacity-50 ${
                   publishChecklist.allReady
                     ? 'bg-emerald-600 hover:bg-emerald-500'
-                    : 'bg-gray-700 hover:bg-gray-600 dark:bg-gray-600 dark:hover:bg-gray-500'
+                    : 'bg-editorial-inkMuted hover:bg-editorial-ink dark:bg-editorial-darkSurfaceHigh dark:hover:bg-editorial-darkBorder'
                 }`}
               >
                 {isTogglingPublish ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
@@ -917,63 +917,63 @@ ${sentenceLines}
         </div>
 
         {/* Bundle Info Card */}
-        <div className="bg-white dark:bg-gray-900 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden">
+        <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl shadow-sm border border-editorial-border dark:border-editorial-darkBorder overflow-hidden">
           {isEditing ? (
             <div className="p-6 md:p-8 space-y-6">
               <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-lg">
+                <div className="p-2 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/40 text-editorial-primary dark:text-editorial-darkPrimary rounded-lg">
                   <Edit2 className="w-5 h-5" />
                 </div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white">번들 정보 수정</h2>
+                <h2 className="text-2xl font-bold text-editorial-ink dark:text-editorial-darkInk">번들 정보 수정</h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 제목 (KO)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 제목 (KO)</label>
                   <input 
                     type="text"
                     value={editForm.title}
                     onChange={(e) => setEditForm({...editForm, title: e.target.value})}
                     placeholder="한국어 제목"
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Bundle Title (EN)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">Bundle Title (EN)</label>
                   <input 
                     type="text"
                     value={editForm.title_en}
                     onChange={(e) => setEditForm({...editForm, title_en: e.target.value})}
                     placeholder="English Title"
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">설명 (KO)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">설명 (KO)</label>
                   <textarea 
                     rows={2}
                     value={editForm.description}
                     onChange={(e) => setEditForm({...editForm, description: e.target.value})}
                     placeholder="한국어 설명"
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none resize-none transition-all text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none resize-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">Description (EN)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">Description (EN)</label>
                   <textarea 
                     rows={2}
                     value={editForm.description_en}
                     onChange={(e) => setEditForm({...editForm, description_en: e.target.value})}
                     placeholder="English Description"
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none resize-none transition-all text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none resize-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">카테고리</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">카테고리</label>
                   <select 
                     value={editForm.category_id || ''}
                     onChange={(e) => setEditForm({...editForm, category_id: e.target.value || null})}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                   >
                     <option value="">카테고리 없음</option>
                     {categories.map(cat => (
@@ -982,11 +982,11 @@ ${sentenceLines}
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 타입</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 타입</label>
                   <select 
                     value={editForm.type_id || ''}
                     onChange={(e) => setEditForm({...editForm, type_id: e.target.value || null})}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                   >
                     <option value="">타입 없음</option>
                     {bundleTypes.map(type => (
@@ -997,11 +997,11 @@ ${sentenceLines}
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">학습 레벨</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">학습 레벨</label>
                   <select
                     value={editForm.level}
                     onChange={(e) => setEditForm({...editForm, level: parseInt(e.target.value) || 1})}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                   >
                     {!bundleLevelOptions.some((option) => option.value === Number(editForm.level)) && (
                       <option value={editForm.level}>{getBundleLevelDisplay(editForm.level, 'ko').label}</option>
@@ -1014,58 +1014,58 @@ ${sentenceLines}
                   </select>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 ml-1">공개 상태</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted ml-1">공개 상태</label>
                   <div className="flex items-center gap-6 py-2 ml-1">
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input 
                         type="radio"
                         checked={editForm.is_published}
                         onChange={() => setEditForm({...editForm, is_published: true})}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                       />
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-blue-600 transition-colors">공개</span>
+                      <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-editorial-primary transition-colors">공개</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input 
                         type="radio"
                         checked={!editForm.is_published}
                         onChange={() => setEditForm({...editForm, is_published: false})}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                       />
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-amber-600 transition-colors">비공개</span>
+                      <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-amber-600 transition-colors">비공개</span>
                     </label>
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 ml-1">접근 등급</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted ml-1">접근 등급</label>
                   <div className="flex items-center gap-6 py-2 ml-1">
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input
                         type="radio"
                         checked={editForm.access_level === 'free'}
                         onChange={() => setEditForm({...editForm, access_level: 'free'})}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                       />
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-emerald-600 transition-colors">무료</span>
+                      <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-emerald-600 transition-colors">무료</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input
                         type="radio"
                         checked={editForm.access_level === 'premium'}
                         onChange={() => setEditForm({...editForm, access_level: 'premium'})}
-                        className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                       />
-                      <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-orange-600 transition-colors">유료</span>
+                      <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-orange-600 transition-colors">유료</span>
                     </label>
                   </div>
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">연결된 문법·문장 해설 블로그 (Blog Post Slug)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">연결된 문법·문장 해설 블로그 (Blog Post Slug)</label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <select
                       value={editForm.blog_post_slug || ''}
                       onChange={(e) => setEditForm({ ...editForm, blog_post_slug: e.target.value })}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-sm text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-sm text-editorial-ink dark:text-editorial-darkInk"
                     >
                       <option value="">연결된 블로그 글 없음</option>
                       {blogPosts.map((post) => (
@@ -1079,18 +1079,18 @@ ${sentenceLines}
                       value={editForm.blog_post_slug || ''}
                       onChange={(e) => setEditForm({ ...editForm, blog_post_slug: e.target.value })}
                       placeholder="또는 블로그 slug 직접 입력 (예: japanese-cafe-order-grammar)"
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all font-mono text-xs text-editorial-ink dark:text-editorial-darkInk"
                     />
                   </div>
-                  <p className="text-xs text-gray-400 ml-1">
+                  <p className="text-xs text-editorial-inkMuted ml-1">
                     연결된 블로그 글이 있으면 번들 상세 페이지 및 학습 플레이어에서 문법·표현 해설 링크가 표시됩니다.
                   </p>
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-gray-700 ml-1">썸네일 이미지</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted ml-1">썸네일 이미지</label>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-1">
                     {/* Preview */}
-                    <div className="relative aspect-video bg-gray-100 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 overflow-hidden flex items-center justify-center">
+                    <div className="relative aspect-video bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh rounded-2xl border border-editorial-border dark:border-editorial-darkBorder overflow-hidden flex items-center justify-center">
                       <Image
                         src={editForm.thumbnail_url || '/images/bundle-fallback.webp'}
                         alt="Thumbnail preview"
@@ -1101,7 +1101,7 @@ ${sentenceLines}
                       />
                       {isUploading && (
                         <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
-                          <Loader2 className="w-6 h-6 text-blue-600 animate-spin" />
+                          <Loader2 className="w-6 h-6 text-editorial-primary animate-spin" />
                         </div>
                       )}
                     </div>
@@ -1115,30 +1115,30 @@ ${sentenceLines}
                           onChange={handleFileChange}
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
-                        <div className="flex items-center justify-center gap-2 px-4 py-8 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-2xl group-hover:border-blue-400 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 transition-all">
-                          <UploadCloud className="w-6 h-6 text-gray-400 group-hover:text-blue-500" />
-                          <span className="text-sm font-medium text-gray-500 group-hover:text-blue-600">
+                        <div className="flex items-center justify-center gap-2 px-4 py-8 border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder rounded-2xl group-hover:border-editorial-primary group-hover:bg-editorial-secondaryBg/60 dark:group-hover:bg-editorial-darkSecondaryBg/40 transition-all">
+                          <UploadCloud className="w-6 h-6 text-editorial-inkMuted group-hover:text-editorial-primary" />
+                          <span className="text-sm font-medium text-editorial-inkMuted group-hover:text-editorial-primary">
                             {isUploading ? '업로드 중...' : '이미지 파일을 선택하거나 드래그하세요'}
                           </span>
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">직접 URL 입력</span>
+                        <span className="text-[10px] font-bold text-editorial-inkMuted uppercase tracking-widest ml-1">직접 URL 입력</span>
                         <input 
                           type="text"
                           placeholder="https://example.com/thumbnail.jpg"
                           value={editForm.thumbnail_url}
                           onChange={(e) => setEditForm({...editForm, thumbnail_url: e.target.value})}
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
+                          className="w-full px-4 py-2.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all font-mono text-xs text-editorial-ink dark:text-editorial-darkInk"
                         />
                       </div>
                     </div>
                   </div>
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <label className="text-sm font-bold text-gray-700 ml-1">학습 플레이어 기본 이미지</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted ml-1">학습 플레이어 기본 이미지</label>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-1">
-                    <div className="relative aspect-video bg-gray-100 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700 overflow-hidden flex items-center justify-center">
+                    <div className="relative aspect-video bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh rounded-2xl border border-editorial-border dark:border-editorial-darkBorder overflow-hidden flex items-center justify-center">
                       {editForm.image_url ? (
                         <Image
                           src={editForm.image_url}
@@ -1148,7 +1148,7 @@ ${sentenceLines}
                           sizes="(max-width: 768px) 100vw, 33vw"
                         />
                       ) : (
-                        <ImageIcon className="w-8 h-8 text-gray-300 dark:text-gray-600" />
+                        <ImageIcon className="w-8 h-8 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted" />
                       )}
                       {isUploadingBundleImage && (
                         <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center">
@@ -1165,24 +1165,24 @@ ${sentenceLines}
                           onChange={handleBundleImageFileChange}
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
-                        <div className="flex items-center justify-center gap-2 px-4 py-8 border-2 border-dashed border-gray-200 dark:border-gray-700 rounded-2xl group-hover:border-emerald-400 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-all">
-                          <UploadCloud className="w-6 h-6 text-gray-400 group-hover:text-emerald-500" />
-                          <span className="text-sm font-medium text-gray-500 group-hover:text-emerald-600">
+                        <div className="flex items-center justify-center gap-2 px-4 py-8 border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder rounded-2xl group-hover:border-emerald-400 group-hover:bg-emerald-50 dark:group-hover:bg-emerald-900/20 transition-all">
+                          <UploadCloud className="w-6 h-6 text-editorial-inkMuted group-hover:text-emerald-500" />
+                          <span className="text-sm font-medium text-editorial-inkMuted group-hover:text-emerald-600">
                             {isUploadingBundleImage ? '업로드 중...' : '플레이어 기본 이미지를 선택하세요'}
                           </span>
                         </div>
                       </div>
-                      <p className="text-xs font-medium text-gray-400">
+                      <p className="text-xs font-medium text-editorial-inkMuted">
                         아이템별 이미지가 없을 때 학습 플레이어에 표시됩니다.
                       </p>
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">직접 URL 입력</span>
+                        <span className="text-[10px] font-bold text-editorial-inkMuted uppercase tracking-widest ml-1">직접 URL 입력</span>
                         <input
                           type="text"
                           placeholder="https://example.com/player-image.jpg"
                           value={editForm.image_url}
                           onChange={(e) => setEditForm({...editForm, image_url: e.target.value})}
-                          className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/20 focus:border-emerald-400 dark:focus:border-emerald-500 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
+                          className="w-full px-4 py-2.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-xl focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/20 focus:border-emerald-400 dark:focus:border-emerald-500 outline-none transition-all font-mono text-xs text-editorial-ink dark:text-editorial-darkInk"
                         />
                       </div>
                     </div>
@@ -1194,7 +1194,7 @@ ${sentenceLines}
             <div className="flex flex-col">
               {/* 1. Thumbnail Row (Independent & Centered) */}
               <div className="p-6 md:p-8 pb-0 flex justify-center">
-                <div className="relative w-full max-w-xl aspect-video rounded-3xl overflow-hidden shadow-xl border border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50 dark:bg-gray-800">
+                <div className="relative w-full max-w-xl aspect-video rounded-3xl overflow-hidden shadow-xl border border-editorial-border dark:border-editorial-darkBorder shrink-0 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh">
                   <Image
                     src={bundle.thumbnail_url || '/images/bundle-fallback.webp'}
                     alt={bundle.title}
@@ -1210,11 +1210,11 @@ ${sentenceLines}
               <div className="p-8 md:p-12 pt-8">
                 <div className="flex flex-wrap items-center gap-3 mb-6">
                   {bundle.bundle_category && (
-                    <span className="px-3 py-1 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full text-[10px] font-extrabold uppercase tracking-wider">
+                    <span className="px-3 py-1 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary rounded-full text-[10px] font-extrabold uppercase tracking-wider">
                       {bundle.bundle_category.name}
                     </span>
                   )}
-                  <span className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 rounded-lg text-[10px] font-bold">
+                  <span className="px-2 py-1 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted rounded-lg text-[10px] font-bold">
                     {getBundleLevelDisplay(bundle.level, 'ko').shortLabel}
                   </span>
                   {bundle.is_published ? (
@@ -1231,41 +1231,41 @@ ${sentenceLines}
                   </span>
                 </div>
                 
-                <h1 className="text-2xl md:text-3xl font-black text-gray-900 dark:text-white mb-2 tracking-tight">{bundle.title}</h1>
-                {bundle.title_en && <p className="text-lg text-gray-400 dark:text-gray-500 font-bold mb-8">{bundle.title_en}</p>}
+                <h1 className="font-editorial text-2xl md:text-3xl font-semibold text-editorial-ink dark:text-editorial-darkInk mb-2 tracking-tight">{bundle.title}</h1>
+                {bundle.title_en && <p className="text-lg text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold mb-8">{bundle.title_en}</p>}
                 
                 <div className="space-y-6 mb-12">
-                  <p className="text-gray-600 dark:text-gray-400 text-lg leading-relaxed">
+                  <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted text-lg leading-relaxed">
                     {bundle.description || '추가 설명이 없습니다.'}
                   </p>
                   {bundle.description_en && (
-                    <p className="text-gray-400 dark:text-gray-500 text-base italic leading-relaxed border-l-4 border-gray-100 dark:border-gray-800 pl-6 py-2">
+                    <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted text-base italic leading-relaxed border-l-4 border-editorial-border dark:border-editorial-darkBorder pl-6 py-2">
                       {bundle.description_en}
                     </p>
                   )}
                 </div>
                 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-sm pt-8 border-t border-gray-50 dark:border-gray-800">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 text-sm pt-8 border-t border-editorial-border/60 dark:border-editorial-darkBorder">
                   <div className="flex flex-col">
-                    <span className="text-gray-400 dark:text-gray-500 font-bold mb-1 uppercase tracking-widest text-[10px]">생성일</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">{formatDate(bundle.created_at)}</span>
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold mb-1 uppercase tracking-widest text-[10px]">생성일</span>
+                    <span className="font-bold text-editorial-ink dark:text-editorial-darkInk">{formatDate(bundle.created_at)}</span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-gray-400 dark:text-gray-500 font-bold mb-1 uppercase tracking-widest text-[10px]">학습 컨텐츠</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">{currentItems.length}개 아이템</span>
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold mb-1 uppercase tracking-widest text-[10px]">학습 컨텐츠</span>
+                    <span className="font-bold text-editorial-ink dark:text-editorial-darkInk">{currentItems.length}개 아이템</span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-gray-400 dark:text-gray-500 font-bold mb-1 uppercase tracking-widest text-[10px]">최종 수정</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">{formatDate(bundle.updated_at)}</span>
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold mb-1 uppercase tracking-widest text-[10px]">최종 수정</span>
+                    <span className="font-bold text-editorial-ink dark:text-editorial-darkInk">{formatDate(bundle.updated_at)}</span>
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-gray-400 dark:text-gray-500 font-bold mb-1 uppercase tracking-widest text-[10px]">언어</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">Japanese</span>
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold mb-1 uppercase tracking-widest text-[10px]">언어</span>
+                    <span className="font-bold text-editorial-ink dark:text-editorial-darkInk">Japanese</span>
                   </div>
                 </div>
-                <div className="mt-6 pt-6 border-t border-gray-50 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="mt-6 pt-6 border-t border-editorial-border/60 dark:border-editorial-darkBorder flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm">
-                    <span className="text-gray-400 dark:text-gray-500 font-bold uppercase tracking-widest text-[10px]">문장·문법 해설 블로그:</span>
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold uppercase tracking-widest text-[10px]">문장·문법 해설 블로그:</span>
                     {bundle.blog_post_slug ? (
                       <Link
                         href={`/blog/${bundle.blog_post_slug}?bundleId=${bundle.id}`}
@@ -1278,7 +1278,7 @@ ${sentenceLines}
                         <ExternalLink className="w-3.5 h-3.5" />
                       </Link>
                     ) : (
-                      <span className="text-xs text-gray-400 dark:text-gray-500">미연결 (우측 상단 수정 버튼에서 연결 가능)</span>
+                      <span className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">미연결 (우측 상단 수정 버튼에서 연결 가능)</span>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1292,7 +1292,7 @@ ${sentenceLines}
                     </button>
                     <Link
                       href="/admin/blog/new"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 text-xs font-bold hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition"
                     >
                       블로그 글쓰기
                       <ExternalLink className="w-3 h-3" />
@@ -1316,14 +1316,14 @@ ${sentenceLines}
             <div className="flex justify-end gap-3">
               <button 
                 onClick={handleCancelEdit}
-                className="px-8 py-3.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold rounded-2xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all active:scale-95"
+                className="px-8 py-3.5 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh transition-all active:scale-95"
               >
                 취소
               </button>
               <button 
                 disabled={isLoading}
                 onClick={handleUpdate}
-                className="px-8 py-3.5 bg-blue-600 text-white font-bold rounded-2xl hover:bg-blue-700 transition-all shadow-lg shadow-blue-100 dark:shadow-none flex items-center gap-2 active:scale-95"
+                className="px-8 py-3.5 bg-editorial-primary text-white font-bold rounded-2xl hover:bg-editorial-primaryHover transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-none flex items-center gap-2 active:scale-95"
               >
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                 모든 변경사항 저장
@@ -1335,8 +1335,8 @@ ${sentenceLines}
         {/* Bundle Items Section */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-              <Book className="w-5 h-5 text-blue-500" />
+            <h2 className="text-xl font-bold text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+              <Book className="w-5 h-5 text-editorial-primary" />
               번들 아이템 구성
             </h2>
             <div className="flex items-center gap-2">
@@ -1345,14 +1345,14 @@ ${sentenceLines}
                   <button 
                     disabled={isSavingOrder}
                     onClick={cancelSortMode}
-                    className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all disabled:opacity-50"
+                    className="px-4 py-2 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold rounded-xl hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh transition-all disabled:opacity-50"
                   >
                     취소
                   </button>
                   <button 
                     disabled={isSavingOrder}
                     onClick={handleSaveOrder}
-                    className="px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center gap-2"
+                    className="px-4 py-2 bg-editorial-primary text-white text-xs font-bold rounded-xl hover:bg-editorial-primaryHover transition-all disabled:opacity-50 flex items-center gap-2"
                   >
                     {isSavingOrder ? <Loader2 className="w-3 h-3 animate-spin" /> : <Save className="w-3 h-3" />}
                     순서 저장
@@ -1373,7 +1373,7 @@ ${sentenceLines}
                       setIsSelectMode(false);
                       setSelectedItems([]);
                     }}
-                    className="px-4 py-2 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all"
+                    className="px-4 py-2 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold rounded-xl hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh transition-all"
                   >
                     취소
                   </button>
@@ -1383,7 +1383,7 @@ ${sentenceLines}
                   <button
                     onClick={() => void handleCopySourceSentences()}
                     disabled={orderedSourceSentences.length === 0}
-                    className="px-4 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
+                    className="px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold rounded-xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all shadow-sm flex items-center gap-2 disabled:opacity-50"
                     title="원문 문장 순서대로 복사"
                   >
                     {isSentenceListCopied ? <CheckCircle2 className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -1391,14 +1391,14 @@ ${sentenceLines}
                   </button>
                   <button 
                     onClick={enterSortMode}
-                    className="px-4 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all shadow-sm flex items-center gap-2"
+                    className="px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold rounded-xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all shadow-sm flex items-center gap-2"
                   >
                     <GripVertical className="w-3.5 h-3.5" />
                     정렬
                   </button>
                   <button 
                     onClick={() => setIsSelectMode(true)}
-                    className="px-4 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-600 dark:text-gray-400 text-xs font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all shadow-sm"
+                    className="px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs font-bold rounded-xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all shadow-sm"
                   >
                     선택
                   </button>
@@ -1408,11 +1408,11 @@ ${sentenceLines}
           </div>
 
           {(isSortMode ? sortableItems : currentItems).length === 0 ? (
-            <div className="bg-white dark:bg-gray-900 p-20 rounded-3xl border border-dashed border-gray-200 dark:border-gray-800 text-center">
-              <div className="w-16 h-16 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Book className="w-8 h-8 text-gray-300 dark:text-gray-600" />
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface p-20 rounded-3xl border border-dashed border-editorial-border dark:border-editorial-darkBorder text-center">
+              <div className="w-16 h-16 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh rounded-full flex items-center justify-center mx-auto mb-4">
+                <Book className="w-8 h-8 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted" />
               </div>
-              <p className="text-gray-500 dark:text-gray-400 font-medium">이 번들에는 아직 아이템이 없습니다.</p>
+              <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-medium">이 번들에는 아직 아이템이 없습니다.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3">
@@ -1440,11 +1440,11 @@ ${sentenceLines}
                   }}
                   onDragEnd={() => setDraggedItemId(null)}
                   onClick={() => isSelectMode && toggleSelectItem(item.id)}
-                  className={`bg-white dark:bg-gray-900 p-5 rounded-3xl border ${selectedItems.includes(item.id) ? 'border-blue-500 ring-2 ring-blue-500/10' : draggedItemId === item.id ? 'border-blue-300 opacity-60' : 'border-gray-100 dark:border-gray-800'} shadow-sm hover:shadow-md transition-all flex items-start gap-4 group ${isSortMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                  className={`bg-editorial-surface dark:bg-editorial-darkSurface p-5 rounded-3xl border ${selectedItems.includes(item.id) ? 'border-editorial-primary ring-2 ring-editorial-secondaryBg/60' : draggedItemId === item.id ? 'border-editorial-primary/50 opacity-60' : 'border-editorial-border dark:border-editorial-darkBorder'} shadow-sm hover:shadow-md transition-all flex items-start gap-4 group ${isSortMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                 >
                   {isSortMode ? (
                     <div className="flex-shrink-0 flex flex-col items-center gap-2">
-                      <div className="w-10 h-10 bg-blue-50 dark:bg-blue-900/20 text-blue-500 rounded-2xl flex items-center justify-center">
+                      <div className="w-10 h-10 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/40 text-editorial-primary rounded-2xl flex items-center justify-center">
                         <GripVertical className="w-5 h-5" />
                       </div>
                       <div className="flex gap-1">
@@ -1454,7 +1454,7 @@ ${sentenceLines}
                             e.stopPropagation();
                             moveSortableItem(idx, idx - 1);
                           }}
-                          className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 hover:text-blue-500 rounded-lg disabled:opacity-30"
+                          className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted hover:text-editorial-primary rounded-lg disabled:opacity-30"
                           title="위로 이동"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
@@ -1465,7 +1465,7 @@ ${sentenceLines}
                             e.stopPropagation();
                             moveSortableItem(idx, idx + 1);
                           }}
-                          className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 hover:text-blue-500 rounded-lg disabled:opacity-30"
+                          className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted hover:text-editorial-primary rounded-lg disabled:opacity-30"
                           title="아래로 이동"
                         >
                           <ArrowDown className="w-3.5 h-3.5" />
@@ -1473,11 +1473,11 @@ ${sentenceLines}
                       </div>
                     </div>
                   ) : isSelectMode ? (
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all ${selectedItems.includes(item.id) ? 'bg-blue-600 text-white' : 'bg-gray-50 dark:bg-gray-800 text-gray-300'}`}>
+                    <div className={`flex-shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all ${selectedItems.includes(item.id) ? 'bg-editorial-primary text-white' : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted/60'}`}>
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
                   ) : (
-                    <div className="flex-shrink-0 w-10 h-10 bg-gray-50 dark:bg-gray-800 group-hover:bg-blue-50 dark:group-hover:bg-blue-900/20 group-hover:text-blue-500 rounded-2xl flex items-center justify-center text-gray-400 dark:text-gray-500 font-black transition-colors">
+                    <div className="flex-shrink-0 w-10 h-10 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh group-hover:bg-editorial-secondaryBg/60 dark:group-hover:bg-editorial-darkSecondaryBg/40 group-hover:text-editorial-primary rounded-2xl flex items-center justify-center text-editorial-inkMuted dark:text-editorial-darkInkMuted font-black transition-colors">
                       {(idx + 1).toString().padStart(2, '0')}
                     </div>
                   )}
@@ -1487,11 +1487,11 @@ ${sentenceLines}
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded text-[10px] font-black uppercase">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/40 text-editorial-primary dark:text-editorial-darkPrimary rounded text-[10px] font-black uppercase">
                                 <Tag className="w-3 h-3" />
                                 WORD
                               </span>
-                              <span className="text-xs text-gray-400 dark:text-gray-500 uppercase font-bold tracking-tighter">{item.words.lang_code}</span>
+                              <span className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted uppercase font-bold tracking-tighter">{item.words.lang_code}</span>
                             </div>
                             <div className="flex items-center gap-2">
                               {item.words.audio_url && (
@@ -1500,7 +1500,7 @@ ${sentenceLines}
                                     e.stopPropagation();
                                     playAudio(item.words.audio_url);
                                   }}
-                                  className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-500 rounded-lg transition-colors"
+                                  className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50 hover:text-editorial-primary rounded-lg transition-colors"
                                   title="재생"
                                 >
                                   <Volume2 className="w-4 h-4" />
@@ -1508,15 +1508,15 @@ ${sentenceLines}
                               )}
                               <Link 
                                 href={`/admin/words/${item.words.id}`}
-                                className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg transition-colors"
+                                className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh hover:text-editorial-ink dark:hover:text-editorial-darkInk rounded-lg transition-colors"
                                 title="상세 정보"
                               >
                                 <ExternalLink className="w-4 h-4" />
                               </Link>
                             </div>
                           </div>
-                          <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 tracking-tight">{item.words.word}</h3>
-                          <p className="text-gray-500 dark:text-gray-400 font-medium">{getMeaningDisplay(item.words.meaning_ko)}</p>
+                          <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight">{item.words.word}</h3>
+                          <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-medium">{getMeaningDisplay(item.words.meaning_ko)}</p>
                         </div>
                       ) : item.sentences ? (
                         <div className="space-y-1">
@@ -1557,7 +1557,7 @@ ${sentenceLines}
                                     e.stopPropagation();
                                     playAudio(item.audio_url || item.sentences.audio_url);
                                   }}
-                                  className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-500 rounded-lg transition-colors"
+                                  className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50 hover:text-editorial-primary rounded-lg transition-colors"
                                   title={item.audio_url ? '번들 아이템 오디오 재생' : '문장 오디오 재생'}
                                 >
                                   <Volume2 className="w-4 h-4" />
@@ -1565,24 +1565,24 @@ ${sentenceLines}
                               )}
                               <Link 
                                 href={`/admin/sentences/${item.sentences.id}`}
-                                className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 rounded-lg transition-colors"
+                                className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh hover:text-editorial-ink dark:hover:text-editorial-darkInk rounded-lg transition-colors"
                                 title="상세 정보"
                               >
                                 <ExternalLink className="w-4 h-4" />
                               </Link>
                             </div>
                           </div>
-                          <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100 tracking-tight leading-snug">{item.sentences.sentence}</h3>
-                          <p className="text-gray-500 dark:text-gray-400 font-medium leading-snug">{item.sentences.translation}</p>
+                          <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight leading-snug">{item.sentences.sentence}</h3>
+                          <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-medium leading-snug">{item.sentences.translation}</p>
                           {item.sentences.translation_en && (
-                            <p className="text-xs text-blue-500/60 dark:text-blue-400/60 font-medium italic leading-snug mt-1 flex items-center gap-1">
-                              <span className="w-1 h-1 bg-blue-200 dark:bg-blue-800 rounded-full" />
+                            <p className="text-xs text-editorial-primary/75 dark:text-editorial-darkPrimary/75 font-medium italic leading-snug mt-1 flex items-center gap-1">
+                              <span className="w-1 h-1 bg-editorial-primary/35 dark:bg-editorial-darkPrimary/45 rounded-full" />
                               {item.sentences.translation_en}
                             </p>
                           )}
                           {sentenceWords.length > 0 && (
-                            <div className="mt-4 border-t border-gray-100 dark:border-gray-800 pt-3">
-                              <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase text-gray-400 dark:text-gray-500">
+                            <div className="mt-4 border-t border-editorial-border dark:border-editorial-darkBorder pt-3">
+                              <div className="mb-2 flex items-center justify-between text-[10px] font-black uppercase text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                                 <div className="flex items-center gap-1.5">
                                   <Book className="w-3 h-3" />
                                   연결 단어 {sentenceWords.length}
@@ -1604,7 +1604,7 @@ ${sentenceLines}
                                       className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-black transition-colors ${
                                         isStudyWord
                                           ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50/90 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100'
-                                          : 'border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/60 text-gray-700 dark:text-gray-300 hover:border-blue-100 hover:bg-blue-50 hover:text-blue-600'
+                                          : 'border-editorial-border dark:border-editorial-darkBorder bg-editorial-surfaceLow/70 dark:bg-editorial-darkSurfaceHigh/60 text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:border-editorial-primary/35 hover:bg-editorial-secondaryBg/60 hover:text-editorial-primary'
                                       }`}
                                       title={getMeaningDisplay(word.meaning_ko)}
                                     >
@@ -1622,11 +1622,11 @@ ${sentenceLines}
                           )}
                         </div>
                       ) : (
-                        <div className="py-2 text-gray-400 italic">데이터 정보 없음</div>
+                        <div className="py-2 text-editorial-inkMuted italic">데이터 정보 없음</div>
                       )}
 
                       {!isEditing && item.image_url && (
-                        <div className="mt-3 relative w-32 aspect-video rounded-xl overflow-hidden border border-gray-100 dark:border-gray-800">
+                        <div className="mt-3 relative w-32 aspect-video rounded-xl overflow-hidden border border-editorial-border dark:border-editorial-darkBorder">
                           <Image src={item.image_url} alt="Item" fill className="object-cover" sizes="128px" />
                         </div>
                       )}
@@ -1640,18 +1640,18 @@ ${sentenceLines}
 
         {ttsModalItem && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-            <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-2xl">
-              <div className="flex items-start justify-between gap-4 border-b border-gray-100 dark:border-gray-800 px-5 py-4">
+            <div className="w-full max-w-lg rounded-2xl bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder shadow-2xl">
+              <div className="flex items-start justify-between gap-4 border-b border-editorial-border dark:border-editorial-darkBorder px-5 py-4">
                 <div className="min-w-0">
-                  <h3 className="text-base font-black text-gray-900 dark:text-gray-100">번들 아이템 음성 재생성</h3>
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                  <h3 className="text-base font-black text-editorial-ink dark:text-editorial-darkInk">번들 아이템 음성 재생성</h3>
+                  <p className="mt-1 text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted line-clamp-2">
                     {ttsModalItem.sentences?.sentence}
                   </p>
                 </div>
                 <button
                   onClick={() => setTtsModalItem(null)}
                   disabled={isRegeneratingItemAudio}
-                  className="p-2 rounded-xl bg-gray-50 dark:bg-gray-800 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-50"
+                  className="p-2 rounded-xl bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted hover:text-editorial-ink dark:hover:text-editorial-darkInk disabled:opacity-50"
                   title="닫기"
                 >
                   <X className="w-4 h-4" />
@@ -1666,18 +1666,18 @@ ${sentenceLines}
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-gray-100 dark:border-gray-800 px-5 py-4">
+              <div className="flex items-center justify-end gap-2 border-t border-editorial-border dark:border-editorial-darkBorder px-5 py-4">
                 <button
                   onClick={() => setTtsModalItem(null)}
                   disabled={isRegeneratingItemAudio}
-                  className="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted text-sm font-bold hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh disabled:opacity-50"
                 >
                   취소
                 </button>
                 <button
                   onClick={handleRegenerateItemAudio}
                   disabled={isRegeneratingItemAudio}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-editorial-primary text-white text-sm font-bold hover:bg-editorial-primaryHover disabled:opacity-50"
                 >
                   {isRegeneratingItemAudio ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                   재생성
@@ -1692,8 +1692,8 @@ ${sentenceLines}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                  <Book className="w-5 h-5 text-purple-500" />
+                <h2 className="text-xl font-bold text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+                  <Book className="w-5 h-5 text-editorial-primary" />
                   학습 대상 단어 관리
                 </h2>
                 {studyWordIds.length > 0 ? (
@@ -1720,7 +1720,7 @@ ${sentenceLines}
                   )
                 )}
               </div>
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              <p className="mt-1 text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 번들 문장에 연결된 단어의 검수와 실제 프랙티스(퀴즈/플래시카드/스펠링) 출제용 핵심 단어 선별을 한곳에서 진행합니다.
               </p>
             </div>
@@ -1730,7 +1730,7 @@ ${sentenceLines}
                 <button
                   type="button"
                   onClick={() => setIsAutoVerifyModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-blue-600 text-white shadow-sm hover:bg-blue-500 transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl bg-editorial-primary text-white shadow-sm hover:bg-editorial-primaryHover transition"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   미검수 AI 검수 ({unverifiedWords.length})
@@ -1742,7 +1742,7 @@ ${sentenceLines}
                     type="button"
                     onClick={handleCancelEditWords}
                     disabled={isSavingStudyWords || isRecommendingStudyWords}
-                    className="px-3.5 py-2 text-xs font-bold rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                    className="px-3.5 py-2 text-xs font-bold rounded-xl border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInk hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition"
                   >
                     취소
                   </button>
@@ -1772,7 +1772,7 @@ ${sentenceLines}
                       type="button"
                       onClick={() => void handleRecommendStudyWords()}
                       disabled={isRecommendingStudyWords}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-900 text-purple-700 dark:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl border border-editorial-primary/35 dark:border-editorial-darkPrimary/40 bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-secondaryInk dark:text-editorial-darkPrimary hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/40 transition disabled:opacity-50"
                     >
                       {isRecommendingStudyWords ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1785,7 +1785,7 @@ ${sentenceLines}
                   <button
                     type="button"
                     onClick={handleStartEditWords}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-purple-600 text-white shadow-sm hover:bg-purple-500 transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-editorial-primary text-white shadow-sm hover:bg-editorial-primaryHover transition"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
                     학습 단어 편집
@@ -1797,9 +1797,9 @@ ${sentenceLines}
 
           {/* Edit Mode Control Toolbar */}
           {isEditingStudyWords && (
-            <div className="rounded-2xl border border-purple-200 dark:border-purple-900/60 bg-purple-50/50 dark:bg-purple-950/20 p-4 space-y-3">
+            <div className="rounded-2xl border border-editorial-primary/35 dark:border-editorial-darkPrimary/35 bg-editorial-secondaryBg/35 dark:bg-editorial-darkSecondaryBg/30 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-bold text-purple-950 dark:text-purple-200">
+                <span className="text-sm font-bold text-editorial-ink dark:text-editorial-darkSecondaryInk">
                   학습 단어로 등록할 단어를 클릭하거나 체크하세요 ({selectedWordIds.size} / {bundleWords.length}개 선택됨)
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -1807,7 +1807,7 @@ ${sentenceLines}
                     value={recommendModelProvider}
                     onChange={(e) => setRecommendModelProvider(e.target.value as AutoVerifyModelProvider)}
                     disabled={isRecommendingStudyWords}
-                    className="px-2.5 py-1.5 rounded-lg border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-200"
+                    className="px-2.5 py-1.5 rounded-lg border border-editorial-primary/35 dark:border-editorial-darkPrimary/40 bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInk"
                     aria-label="추천 모델 선택"
                   >
                     {AUTO_VERIFY_MODEL_OPTIONS.map((option) => (
@@ -1818,7 +1818,7 @@ ${sentenceLines}
                     type="button"
                     onClick={() => void handleRecommendStudyWords()}
                     disabled={isRecommendingStudyWords || bundleWords.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-500 transition disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-editorial-primary text-white text-xs font-bold hover:bg-editorial-primaryHover transition disabled:opacity-50"
                   >
                     {isRecommendingStudyWords ? (
                       <>
@@ -1835,7 +1835,7 @@ ${sentenceLines}
                   <button
                     type="button"
                     onClick={handleExcludeBasicWords}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-purple-200 dark:border-purple-800 bg-white dark:bg-gray-800 text-xs font-bold text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-editorial-primary/35 dark:border-editorial-darkPrimary/40 bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-xs font-bold text-editorial-secondaryInk dark:text-editorial-darkPrimary hover:bg-editorial-secondaryBg dark:hover:bg-editorial-darkSecondaryBg/70 transition"
                     title="el, la, de, yo, sí 등 극초급 기능어 자동 제외"
                   >
                     기본어 자동 제외
@@ -1843,14 +1843,14 @@ ${sentenceLines}
                   <button
                     type="button"
                     onClick={handleSelectAllWords}
-                    className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 transition"
+                    className="px-2.5 py-1.5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceMid transition"
                   >
                     전체 선택
                   </button>
                   <button
                     type="button"
                     onClick={handleDeselectAllWords}
-                    className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 transition"
+                    className="px-2.5 py-1.5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurfaceHigh text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceMid transition"
                   >
                     전체 해제
                   </button>
@@ -1862,14 +1862,14 @@ ${sentenceLines}
           {/* Search & Filter Bar */}
           {sortedWords.length > 0 && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl bg-gray-100 dark:bg-gray-800 p-1 text-xs font-bold text-gray-600 dark:text-gray-300">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh p-1 text-xs font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <button
                   type="button"
                   onClick={() => setWordFilter('all')}
                   className={`px-3 py-1.5 rounded-lg transition ${
                     wordFilter === 'all'
-                      ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
-                      : 'hover:text-gray-900 dark:hover:text-white'
+                      ? 'bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-ink dark:text-editorial-darkInk shadow-sm'
+                      : 'hover:text-editorial-ink dark:hover:text-editorial-darkInk'
                   }`}
                 >
                   전체 ({sortedWords.length})
@@ -1879,7 +1879,7 @@ ${sentenceLines}
                   onClick={() => setWordFilter('selected')}
                   className={`px-3 py-1.5 rounded-lg transition ${
                     wordFilter === 'selected'
-                      ? 'bg-white dark:bg-gray-900 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                      ? 'bg-editorial-surface dark:bg-editorial-darkSurface text-emerald-700 dark:text-emerald-400 shadow-sm'
                       : 'hover:text-emerald-600 dark:hover:text-emerald-400'
                   }`}
                 >
@@ -1890,8 +1890,8 @@ ${sentenceLines}
                   onClick={() => setWordFilter('unselected')}
                   className={`px-3 py-1.5 rounded-lg transition ${
                     wordFilter === 'unselected'
-                      ? 'bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm'
-                      : 'hover:text-gray-900 dark:hover:text-white'
+                      ? 'bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-ink dark:text-editorial-darkInk shadow-sm'
+                      : 'hover:text-editorial-ink dark:hover:text-editorial-darkInk'
                   }`}
                 >
                   미선택 ({sortedWords.length - (isEditingStudyWords ? selectedWordIds.size : studyWordIds.length)})
@@ -1901,7 +1901,7 @@ ${sentenceLines}
                   onClick={() => setWordFilter('unverified')}
                   className={`px-3 py-1.5 rounded-lg transition ${
                     wordFilter === 'unverified'
-                      ? 'bg-white dark:bg-gray-900 text-amber-700 dark:text-amber-400 shadow-sm'
+                      ? 'bg-editorial-surface dark:bg-editorial-darkSurface text-amber-700 dark:text-amber-400 shadow-sm'
                       : 'hover:text-amber-600 dark:hover:text-amber-400'
                   }`}
                 >
@@ -1910,25 +1910,25 @@ ${sentenceLines}
               </div>
 
               <div className="relative max-w-xs w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-editorial-inkMuted" />
                 <input
                   type="text"
                   value={wordSearch}
                   onChange={(e) => setWordSearch(e.target.value)}
                   placeholder="단어 또는 뜻 검색..."
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-xs text-gray-800 dark:text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurface text-xs text-editorial-ink dark:text-editorial-darkInk placeholder-editorial-inkMuted/60 focus:outline-none focus:ring-2 focus:ring-editorial-secondaryBg/70"
                 />
               </div>
             </div>
           )}
 
           {sortedWords.length === 0 ? (
-            <div className="bg-white dark:bg-gray-900 p-12 rounded-3xl border border-dashed border-gray-200 dark:border-gray-800 text-center">
-              <p className="text-gray-400 dark:text-gray-500 font-medium">연결된 단어가 없습니다.</p>
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface p-12 rounded-3xl border border-dashed border-editorial-border dark:border-editorial-darkBorder text-center">
+              <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-medium">연결된 단어가 없습니다.</p>
             </div>
           ) : displayedWords.length === 0 ? (
-            <div className="bg-white dark:bg-gray-900 p-8 rounded-3xl border border-gray-100 dark:border-gray-800 text-center">
-              <p className="text-gray-400 dark:text-gray-500 text-sm">조건에 맞는 단어가 없습니다.</p>
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface p-8 rounded-3xl border border-editorial-border dark:border-editorial-darkBorder text-center">
+              <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted text-sm">조건에 맞는 단어가 없습니다.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -1947,14 +1947,14 @@ ${sentenceLines}
                         handleToggleWord(w.id);
                       }
                     }}
-                    className={`bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all h-full flex flex-col ${
+                    className={`bg-editorial-surface dark:bg-editorial-darkSurface p-4 sm:p-5 rounded-2xl sm:rounded-3xl border transition-all h-full flex flex-col ${
                       isEditingStudyWords
                         ? isSelected
                           ? 'border-emerald-500 dark:border-emerald-600 bg-emerald-50/20 dark:bg-emerald-950/20 cursor-pointer shadow-sm ring-1 ring-emerald-500/30'
-                          : 'border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 cursor-pointer opacity-75'
+                          : 'border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/40 cursor-pointer opacity-75'
                         : isSelected
                         ? 'border-emerald-300 dark:border-emerald-800/80 shadow-sm'
-                        : 'border-gray-100 dark:border-gray-800/80 opacity-80'
+                        : 'border-editorial-border dark:border-editorial-darkBorder/80 opacity-80'
                     }`}
                   >
                     <div className="flex justify-between items-start gap-2 mb-2 sm:mb-3">
@@ -1964,16 +1964,16 @@ ${sentenceLines}
                             {isSelected ? (
                               <CheckSquare className="w-5 h-5 fill-emerald-100 dark:fill-emerald-950 text-emerald-600" />
                             ) : (
-                              <Square className="w-5 h-5 text-gray-300 dark:text-gray-600" />
+                              <Square className="w-5 h-5 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted" />
                             )}
                           </span>
                         )}
-                        <span className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 tracking-tight truncate">
+                        <span className="text-base sm:text-lg font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight truncate">
                           {w.word}
                         </span>
                         <div className="flex gap-1 shrink-0">
                           {(w.pos || []).map((p: string, i: number) => (
-                            <span key={i} className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase">
+                            <span key={i} className="bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary px-1.5 py-0.5 rounded text-[10px] font-bold uppercase">
                               {p}
                             </span>
                           ))}
@@ -1990,7 +1990,7 @@ ${sentenceLines}
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             isSelected
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                              : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                              : 'bg-editorial-surfaceMid text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
                           }`}>
                             {isSelected ? '✓ 학습 대상' : '후보'}
                           </span>
@@ -2000,7 +2000,7 @@ ${sentenceLines}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg transition-colors"
+                          className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh hover:text-editorial-ink dark:hover:text-editorial-darkInk rounded-lg transition-colors"
                           title="단어 상세 열기"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -2013,7 +2013,7 @@ ${sentenceLines}
                               e.stopPropagation();
                               playAudio(w.audio_url);
                             }}
-                            className="p-1.5 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 hover:text-blue-500 rounded-lg transition-colors"
+                            className="p-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50 hover:text-editorial-primary rounded-lg transition-colors"
                             title="발음 듣기"
                           >
                             <Volume2 className="w-4 h-4" />
@@ -2028,24 +2028,24 @@ ${sentenceLines}
                           className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
                             otherCount >= 3
                               ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                              : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                              : 'bg-editorial-surfaceMid text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
                           }`}
                         >
                           타 번들 {otherCount}곳
                         </span>
                       )}
                       {recommendReason && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 px-2 py-0.5 text-[10px] font-bold">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-editorial-secondaryBg/70 text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg/60 dark:text-editorial-darkPrimary px-2 py-0.5 text-[10px] font-bold">
                           <Sparkles className="w-3 h-3" />
                           {recommendReason}
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-auto pt-2 border-t border-gray-50 dark:border-gray-800/50">
-                      <p className="text-sm text-gray-700 dark:text-gray-300 font-semibold">{getMeaningDisplay(w.meaning_ko)}</p>
+                    <div className="mt-auto pt-2 border-t border-editorial-border/60 dark:border-editorial-darkBorder/50">
+                      <p className="text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold">{getMeaningDisplay(w.meaning_ko)}</p>
                       {w.meaning_en && (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 italic mt-0.5">{getMeaningDisplay(w.meaning_en)}</p>
+                        <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted italic mt-0.5">{getMeaningDisplay(w.meaning_en)}</p>
                       )}
                     </div>
                   </div>
@@ -2058,16 +2058,16 @@ ${sentenceLines}
 
       {isAutoVerifyModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+          <div className="w-full max-w-md rounded-2xl border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
             <div className="mb-4">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">번들 미검수 단어 AI 검수</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">번들 미검수 단어 AI 검수</h3>
+              <p className="mt-1 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 이 번들의 미검수 단어 {unverifiedWords.length}개 중 최대 {Math.min(autoVerification.batchSize, unverifiedWords.length)}개를 스캔합니다.
               </p>
             </div>
 
-            <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-gray-50 p-2.5 dark:bg-gray-800/60">
-              <span className="text-xs font-bold text-gray-600 dark:text-gray-300">한 번에 스캔할 개수</span>
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-editorial-surfaceLow p-2.5 dark:bg-editorial-darkSurfaceHigh/60">
+              <span className="text-xs font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted">한 번에 스캔할 개수</span>
               <div className="flex items-center gap-1.5">
                 {[5, 10].map((size) => (
                   <button
@@ -2076,8 +2076,8 @@ ${sentenceLines}
                     onClick={() => autoVerification.setBatchSize(size)}
                     className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
                       autoVerification.batchSize === size
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-white text-gray-600 hover:bg-gray-100 dark:bg-gray-900 dark:text-gray-300'
+                        ? 'bg-editorial-primary text-white'
+                        : 'bg-editorial-surface text-editorial-inkMuted hover:bg-editorial-surfaceMid dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted'
                     }`}
                   >
                     {size}개
@@ -2092,8 +2092,8 @@ ${sentenceLines}
                   key={option.id}
                   className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
                     autoVerifyModelProvider === option.id
-                      ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30'
-                      : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800'
+                      ? 'border-editorial-primary/50 bg-editorial-secondaryBg/70 dark:border-editorial-darkPrimary/45 dark:bg-editorial-darkSecondaryBg/40'
+                      : 'border-editorial-border bg-editorial-surface hover:bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:hover:bg-editorial-darkSurfaceHigh'
                   }`}
                 >
                   <input
@@ -2102,11 +2102,11 @@ ${sentenceLines}
                     value={option.id}
                     checked={autoVerifyModelProvider === option.id}
                     onChange={() => setAutoVerifyModelProvider(option.id)}
-                    className="mt-1 h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="mt-1 h-4 w-4 border-editorial-border text-editorial-primary focus:ring-editorial-secondaryBg/70"
                   />
                   <span>
-                    <span className="block text-sm font-bold text-gray-900 dark:text-gray-100">{option.name}</span>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">{option.description}</span>
+                    <span className="block text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">{option.name}</span>
+                    <span className="block text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{option.description}</span>
                   </span>
                 </label>
               ))}
@@ -2117,7 +2117,7 @@ ${sentenceLines}
                 type="button"
                 onClick={() => setIsAutoVerifyModalOpen(false)}
                 disabled={autoVerification.isScanning}
-                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-xl border border-editorial-border px-4 py-2 text-sm font-semibold text-editorial-inkMuted transition hover:bg-editorial-surfaceLow disabled:opacity-50 dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted dark:hover:bg-editorial-darkSurfaceHigh"
               >
                 취소
               </button>
@@ -2128,7 +2128,7 @@ ${sentenceLines}
                   void autoVerification.start(autoVerifyModelProvider);
                 }}
                 disabled={unverifiedWords.length === 0 || autoVerification.isScanning}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-xl bg-editorial-primary px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-editorial-primaryHover disabled:opacity-50"
               >
                 검수 시작
               </button>

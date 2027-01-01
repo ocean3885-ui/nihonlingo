@@ -4,7 +4,7 @@ import { loadBundleCompletion } from './bundle-completion';
 import { getHomeBundleLearning } from '@/lib/practice/bundle-home';
 import type { PracticeLanguage } from '@/lib/practice/registry';
 import { createAdminClient } from '../admin';
-import { generateTTS } from '@/lib/tts';
+import { generateTTS, generateTTSWithResult } from '@/lib/tts';
 import { deleteFileFromPublicUrl } from './storage';
 
 export async function listBundles(options?: { publishedOnly?: boolean; limit?: number }) {
@@ -540,20 +540,21 @@ export async function createBundleWithItems(
     }
   }
 
-  const wordInfoByNormalizedWord = new Map<string, any>();
+  const wordInfoByLookupKey = new Map<string, { text: string; info: any }>();
   for (const item of items) {
     if (!item.wordJson) continue;
 
     try {
       const parsed = JSON.parse(item.wordJson);
       for (const wordInfo of Object.values(parsed.words || {}) as any[]) {
-        const normalizedWord =
+        const wordText =
           wordInfo && typeof wordInfo.word === 'string'
             ? wordInfo.word.trim()
             : '';
+        const lookupKey = wordText.toLowerCase();
 
-        if (normalizedWord && !wordInfoByNormalizedWord.has(normalizedWord)) {
-          wordInfoByNormalizedWord.set(normalizedWord, wordInfo);
+        if (wordText && !wordInfoByLookupKey.has(lookupKey)) {
+          wordInfoByLookupKey.set(lookupKey, { text: wordText, info: wordInfo });
         }
       }
     } catch (error) {
@@ -561,14 +562,16 @@ export async function createBundleWithItems(
     }
   }
 
-  const existingWordsByText = new Map<string, any>();
-  const normalizedWords = Array.from(wordInfoByNormalizedWord.keys());
-  if (normalizedWords.length > 0) {
+  const existingWordsByKey = new Map<string, any>();
+  const queryWordVariants = Array.from(new Set(
+    Array.from(wordInfoByLookupKey.entries()).flatMap(([lookupKey, entry]) => [entry.text, lookupKey])
+  ));
+  if (queryWordVariants.length > 0) {
     const { data: existingWords, error: existingWordsError } = await supabase
       .from('words')
       .select('*')
       .eq('lang_code', 'ja')
-      .in('word', normalizedWords);
+      .in('word', queryWordVariants);
 
     if (existingWordsError) {
       console.error('Error preloading bundle words:', existingWordsError);
@@ -576,7 +579,10 @@ export async function createBundleWithItems(
     }
 
     for (const word of existingWords || []) {
-      existingWordsByText.set(word.word.trim(), word);
+      const key = String(word.word || '').trim().toLowerCase();
+      if (key && !existingWordsByKey.has(key)) {
+        existingWordsByKey.set(key, word);
+      }
     }
   }
 
@@ -587,6 +593,19 @@ export async function createBundleWithItems(
   }[] = [];
   const usedSentenceIds = new Set<number>();
   const itemErrors: string[] = [];
+  let sentenceTtsFailures = 0;
+  let wordTtsFailures = 0;
+  const ttsErrorReasons = new Set<string>();
+  const recordTtsFailure = (kind: 'sentence' | 'word', error?: string) => {
+    if (kind === 'sentence') {
+      sentenceTtsFailures += 1;
+    } else {
+      wordTtsFailures += 1;
+    }
+    if (error && ttsErrorReasons.size < 3) {
+      ttsErrorReasons.add(error);
+    }
+  };
 
   // 2. 각 아이템 처리
   for (let i = 0; i < items.length; i++) {
@@ -608,11 +627,21 @@ export async function createBundleWithItems(
 
       // 오디오가 없는 경우 TTS 생성
       if (!audioUrl && !isConversationItem) {
-        audioUrl = await generateTTS(item.sentence, `sentences/bundles/${bundle.id}`, 'ja', 0.9, sentenceTtsOptions);
+        const ttsResult = await generateTTSWithResult(
+          item.sentence,
+          `sentences/bundles/${bundle.id}`,
+          'ja',
+          0.9,
+          sentenceTtsOptions
+        );
+        audioUrl = ttsResult.url;
+        if (!ttsResult.url) {
+          recordTtsFailure('sentence', ttsResult.error);
+        }
       }
 
       if (isConversationItem && !itemAudioUrl) {
-        itemAudioUrl = await generateTTS(
+        const ttsResult = await generateTTSWithResult(
           item.sentence,
           `sentences/bundles/${bundle.id}/conversation`,
           'ja',
@@ -622,6 +651,10 @@ export async function createBundleWithItems(
             ...(item.ttsOptions || {})
           }
         );
+        itemAudioUrl = ttsResult.url;
+        if (!ttsResult.url) {
+          recordTtsFailure('sentence', ttsResult.error);
+        }
       }
 
       if (!audioUrl && itemAudioUrl) {
@@ -681,52 +714,85 @@ export async function createBundleWithItems(
           
           if (words) {
             for (const [originalText, wordInfo] of Object.entries(words) as [string, any]) {
-              const normalizedWord =
+              const wordText =
                 wordInfo && typeof wordInfo.word === 'string'
-                  ? wordInfo.word.toLowerCase().trim()
+                  ? wordInfo.word.trim()
                   : '';
+              const wordLookupKey = wordText.toLowerCase();
 
-              if (!normalizedWord) {
+              if (!wordText) {
                 console.warn('Skipping invalid word JSON entry:', { originalText, wordInfo });
                 continue;
               }
 
-              // 요청 시작 시 일괄 조회한 단어를 재사용
-              const existingWord = existingWordsByText.get(normalizedWord);
+              // 요청 시작 시 일괄 조회한 단어를 재사용 (대소문자 무관 매칭)
+              const existingWord = existingWordsByKey.get(wordLookupKey);
 
               let wordId: number;
               let wordAudioUrl = existingWord?.audio_url;
 
               // 단어 오디오가 없는 경우 TTS 생성
               if (!wordAudioUrl) {
-                wordAudioUrl = await generateTTS(normalizedWord, 'words', 'ja', 0.9, {
+                const wordTtsResult = await generateTTSWithResult(wordText, 'words', 'ja', 0.9, {
                   provider: 'google',
                   voice: 'ja-JP-Neural2-B',
                 });
+                wordAudioUrl = wordTtsResult.url;
+                if (!wordTtsResult.url) {
+                  recordTtsFailure('word', wordTtsResult.error);
+                }
               }
 
               if (existingWord) {
                 wordId = existingWord.id;
-                // 기존 단어에 오디오가 없었다면 업데이트
+                const backfillUpdates: Record<string, unknown> = {};
                 if (!existingWord.audio_url && wordAudioUrl) {
+                  backfillUpdates.audio_url = wordAudioUrl;
+                }
+                if (!existingWord.reading && typeof wordInfo.reading === 'string' && wordInfo.reading.trim()) {
+                  backfillUpdates.reading = wordInfo.reading.trim();
+                }
+                if (!existingWord.romaji && typeof wordInfo.romaji === 'string' && wordInfo.romaji.trim()) {
+                  backfillUpdates.romaji = wordInfo.romaji.trim();
+                }
+                if (!existingWord.jlpt_level && typeof wordInfo.jlpt_level === 'string' && wordInfo.jlpt_level.trim()) {
+                  backfillUpdates.jlpt_level = wordInfo.jlpt_level.trim();
+                }
+                const existingKanjiEmpty =
+                  !existingWord.kanji_info ||
+                  typeof existingWord.kanji_info !== 'object' ||
+                  Array.isArray(existingWord.kanji_info) ||
+                  Object.keys(existingWord.kanji_info).length === 0;
+                const incomingKanjiInfo =
+                  wordInfo.kanji_info && typeof wordInfo.kanji_info === 'object' && !Array.isArray(wordInfo.kanji_info)
+                    ? wordInfo.kanji_info
+                    : null;
+                if (existingKanjiEmpty && incomingKanjiInfo && Object.keys(incomingKanjiInfo).length > 0) {
+                  backfillUpdates.kanji_info = incomingKanjiInfo;
+                }
+
+                if (Object.keys(backfillUpdates).length > 0) {
                   await supabase
                     .from('words')
-                    .update({ audio_url: wordAudioUrl })
+                    .update(backfillUpdates)
                     .eq('id', wordId);
-                  existingWordsByText.set(normalizedWord, {
+                  existingWordsByKey.set(wordLookupKey, {
                     ...existingWord,
-                    audio_url: wordAudioUrl,
+                    ...backfillUpdates,
                   });
                 }
               } else {
                 const { data: newWord, error: wError } = await supabase
                   .from('words')
                   .insert({
-                    word: normalizedWord,
+                    word: wordText,
                     reading: wordInfo.reading || null,
                     romaji: wordInfo.romaji || null,
                     jlpt_level: wordInfo.jlpt_level || null,
                     kanji_info: wordInfo.kanji_info || {},
+                    ...(typeof wordInfo.difficulty === 'number' && Number.isFinite(wordInfo.difficulty)
+                      ? { difficulty: Math.max(1, Math.min(6, Math.round(wordInfo.difficulty))) }
+                      : {}),
                     lang_code: 'ja',
                     pos: wordInfo.pos || [],
                     meaning_ko: wordInfo.meaning_ko || {},
@@ -744,7 +810,7 @@ export async function createBundleWithItems(
                   continue;
                 }
                 wordId = newWord.id;
-                existingWordsByText.set(normalizedWord, newWord);
+                existingWordsByKey.set(wordLookupKey, newWord);
               }
 
               desiredWordMappings.push({
@@ -843,7 +909,18 @@ export async function createBundleWithItems(
     }
   }
 
-  return bundle;
+  const ttsWarnings: string[] = [];
+  if (sentenceTtsFailures > 0) {
+    ttsWarnings.push(`문장 음성 ${sentenceTtsFailures}건 생성 실패`);
+  }
+  if (wordTtsFailures > 0) {
+    ttsWarnings.push(`단어 음성 ${wordTtsFailures}건 생성 실패`);
+  }
+  if (ttsErrorReasons.size > 0) {
+    ttsWarnings.push(`원인: ${Array.from(ttsErrorReasons).join(' / ')}`);
+  }
+
+  return { ...bundle, ttsWarnings };
 }
 
 export async function listBundlesForSentence(sentenceId: number) {

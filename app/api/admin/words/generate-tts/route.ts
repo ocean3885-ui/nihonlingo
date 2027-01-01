@@ -1,6 +1,6 @@
 import { getAppUserFromRequest } from '@/lib/auth/app-user';
 import { isSuperAdmin } from '@/lib/auth/super-admin';
-import { generateTTS } from '@/lib/tts';
+import { generateTTSWithResult } from '@/lib/tts';
 import { getWordById, updateWord } from '@/lib/supabase/services/words';
 import { deleteFileFromPublicUrl } from '@/lib/supabase/services/storage';
 import { NextRequest, NextResponse } from 'next/server';
@@ -30,15 +30,17 @@ export async function POST(request: NextRequest) {
     const oldAudioUrl = existingWord.audio_url;
 
     // 1. TTS 생성 및 업로드 (항상 새로 생성)
-    console.log(`TTS를 생성합니다: ${text} (${langCode})`);
-    let finalAudioUrl = await generateTTS(text, 'words', 'es', 0.8, {
+    const normalizedLang = String(langCode || 'ja');
+    console.log(`TTS를 생성합니다: ${text} (${normalizedLang})`);
+    const ttsResult = await generateTTSWithResult(text, 'words', normalizedLang, 0.9, {
       provider: 'google',
-      voice: 'es-ES-Standard-A',
+      voice: normalizedLang.startsWith('es') ? 'es-ES-Standard-A' : 'ja-JP-Neural2-B',
     });
 
-    if (!finalAudioUrl) {
-      return NextResponse.json({ error: 'TTS 생성 실패' }, { status: 500 });
+    if (!ttsResult.url) {
+      return NextResponse.json({ error: ttsResult.error || 'TTS 생성 실패' }, { status: 500 });
     }
+    const finalAudioUrl = ttsResult.url;
 
     // 2. words 테이블 업데이트
     // 기존 words.audio_url 데이터와 동일하게 전체 public URL을 저장한다.

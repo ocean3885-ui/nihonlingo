@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Layout, Plus, Search, Filter, Layers, ExternalLink, Settings2, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, Search, Filter, Layers, ExternalLink, Settings2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getBundleLevelDisplay } from '@/lib/bundle-level';
@@ -181,26 +181,26 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
     selectedStudyWordsStatus !== 'all';
 
   return (
-    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-gray-50 dark:bg-background min-h-[calc(100vh-5rem)]">
+    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
       <div className="max-w-7xl mx-auto space-y-8">
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white tracking-tight">번들 관리</h1>
-            <p className="text-gray-500 dark:text-gray-400 mt-1">학습 컨텐츠를 번들 단위로 구성하고 관리합니다.</p>
+            <h1 className="font-editorial text-3xl font-semibold text-editorial-ink dark:text-editorial-darkInk tracking-tight">번들 관리</h1>
+            <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">학습 컨텐츠를 번들 단위로 구성하고 관리합니다.</p>
           </div>
           <div className="flex w-full flex-col gap-2 md:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
             <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <button
                 onClick={() => setIsCategoryModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-900 active:scale-95 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-4 py-2 text-sm font-semibold text-editorial-inkMuted transition-all hover:border-editorial-primary hover:text-editorial-primary active:scale-95 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 <Settings2 className="h-4 w-4" />
                 카테고리
               </button>
               <button
                 onClick={() => setIsTypeModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-gray-600 shadow-sm transition-all hover:bg-gray-50 hover:text-gray-900 active:scale-95 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-4 py-2 text-sm font-semibold text-editorial-inkMuted transition-all hover:border-editorial-primary hover:text-editorial-primary active:scale-95 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 <Layers className="h-4 w-4" />
                 번들 타입
@@ -209,14 +209,14 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
             <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
               <Link
                 href="/admin/bundles/make-items"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-bold text-violet-700 shadow-sm transition-all hover:border-violet-300 hover:bg-violet-100 active:scale-95 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-300 dark:hover:bg-violet-950/50"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-primary/25 bg-editorial-secondaryBg/75 px-4 py-2.5 text-sm font-semibold text-editorial-secondaryInk transition-all hover:bg-editorial-secondaryBg active:scale-95 dark:border-editorial-darkPrimary/30 dark:bg-editorial-darkSecondaryBg/70 dark:text-editorial-darkSecondaryInk dark:hover:bg-editorial-darkSecondaryBg"
               >
                 <Sparkles className="h-4 w-4" />
                 문장 초안
               </Link>
               <Link
                 href="/admin/bundles/new"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-all hover:bg-blue-700 active:scale-95"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-editorial-primary px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-editorial-primaryHover active:scale-95 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
               >
                 <Plus className="h-4 w-4" />
                 새 번들
@@ -228,7 +228,7 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
         {/* Filters and Search */}
         <div className="flex flex-col md:flex-row gap-4">
           <div className="relative flex-1 group">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-500 transition-colors" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-editorial-inkMuted/60 group-focus-within:text-editorial-primary dark:text-editorial-darkInkMuted/60 dark:group-focus-within:text-editorial-darkPrimary transition-colors" />
             <input 
               type="text"
               placeholder="번들 제목 또는 설명으로 검색..."
@@ -237,11 +237,11 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
                 setSearchQuery(e.target.value);
                 resetToFirstPage();
               }}
-              className="w-full pl-12 pr-4 py-3.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-sm focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+              className="w-full pl-12 pr-4 py-3 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
             />
           </div>
-          <div className="inline-flex items-center gap-2 px-5 py-3.5 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl text-gray-600 dark:text-gray-400 font-medium shadow-sm">
-            <Filter className="w-5 h-5" />
+          <div className="inline-flex items-center gap-2 px-5 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg text-editorial-inkMuted dark:text-editorial-darkInkMuted font-mono text-sm font-medium tabular-nums">
+            <Filter className="w-4 h-4" />
             <span>{filteredBundles.length} / {bundles.length}</span>
           </div>
         </div>
@@ -327,12 +327,12 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
           />
         </div>
 
-        <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white px-5 py-4 text-sm text-gray-500 shadow-sm dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-editorial-border bg-editorial-surface px-5 py-4 text-sm text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3 flex-wrap">
             <p>
-              조건에 맞는 번들 <span className="font-bold text-gray-900 dark:text-gray-100">{filteredBundles.length}</span>개
+              조건에 맞는 번들 <span className="font-mono font-semibold text-editorial-ink dark:text-editorial-darkInk tabular-nums">{filteredBundles.length}</span>개
               {filteredBundles.length > 0 && (
-                <span className="ml-1">
+                <span className="ml-1 font-mono text-xs tabular-nums">
                   ({Math.min((Math.min(currentPage, totalPages) - 1) * itemsPerPage + 1, filteredBundles.length)}-
                   {Math.min(Math.min(currentPage, totalPages) * itemsPerPage, filteredBundles.length)} 표시)
                 </span>
@@ -345,9 +345,9 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
                   setSelectedStudyWordsStatus('unspecified');
                   resetToFirstPage();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-xs font-bold text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 dark:hover:bg-amber-950/80 transition"
+                className="inline-flex items-center gap-1.5 rounded-full bg-editorial-secondaryBg/60 dark:bg-editorial-darkSecondaryBg/60 px-3 py-1 text-xs font-semibold text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk border border-editorial-primary/25 dark:border-editorial-darkPrimary/30 hover:bg-editorial-secondaryBg dark:hover:bg-editorial-darkSecondaryBg transition-colors"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-editorial-primary dark:bg-editorial-darkPrimary animate-pulse" />
                 단어 미지정 번들 {unspecifiedCount}개 모아보기
               </button>
             )}
@@ -356,7 +356,7 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center justify-center rounded-xl border border-gray-200 px-4 py-2 text-sm font-bold text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="inline-flex items-center justify-center rounded-full border border-editorial-border bg-editorial-surfaceLow px-4 py-1.5 text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
             >
               필터 초기화
             </button>
@@ -365,12 +365,12 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
 
         {/* Bundles Grid */}
         {filteredBundles.length === 0 ? (
-          <div className="bg-white dark:bg-gray-900 rounded-3xl border border-dashed border-gray-200 dark:border-gray-800 p-20 text-center">
-            <div className="w-20 h-20 bg-gray-50 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Layers className="w-10 h-10 text-gray-300 dark:text-gray-700" />
+          <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-dashed border-editorial-border dark:border-editorial-darkBorder p-20 text-center">
+            <div className="w-16 h-16 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh rounded-full flex items-center justify-center mx-auto mb-4">
+              <Layers className="w-8 h-8 text-editorial-inkMuted/50 dark:text-editorial-darkInkMuted/50" />
             </div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">검색 결과가 없습니다</h3>
-            <p className="text-gray-500 dark:text-gray-400 mt-2">다른 검색어로 시도해 보시겠어요?</p>
+            <h3 className="font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk">검색 결과가 없습니다</h3>
+            <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-2 text-sm">다른 검색어로 시도해 보시겠어요?</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -378,39 +378,39 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
               <Link 
                 key={bundle.id}
                 href={`/admin/bundles/${bundle.id}`}
-                className="group bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all overflow-hidden flex flex-col"
+                className="group bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/60 dark:hover:border-editorial-darkPrimary/60 transition-colors overflow-hidden flex flex-col"
               >
                 {/* Thumbnail Area */}
-                <div className="relative aspect-video overflow-hidden bg-gray-50 dark:bg-gray-800">
+                <div className="relative aspect-video overflow-hidden bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh">
                   <Image
                     src={bundle.thumbnail_url || '/images/bundle-fallback.webp'}
                     alt={bundle.title}
                     fill
-                    className="object-cover animate-in fade-in duration-300"
+                    className="object-cover animate-in fade-in duration-300 transition-transform group-hover:scale-105"
                     sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                     priority={index < 3}
                   />
                   
                   {/* Category Badge */}
                   {bundle.bundle_category && (
-                    <div className="absolute top-4 left-4">
-                      <span className="px-3 py-1 bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm text-blue-600 dark:text-blue-400 text-[10px] font-extrabold rounded-lg shadow-sm border border-blue-50/50 dark:border-blue-900/50 uppercase tracking-wider">
+                    <div className="absolute top-3 left-3 z-10">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-primary dark:text-editorial-darkPrimary font-sans text-xs font-semibold leading-none border border-editorial-border dark:border-editorial-darkBorder shadow-sm">
                         {bundle.bundle_category.name}
                       </span>
                     </div>
                   )}
 
                   {/* Level Badge */}
-                  <div className="absolute top-4 right-4">
-                    <span className="px-2 py-1 bg-black/50 backdrop-blur-sm text-white text-[10px] font-bold rounded-lg border border-white/10">
+                  <div className="absolute top-3 right-3 z-10">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-editorial-ink/90 text-white font-sans text-xs font-semibold leading-none border border-white/15 shadow-sm">
                       {getBundleLevelDisplay(bundle.level, 'ko').shortLabel}
                     </span>
                   </div>
 
                   {/* Overlay Link Indicator */}
-                  <div className="absolute inset-0 bg-blue-600/0 group-hover:bg-blue-600/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <div className="bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm p-3 rounded-full shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
-                      <ExternalLink className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  <div className="absolute inset-0 bg-editorial-primary/0 group-hover:bg-editorial-primary/10 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
+                    <div className="bg-editorial-surface/95 dark:bg-editorial-darkSurface/95 backdrop-blur-sm p-3 rounded-full border border-editorial-border dark:border-editorial-darkBorder transform scale-90 group-hover:scale-100 transition-transform">
+                      <ExternalLink className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
                     </div>
                   </div>
                 </div>
@@ -418,40 +418,40 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
                 {/* Content Area */}
                 <div className="p-6 flex-1 flex flex-col">
                   <div className="flex justify-between items-start mb-2">
-                    <div className="flex flex-col gap-0.5">
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <h3 className="font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk line-clamp-1 group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">
                         {bundle.title}
                       </h3>
                       {bundle.title_en && (
-                        <p className="text-xs text-gray-400 dark:text-gray-500 font-medium line-clamp-1">{bundle.title_en}</p>
+                        <p className="text-xs text-editorial-inkMuted/80 dark:text-editorial-darkInkMuted/80 font-medium line-clamp-1">{bundle.title_en}</p>
                       )}
                     </div>
                   </div>
                   
-                  <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mb-6 flex-1">
+                  <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted text-sm line-clamp-2 mb-6 flex-1 leading-relaxed">
                     {bundle.description || '설명이 등록되지 않았습니다.'}
                   </p>
 
-                  <div className="flex items-center justify-between pt-6 border-t border-gray-50 dark:border-gray-800">
+                  <div className="flex items-center justify-between pt-4 border-t border-editorial-border/70 dark:border-editorial-darkBorder gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <div className={`w-2 h-2 rounded-full ${bundle.is_published ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-700'}`} />
-                      <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
+                      <div className={`w-2 h-2 rounded-full ${bundle.is_published ? 'bg-editorial-success' : 'bg-editorial-border dark:bg-editorial-darkBorder'}`} />
+                      <span className="text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                         {bundle.is_published ? '공개 중' : '비공개'}
                       </span>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${bundle.access_level === 'premium' ? 'bg-orange-50 text-orange-600 dark:bg-orange-950/40 dark:text-orange-300' : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300'}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${bundle.access_level === 'premium' ? 'bg-editorial-surfaceMid text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted' : 'bg-editorial-success text-white'}`}>
                         {bundle.access_level === 'premium' ? '유료' : '무료'}
                       </span>
                       {(bundle.study_words_count ?? 0) > 0 ? (
-                        <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                        <span className="rounded-full bg-editorial-tertiaryBg px-2 py-0.5 font-sans text-[11px] font-semibold text-editorial-tertiaryInk dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk">
                           단어 {bundle.study_words_count}개
                         </span>
                       ) : (
-                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                        <span className="rounded-full bg-editorial-secondaryBg/80 px-2 py-0.5 text-[11px] font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg/70 dark:text-editorial-darkSecondaryInk">
                           단어 미지정
                         </span>
                       )}
                     </div>
-                    <span className="text-xs text-gray-300 dark:text-gray-600">
+                    <span className="font-mono text-xs text-editorial-inkMuted/75 dark:text-editorial-darkInkMuted/75 shrink-0 tabular-nums">
                       {formatDate(bundle.created_at)}
                     </span>
                   </div>
@@ -467,7 +467,7 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
               type="button"
               onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
               disabled={currentPage <= 1}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-40 disabled:hover:border-editorial-border disabled:hover:text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               aria-label="이전 페이지"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -476,7 +476,7 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
             {pageNumbers.map((page, index) => {
               if (page === '...') {
                 return (
-                  <span key={`dots-${index}`} className="flex h-10 w-10 items-center justify-center text-sm font-bold text-gray-400">
+                  <span key={`dots-${index}`} className="flex h-10 w-10 items-center justify-center font-mono text-sm font-semibold text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60">
                     ...
                   </span>
                 );
@@ -488,10 +488,10 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
                   key={page}
                   type="button"
                   onClick={() => setCurrentPage(page)}
-                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-full font-mono text-sm font-semibold transition tabular-nums ${
                     isCurrent
-                      ? 'bg-blue-600 text-white shadow-sm'
-                      : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800'
+                      ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                      : 'border border-editorial-border bg-editorial-surface text-editorial-inkMuted hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary'
                   }`}
                 >
                   {page}
@@ -503,7 +503,7 @@ export default function BundlesManager({ initialBundles }: { initialBundles: Bun
               type="button"
               onClick={() => setCurrentPage((page) => Math.min(totalPages, page + 1))}
               disabled={currentPage >= totalPages}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-600 shadow-sm transition hover:bg-gray-50 disabled:opacity-40 disabled:hover:bg-white dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-40 disabled:hover:border-editorial-border disabled:hover:text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               aria-label="다음 페이지"
             >
               <ChevronRight className="h-4 w-4" />
@@ -540,11 +540,11 @@ function FilterSelect({
 }) {
   return (
     <label className="space-y-1.5">
-      <span className="ml-1 text-xs font-bold text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="ml-1 text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-2xl border border-gray-100 bg-white px-4 py-3 text-sm font-semibold text-gray-700 shadow-sm outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-blue-500 dark:focus:ring-blue-900/20"
+        className="w-full rounded-lg border border-editorial-border bg-editorial-surface px-4 py-2.5 text-sm font-medium text-editorial-ink outline-none transition focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

@@ -207,39 +207,39 @@ export default function CategoryManagerModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-editorial-ink/50 backdrop-blur-sm"
           />
           
           <motion.div 
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-lg bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
+            className="relative w-full max-w-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg shadow-2xl overflow-hidden"
           >
-            <div className="p-6 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">카테고리 관리</h2>
-              <button onClick={onClose} className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition-colors">
-                <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+            <div className="p-6 border-b border-editorial-border dark:border-editorial-darkBorder flex items-center justify-between">
+              <h2 className="font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk">카테고리 관리</h2>
+              <button onClick={onClose} className="p-2 hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh rounded-full transition-colors">
+                <X className="w-5 h-5 text-editorial-inkMuted dark:text-editorial-darkInkMuted" />
               </button>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Create Input */}
-              <div className="bg-gray-50 dark:bg-gray-800/50 p-4 rounded-2xl space-y-3">
+              <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border/70 dark:border-editorial-darkBorder p-4 rounded-lg space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input 
                     type="text"
                     placeholder="카테고리 이름 (KO)"
                     value={newCategory.name}
                     onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                    className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                    className="px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                   />
                   <input 
                     type="text"
                     placeholder="Category Name (EN)"
                     value={newCategory.name_en}
                     onChange={(e) => setNewCategory({ ...newCategory, name_en: e.target.value })}
-                    className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                    className="px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -248,14 +248,14 @@ export default function CategoryManagerModal({
                     value={newCategory.description}
                     onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
                     rows={3}
-                    className="resize-none px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                    className="resize-none px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                   />
                   <textarea
                     placeholder="Category Description (EN)"
                     value={newCategory.description_en}
                     onChange={(e) => setNewCategory({ ...newCategory, description_en: e.target.value })}
                     rows={3}
-                    className="resize-none px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                    className="resize-none px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="flex items-center gap-3">
@@ -266,9 +266,9 @@ export default function CategoryManagerModal({
                       placeholder="아이콘 이미지 URL"
                       value={newCategory.icon_image_url}
                       onChange={(e) => setNewCategory({ ...newCategory, icon_image_url: e.target.value })}
-                      className="w-full px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                     />
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-editorial-border bg-editorial-surface px-3.5 py-1.5 text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary">
                       {isUploadingNewIcon ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                       아이콘 업로드
                       <input
@@ -286,12 +286,12 @@ export default function CategoryManagerModal({
                   placeholder="카테고리 대표이미지 URL"
                   value={newCategory.category_image_url}
                   onChange={(e) => setNewCategory({ ...newCategory, category_image_url: e.target.value })}
-                  className="w-full px-4 py-2 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-sm text-gray-900 dark:text-gray-100"
+                  className="w-full px-4 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-sm text-editorial-ink dark:text-editorial-darkInk"
                 />
                 <button 
                   onClick={handleCreate}
                   disabled={!newCategory.name.trim()}
-                  className="w-full py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 font-bold text-sm"
+                  className="w-full py-2.5 bg-editorial-primary text-white rounded-full hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 disabled:opacity-50 transition-colors flex items-center justify-center gap-2 font-semibold text-sm"
                 >
                   <Plus className="w-4 h-4" />
                   새 카테고리 추가
@@ -302,13 +302,13 @@ export default function CategoryManagerModal({
               <div className="max-h-[400px] overflow-y-auto space-y-3 pr-1 custom-scrollbar">
                 {isLoading ? (
                   <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+                    <Loader2 className="w-8 h-8 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
                   </div>
                 ) : categories.length === 0 ? (
-                  <p className="text-center py-10 text-gray-400 dark:text-gray-500">카테고리가 없습니다.</p>
+                  <p className="text-center py-10 text-editorial-inkMuted dark:text-editorial-darkInkMuted text-sm">카테고리가 없습니다.</p>
                 ) : (
                   categories.map((cat, index) => (
-                    <div key={cat.id} className="bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-2xl p-4 hover:border-blue-200 dark:hover:border-blue-900 transition-all group">
+                    <div key={cat.id} className="bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg p-4 hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/50 transition-all group">
                       {editingId === cat.id ? (
                         <div className="space-y-3">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -317,14 +317,14 @@ export default function CategoryManagerModal({
                               type="text"
                               value={editCategory.name}
                               onChange={(e) => setEditCategory({ ...editCategory, name: e.target.value })}
-                              className="px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                              className="px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                               placeholder="이름 (KO)"
                             />
                             <input 
                               type="text"
                               value={editCategory.name_en}
                               onChange={(e) => setEditCategory({ ...editCategory, name_en: e.target.value })}
-                              className="px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                              className="px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                               placeholder="Name (EN)"
                             />
                           </div>
@@ -333,14 +333,14 @@ export default function CategoryManagerModal({
                               value={editCategory.description}
                               onChange={(e) => setEditCategory({ ...editCategory, description: e.target.value })}
                               rows={3}
-                              className="resize-none px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                              className="resize-none px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                               placeholder="설명 (KO)"
                             />
                             <textarea
                               value={editCategory.description_en}
                               onChange={(e) => setEditCategory({ ...editCategory, description_en: e.target.value })}
                               rows={3}
-                              className="resize-none px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                              className="resize-none px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                               placeholder="Description (EN)"
                             />
                           </div>
@@ -351,10 +351,10 @@ export default function CategoryManagerModal({
                                 type="url"
                                 value={editCategory.icon_image_url}
                                 onChange={(e) => setEditCategory({ ...editCategory, icon_image_url: e.target.value })}
-                                className="w-full px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                                className="w-full px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                                 placeholder="아이콘 이미지 URL"
                               />
-                              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-bold text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800">
+                              <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-editorial-border px-3 py-1.5 text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary">
                                 {uploadingEditIconId === cat.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
                                 아이콘 업로드
                                 <input
@@ -371,14 +371,14 @@ export default function CategoryManagerModal({
                             type="url"
                             value={editCategory.category_image_url}
                             onChange={(e) => setEditCategory({ ...editCategory, category_image_url: e.target.value })}
-                            className="w-full px-3 py-1.5 bg-gray-50 dark:bg-gray-800 border border-blue-200 dark:border-blue-900 rounded-lg outline-none text-sm text-gray-900 dark:text-gray-100"
+                            className="w-full px-3 py-1.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-primary/40 dark:border-editorial-darkPrimary/40 rounded-lg outline-none text-sm text-editorial-ink dark:text-editorial-darkInk"
                             placeholder="카테고리 대표이미지 URL"
                           />
                           <div className="flex justify-end gap-2">
-                            <button onClick={() => setEditingId(null)} className="px-3 py-1 text-xs font-bold text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
+                            <button onClick={() => setEditingId(null)} className="px-3.5 py-1.5 text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh rounded-full transition-colors">
                               취소
                             </button>
-                            <button onClick={() => handleUpdate(cat.id)} className="px-3 py-1 text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 rounded-lg transition-colors">
+                            <button onClick={() => handleUpdate(cat.id)} className="px-3.5 py-1.5 text-xs font-semibold bg-editorial-primary text-white hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk rounded-full transition-colors">
                               저장
                             </button>
                           </div>
@@ -388,17 +388,17 @@ export default function CategoryManagerModal({
                           <div className="flex min-w-0 flex-1 items-center gap-3">
                             <CategoryIconPreview iconUrl={cat.icon_image_url} />
                             <div className="min-w-0">
-                              <div className="font-bold text-gray-900 dark:text-gray-100 truncate">{cat.name}</div>
+                              <div className="font-editorial font-semibold text-editorial-ink dark:text-editorial-darkInk truncate">{cat.name}</div>
                               {cat.name_en && (
-                                <div className="text-xs text-gray-400 dark:text-gray-500 font-medium truncate">{cat.name_en}</div>
+                                <div className="text-xs text-editorial-inkMuted/80 dark:text-editorial-darkInkMuted/80 font-medium truncate">{cat.name_en}</div>
                               )}
                               {(cat.description || cat.description_en) && (
-                                <div className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                <div className="mt-1 line-clamp-2 text-xs leading-5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                                   {cat.description || cat.description_en}
                                 </div>
                               )}
                               {cat.category_image_url && (
-                                <div className="mt-1 truncate text-[11px] font-medium text-blue-500 dark:text-blue-400">
+                                <div className="mt-1 truncate text-[11px] font-medium text-editorial-primary dark:text-editorial-darkPrimary">
                                   대표이미지 등록됨
                                 </div>
                               )}
@@ -408,7 +408,7 @@ export default function CategoryManagerModal({
                             <button
                               onClick={() => handleMoveCategory(cat.id, 'up')}
                               disabled={index === 0 || orderingCategoryId !== null}
-                              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:text-gray-200 dark:hover:bg-gray-800 rounded-xl"
+                              className="p-2 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow disabled:cursor-not-allowed disabled:opacity-30 dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg"
                               title="위로 이동"
                             >
                               {orderingCategoryId === cat.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoveUp className="w-4 h-4" />}
@@ -416,7 +416,7 @@ export default function CategoryManagerModal({
                             <button
                               onClick={() => handleMoveCategory(cat.id, 'down')}
                               disabled={index === categories.length - 1 || orderingCategoryId !== null}
-                              className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-30 dark:text-gray-500 dark:hover:text-gray-200 dark:hover:bg-gray-800 rounded-xl"
+                              className="p-2 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow disabled:cursor-not-allowed disabled:opacity-30 dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg"
                               title="아래로 이동"
                             >
                               {orderingCategoryId === cat.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <MoveDown className="w-4 h-4" />}
@@ -433,13 +433,13 @@ export default function CategoryManagerModal({
                                   category_image_url: cat.category_image_url || ''
                                 }); 
                               }}
-                              className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-xl"
+                              className="p-2 text-editorial-inkMuted hover:text-editorial-primary hover:bg-editorial-secondaryBg/60 dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkPrimary dark:hover:bg-editorial-darkSecondaryBg/40 rounded-lg"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button 
                               onClick={() => handleDelete(cat.id)}
-                              className="p-2 text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl"
+                              className="p-2 text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -460,11 +460,11 @@ export default function CategoryManagerModal({
 
 function CategoryIconPreview({ iconUrl }: { iconUrl?: string | null }) {
   return (
-    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-100 dark:border-gray-700 dark:bg-gray-800">
+    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-editorial-border bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh">
       {iconUrl ? (
         <Image src={iconUrl} alt="" width={48} height={48} className="h-full w-full object-cover" />
       ) : (
-        <ImageIcon className="h-5 w-5 text-gray-400" />
+        <ImageIcon className="h-5 w-5 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60" />
       )}
     </div>
   );

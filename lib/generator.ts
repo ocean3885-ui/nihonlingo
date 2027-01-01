@@ -80,25 +80,7 @@ function normalizePosValues(values: unknown[]) {
     .filter(Boolean);
 }
 
-function inferExpectedPosFromSurface(lemma: string, surface?: string) {
-  const normalizedLemma = lemma.toLowerCase().trim();
-  const normalizedSurface = surface?.toLowerCase().trim();
-
-  if (!normalizedSurface || normalizedLemma === normalizedSurface) {
-    return [];
-  }
-
-  if (
-    normalizedLemma.endsWith('o') &&
-    (
-      normalizedSurface === `${normalizedLemma.slice(0, -1)}a` ||
-      normalizedSurface === `${normalizedLemma}s` ||
-      normalizedSurface === `${normalizedLemma.slice(0, -1)}as`
-    )
-  ) {
-    return ['adj'];
-  }
-
+function inferExpectedPosFromSurface(_lemma: string, _surface?: string): string[] {
   return [];
 }
 
@@ -466,51 +448,55 @@ export async function generateWordInfoDeepseek(
     ...inferExpectedPosFromSurface(word, surface),
   ]));
   const prompt = `
-당신은 일본어 전문가입니다. 단어 '${word}'에 대한 데이터를 JSON으로 생성하세요.
-${context.sentence ? `문장 정보: '${context.sentence}'` : ''}
+당신은 일본어 교육 전문가입니다. 단어 '${word}'에 대한 사전 데이터를 JSON으로 생성하세요.
+${context.sentence ? `문장 문맥(sentence): '${context.sentence}'` : ''}
 ${surface ? `문장에 실제 나온 형태(surface): '${surface}'` : ''}
 ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.stringify(expectedPos)}` : ''}
 
 ### [출력 스키마]
 {
-  "word": "원형 표기 (한자 포함 기본형)",
-  "reading": "히라가나/가타카나 읽기 (예: たべる, コーヒー)",
-  "romaji": "로마자 표기 (예: taberu, koohii)",
+  "word": "원형 표기 (한자 포함 사전 기본형)",
+  "reading": "순수 히라가나 또는 가타카나 읽기 (예: たべる, コーヒー)",
+  "romaji": "소문자 헵번식 로마자 표기 (예: taberu, koohii, kaigi)",
   "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
   "pos": ["품사"],
   "meaning_ko": { "품사": "한국어 뜻" },
   "meaning_en": { "품사": "영어 뜻" },
-  "gender": null,
   "difficulty": 2,
   "conjugations": {
     "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
     "dictionary": "사전형",
-    "polite": "ます형",
+    "polite": "정중형(ます/です형)",
     "te": "て형",
-    "past": "た형",
-    "negative": "ない형",
-    "past_negative": "과거 부정",
-    "potential": "가능형",
-    "volitional": "의지형",
-    "passive": "수동형",
-    "causative": "사역형"
+    "past": "た형/과거형",
+    "negative": "ない형/부정형",
+    "past_negative": "과거 부정형",
+    "potential": "가능형 (동사만)",
+    "volitional": "의지형 (동사만)",
+    "passive": "수동형 (동사만)",
+    "causative": "사역형 (동사만)"
   },
-  "declensions": {},
-  "kanji_info": {}
+  "kanji_info": {
+    "한자1자": { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
+  }
 }
 
 ### [지침]
-1. 뜻은 한국어/영어를 함께 작성하되, 해당 필드에 원본 단어(일본어)를 포함하지 마세요.
-2. meaning_en에는 순수한 영어 번역만, meaning_ko에는 순수한 한국어 번역만 작성하세요.
-3. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj". 수사는 "num"을 사용하세요.
-4. 하나의 lemma가 여러 품사로 자연스럽게 쓰이면 pos 배열에 주요 품사를 함께 포함하세요.
-5. expectedPos는 문장 속 쓰임에 대한 참고 정보입니다. 해당 품사가 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
-6. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 모두 작성하세요.
-7. reading은 순수 히라가나 또는 가타카나로 정확히 작성하세요.
-8. 동사·형용사인 경우 conjugations에 위 일본어 활용형 키를 채우고, 해당하지 않으면 빈 객체 {}로 반환하세요.
-9. gender는 항상 null, declensions는 항상 빈 객체 {}로 반환하세요.
+1. 문장 문맥(sentence)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
+2. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
+3. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
+4. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
+5. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj". 수사는 "num"을 사용하세요.
+6. expectedPos는 문장 속 쓰임에 대한 참고 정보입니다. 자연스러운 경우 pos 배열 앞쪽에 배치하고, 주요 품사가 여러 개면 함께 포함하세요.
+7. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
+8. conjugations 규칙:
+   - 동사(group: godan / ichidan / irregular): group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative 키를 채우세요.
+   - 형용사(group: i-adj / na-adj): group, dictionary, polite, te, past, negative, past_negative 키만 채우세요.
+   - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
+9. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
 10. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
-11. difficulty는 JLPT 기반 정수로 작성하세요. (1: 입문/Beginner, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)
+11. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
+12. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
   try {
@@ -572,7 +558,7 @@ export async function generateWordInfosDeepseek(
   }
 
   const prompt = `
-당신은 일본어 전문가입니다. 아래 단어들의 사전 데이터를 JSON으로 생성하세요.
+당신은 일본어 교육 전문가입니다. 아래 단어들의 사전 데이터를 JSON으로 생성하세요.
 
 ### [입력]
 ${JSON.stringify(normalizedRequests, null, 2)}
@@ -582,43 +568,51 @@ ${JSON.stringify(normalizedRequests, null, 2)}
   "results": [
     {
       "lemma": "입력으로 받은 lemma를 그대로 반환",
-      "word": "원형 표기",
-      "reading": "히라가나/가타카나 읽기",
-      "romaji": "로마자 표기",
+      "word": "원형 표기 (한자 포함 사전 기본형)",
+      "reading": "순수 히라가나 또는 가타카나 읽기 (예: たべる, コーヒー)",
+      "romaji": "소문자 헵번식 로마자 표기 (예: taberu, koohii, kaigi)",
       "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
       "pos": ["품사"],
       "meaning_ko": { "품사": "한국어 뜻" },
       "meaning_en": { "품사": "영어 뜻" },
-      "gender": null,
       "difficulty": 2,
       "conjugations": {
         "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
         "dictionary": "사전형",
-        "polite": "ます형",
+        "polite": "정중형(ます/です형)",
         "te": "て형",
-        "past": "た형",
-        "negative": "ない형",
-        "past_negative": "과거 부정",
-        "potential": "가능형",
-        "volitional": "의지형",
-        "passive": "수동형",
-        "causative": "사역형"
+        "past": "た형/과거형",
+        "negative": "ない형/부정형",
+        "past_negative": "과거 부정형",
+        "potential": "가능형 (동사만)",
+        "volitional": "의지형 (동사만)",
+        "passive": "수동형 (동사만)",
+        "causative": "사역형 (동사만)"
       },
-      "declensions": {},
-      "kanji_info": {}
+      "kanji_info": {
+        "한자1자": { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
+      }
     }
   ]
 }
 
 ### [지침]
 1. 입력의 모든 lemma에 대해 결과를 하나씩 반환하고 lemma 값은 입력값을 그대로 사용하세요.
-2. meaning_en에는 영어 번역만, meaning_ko에는 한국어 번역만 작성하세요.
-3. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중 하나 이상만 사용하세요. 수사는 "num"을 사용하세요.
-4. expectedPos는 문장 속 쓰임에 대한 참고 정보이며 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
-5. 동사·형용사인 경우에만 conjugations를 채우고, 그 외 품사는 빈 객체 {}로 반환하세요.
-6. gender는 항상 null, declensions는 항상 빈 객체 {}로 반환하세요.
-7. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
-8. 인사말이나 설명 없이 JSON만 반환하세요.
+2. 문장 문맥(sentence)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
+3. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
+4. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
+5. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
+6. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중 하나 이상만 사용하세요. 수사는 "num"을 사용하세요.
+7. expectedPos는 문장 속 쓰임에 대한 참고 정보이며 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
+8. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
+9. conjugations 규칙:
+   - 동사(group: godan / ichidan / irregular): group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative 키를 채우세요.
+   - 형용사(group: i-adj / na-adj): group, dictionary, polite, te, past, negative, past_negative 키만 채우세요.
+   - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
+10. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
+11. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
+12. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
+13. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
   try {
@@ -628,12 +622,15 @@ ${JSON.stringify(normalizedRequests, null, 2)}
       "일본어 교육 전문가로서 JSON 형식으로만 응답하세요."
     );
     const rows = Array.isArray(rawData.results) ? rawData.results : [];
-    const requestedLemmas = new Set(normalizedRequests.map(request => request.lemma));
+    const requestedLemmaByKey = new Map(
+      normalizedRequests.map(request => [request.lemma.toLowerCase(), request.lemma])
+    );
     const results = new Map<string, WordInfo>();
 
     for (const row of rows) {
-      const lemma = String(row?.lemma || '').trim();
-      if (!lemma || !requestedLemmas.has(lemma)) continue;
+      const rawLemma = String(row?.lemma || '').trim();
+      const canonicalLemma = requestedLemmaByKey.get(rawLemma.toLowerCase());
+      if (!canonicalLemma) continue;
 
       if (row.conjugations && typeof row.conjugations === 'object') {
         row.conjugations = normalizeWordConjugations(row.conjugations);
@@ -644,9 +641,9 @@ ${JSON.stringify(normalizedRequests, null, 2)}
         if (isEmpty) row.declensions = {};
       }
 
-      results.set(lemma, {
+      results.set(canonicalLemma, {
         ...row,
-        word: String(row.word || lemma).trim(),
+        word: String(row.word || canonicalLemma).trim(),
       } as WordInfo);
     }
 

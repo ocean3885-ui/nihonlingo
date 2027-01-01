@@ -32,30 +32,34 @@ function createAudioFileName(folder: string, text: string) {
   return `${folder}/${subFolder}/${wordPrefix || 'word'}-${id}.mp3`;
 }
 
+export type TTSOptions = {
+  provider?: 'google' | 'elevenlabs';
+  model?: string;
+  voice?: string;
+  speed?: number;
+  stability?: number;
+  similarityBoost?: number;
+  style?: number;
+  useSpeakerBoost?: boolean;
+};
+
+export type TTSGenerationResult = {
+  url: string | null;
+  error?: string;
+};
+
 /**
- * Google Cloud Text-to-Speech를 사용하여 음성을 생성하고 Supabase Storage에 업로드합니다.
- * @param text 음성으로 변환할 텍스트
- * @param folder 저장할 스토리지 폴더 (기본값: 'sentences')
- * @param lang 언어 코드 (기본값: ACTIVE_LANGUAGE)
- * @returns 업로드된 파일의 공개 URL 또는 null
+ * Google Cloud Text-to-Speech 또는 ElevenLabs로 음성을 생성하고 Supabase Storage에 업로드합니다.
+ * 실패 시 에러 메시지를 함께 반환합니다.
  */
-export async function generateTTS(
+export async function generateTTSWithResult(
   text: string,
   folder: string = 'sentences',
   lang: string = ACTIVE_LANGUAGE,
-  speakingRate: number = 0.8,
-  options?: {
-    provider?: 'google' | 'elevenlabs';
-    model?: string;
-    voice?: string;
-    speed?: number;
-    stability?: number;
-    similarityBoost?: number;
-    style?: number;
-    useSpeakerBoost?: boolean;
-  }
-): Promise<string | null> {
-  if (!text) return null;
+  speakingRate: number = 0.9,
+  options?: TTSOptions
+): Promise<TTSGenerationResult> {
+  if (!text) return { url: null, error: '변환할 텍스트가 비어 있습니다.' };
 
   try {
     let audioBuffer: Buffer;
@@ -163,9 +167,28 @@ export async function generateTTS(
       .from(bucketName)
       .getPublicUrl(fileName);
 
-    return publicUrl;
+    return { url: publicUrl };
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
     console.error('TTS 생성 또는 업로드 중 오류 발생:', error);
-    return null;
+    return { url: null, error: message };
   }
+}
+
+/**
+ * Google Cloud Text-to-Speech를 사용하여 음성을 생성하고 Supabase Storage에 업로드합니다.
+ * @param text 음성으로 변환할 텍스트
+ * @param folder 저장할 스토리지 폴더 (기본값: 'sentences')
+ * @param lang 언어 코드 (기본값: ACTIVE_LANGUAGE)
+ * @returns 업로드된 파일의 공개 URL 또는 null
+ */
+export async function generateTTS(
+  text: string,
+  folder: string = 'sentences',
+  lang: string = ACTIVE_LANGUAGE,
+  speakingRate: number = 0.8,
+  options?: TTSOptions
+): Promise<string | null> {
+  const result = await generateTTSWithResult(text, folder, lang, speakingRate, options);
+  return result.url;
 }

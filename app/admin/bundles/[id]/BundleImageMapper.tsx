@@ -144,23 +144,23 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
   };
 
   return (
-    <div className="bg-gray-50 rounded-3xl border border-gray-100 p-6 md:p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-          <ImageIcon className="w-5 h-5 text-blue-500" />
+    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6 md:p-8 space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+          <ImageIcon className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
           이미지-아이템 매핑 도구
         </h3>
-        <p className="text-xs text-gray-400">이미지를 선택하고 오른쪽 번호를 클릭하여 연결하세요.</p>
+        <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">이미지를 선택하고 오른쪽 번호를 클릭하여 연결하세요.</p>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-8">
         {/* Left: Unique Images Grid */}
         <div className="lg:w-1/2 space-y-4">
           <div className="flex items-center justify-between px-1">
-            <span className="text-sm font-bold text-gray-700">사용된 이미지 목록 ({uniqueImages.length})</span>
-            <label className="cursor-pointer group flex items-center gap-1.5 text-blue-600 hover:text-blue-700 transition-colors">
+            <span className="text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">사용된 이미지 목록 ({uniqueImages.length})</span>
+            <label className="cursor-pointer group flex items-center gap-1.5 text-editorial-primary dark:text-editorial-darkPrimary hover:text-editorial-primaryHover dark:hover:opacity-80 transition-colors">
               <Plus className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">이미지 추가</span>
+              <span className="text-xs font-bold uppercase tracking-wider">이미지 추가</span>
               <input type="file" accept="image/*" onChange={handleUpload} className="hidden" />
             </label>
           </div>
@@ -170,40 +170,40 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
               <div 
                 key={url}
                 onClick={() => setSelectedImageUrl(url)}
-                className={`group relative aspect-video rounded-2xl border-2 overflow-hidden cursor-pointer transition-all ${selectedImageUrl === url ? 'border-blue-500 ring-4 ring-blue-50 shadow-lg' : 'border-white hover:border-gray-200'}`}
+                className={`group relative aspect-video rounded-lg border-2 overflow-hidden cursor-pointer transition-all ${selectedImageUrl === url ? 'border-editorial-primary dark:border-editorial-darkPrimary ring-2 ring-editorial-secondaryBg dark:ring-editorial-darkSecondaryBg/60 shadow-md' : 'border-editorial-surface dark:border-editorial-darkBorder hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/50'}`}
               >
                 <Image src={url} alt={`Bundle image ${i}`} fill className="object-cover" sizes="(max-width: 640px) 50vw, 180px" />
                 <div className="absolute top-2 right-2 z-20 flex gap-1">
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleDeleteImage(url); }}
-                    className="p-1.5 bg-black/40 hover:bg-red-500 text-white rounded-lg backdrop-blur-sm transition-all opacity-0 group-hover:opacity-100 lg:opacity-100"
+                    className="p-1.5 bg-editorial-ink/60 hover:bg-red-500 text-white rounded-md backdrop-blur-sm transition-all opacity-0 group-hover:opacity-100 lg:opacity-100"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 {selectedImageUrl === url && (
-                  <div className="pointer-events-none absolute inset-0 z-10 bg-blue-500/10 flex items-center justify-center">
-                    <div className="bg-blue-500 text-white p-1 rounded-full">
+                  <div className="pointer-events-none absolute inset-0 z-10 bg-editorial-primary/10 flex items-center justify-center">
+                    <div className="bg-editorial-primary text-white p-1 rounded-full">
                       <Check className="w-4 h-4" />
                     </div>
                   </div>
                 )}
                 {/* Count badge */}
-                <div className="absolute bottom-2 left-2 z-20 px-2 py-0.5 bg-black/40 backdrop-blur-sm rounded text-[10px] text-white font-bold">
+                <div className="absolute bottom-2 left-2 z-20 px-2 py-0.5 bg-editorial-ink/65 backdrop-blur-sm rounded font-mono text-[10px] text-white font-semibold">
                   {Object.values(mappings).filter(m => m === url).length}개 연결
                 </div>
               </div>
             ))}
             
             {isUploading && (
-              <div className="aspect-video rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/30 flex items-center justify-center">
-                <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
+              <div className="aspect-video rounded-lg border-2 border-dashed border-editorial-primary/40 bg-editorial-secondaryBg/40 dark:bg-editorial-darkSecondaryBg/30 flex items-center justify-center">
+                <Loader2 className="w-6 h-6 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
               </div>
             )}
 
             {uniqueImages.length === 0 && !isUploading && (
-              <div className="col-span-full py-12 flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-2xl text-gray-300">
-                <ImageIcon className="w-10 h-10 mb-2 opacity-20" />
+              <div className="col-span-full py-12 flex flex-col items-center justify-center border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder rounded-lg text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60">
+                <ImageIcon className="w-10 h-10 mb-2 opacity-30" />
                 <span className="text-xs font-medium">등록된 이미지가 없습니다.</span>
               </div>
             )}
@@ -213,26 +213,26 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
         {/* Right: Item Numbers Grid */}
         <div className="lg:w-1/2 space-y-4">
           <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-center sm:justify-between">
-            <span className="text-sm font-bold text-gray-700">문장 연결 ({items.length})</span>
+            <span className="text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">문장 연결 ({items.length})</span>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 disabled={!selectedImageUrl || items.length === 0}
                 onClick={handleConnectAll}
-                className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-editorial-primary text-white hover:bg-editorial-primaryHover disabled:bg-editorial-surfaceHigh dark:disabled:bg-editorial-darkSurfaceHigh disabled:text-editorial-inkMuted/60 disabled:cursor-not-allowed transition-colors"
               >
                 전체 연결
               </button>
               <button
                 disabled={!selectedImageUrl || Object.values(mappings).every(url => url !== selectedImageUrl)}
                 onClick={handleDisconnectAll}
-                className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurface disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 전체 해제
               </button>
-              <div className="flex items-center gap-3 text-[10px]">
-                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-blue-500 rounded-full" /> 선택됨</div>
-                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-gray-300 rounded-full" /> 타 이미지</div>
-                <div className="flex items-center gap-1"><div className="w-2 h-2 border border-gray-300 rounded-full" /> 미연결</div>
+              <div className="flex items-center gap-3 text-[10px] text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-editorial-primary dark:bg-editorial-darkPrimary rounded-full" /> 선택됨</div>
+                <div className="flex items-center gap-1"><div className="w-2 h-2 bg-editorial-border dark:bg-editorial-darkBorder rounded-full" /> 타 이미지</div>
+                <div className="flex items-center gap-1"><div className="w-2 h-2 border border-editorial-border dark:border-editorial-darkBorder rounded-full" /> 미연결</div>
               </div>
             </div>
           </div>
@@ -250,12 +250,12 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
                   onClick={() => handleToggleItem(item.id)}
                   title={item.sentences?.sentence || item.words?.word}
                   className={`
-                    aspect-square rounded-xl text-xs font-black transition-all flex items-center justify-center border-2
+                    aspect-square rounded-lg font-mono text-xs font-semibold transition-all flex items-center justify-center border
                     ${isSelected 
-                      ? 'bg-blue-600 border-blue-600 text-white shadow-md shadow-blue-100 scale-105 z-10' 
+                      ? 'bg-editorial-primary border-editorial-primary text-white shadow-sm scale-105 z-10' 
                       : hasOther
-                      ? 'bg-gray-200 border-gray-200 text-gray-400'
-                      : 'bg-white border-gray-100 text-gray-400 hover:border-blue-200 hover:text-blue-500'
+                      ? 'bg-editorial-surfaceHigh dark:bg-editorial-darkSurfaceHigh border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted/70 dark:text-editorial-darkInkMuted/70'
+                      : 'bg-editorial-surface dark:bg-editorial-darkSurface border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:border-editorial-primary/60 hover:text-editorial-primary dark:hover:border-editorial-darkPrimary/60 dark:hover:text-editorial-darkPrimary'
                     }
                     ${!selectedImageUrl ? 'opacity-50 cursor-not-allowed' : ''}
                   `}
@@ -267,26 +267,26 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
           </div>
           
           {!selectedImageUrl && (
-            <p className="text-center py-8 text-xs text-amber-500 font-medium bg-amber-50 rounded-2xl border border-amber-100">
+            <p className="text-center py-8 text-xs text-amber-700 dark:text-amber-300 font-medium bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-800/60">
               이미지를 먼저 선택하거나 추가하세요.
             </p>
           )}
 
           {selectedImageUrl && (
-            <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 space-y-2">
-              <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest block mb-1">선택된 이미지 정보</span>
+            <div className="p-4 bg-editorial-secondaryBg/40 dark:bg-editorial-darkSecondaryBg/30 rounded-lg border border-editorial-primary/25 dark:border-editorial-darkPrimary/25 space-y-2">
+              <span className="font-mono text-[10px] font-semibold text-editorial-primary dark:text-editorial-darkPrimary uppercase tracking-widest block mb-1">선택된 이미지 정보</span>
               <div className="flex items-center gap-3">
                 <Image
                   src={selectedImageUrl}
                   alt="Selected bundle image"
                   width={48}
                   height={32}
-                  className="h-8 w-12 rounded-md border border-white object-cover"
+                  className="h-8 w-12 rounded border border-editorial-border dark:border-editorial-darkBorder object-cover"
                 />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[10px] text-gray-500 truncate font-mono">{selectedImageUrl}</p>
+                  <p className="text-[10px] text-editorial-inkMuted dark:text-editorial-darkInkMuted truncate font-mono">{selectedImageUrl}</p>
                 </div>
-                <button onClick={() => setSelectedImageUrl(null)} className="p-1 text-gray-400 hover:text-gray-600">
+                <button onClick={() => setSelectedImageUrl(null)} className="p-1 text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk">
                   <X className="w-4 h-4" />
                 </button>
               </div>

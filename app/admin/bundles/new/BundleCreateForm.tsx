@@ -46,6 +46,16 @@ import {
   normalizeTtsSelection,
 } from '@/lib/admin-tts-options';
 import TTSSettingsFields from '@/components/admin/TTSSettingsFields';
+import {
+  BUNDLE_IMAGE_STYLE_OPTIONS,
+  DEFAULT_BUNDLE_IMAGE_STYLE,
+  buildBundleImagePrompt,
+  type BundleImagePromptInput,
+  type BundleImagePromptTarget,
+  type BundleImageSceneGroup,
+  type BundleImageStyle,
+} from '@/lib/admin/bundle-image-prompts';
+import BundleSceneImagePlanner from './BundleSceneImagePlanner';
 import { 
   Clock,
   X,
@@ -249,6 +259,7 @@ export default function BundleCreateForm({ userId }: Props) {
   const [bundleImagePreviewUrl, setBundleImagePreviewUrl] = useState('');
   const [uploadedImages, setUploadedImages] = useState<{file?: File, previewUrl: string, remoteUrl?: string}[]>([]);
   const [itemImageMappings, setItemImageMappings] = useState<(number | null)[]>([]);
+  const [sceneGroups, setSceneGroups] = useState<BundleImageSceneGroup[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
@@ -258,6 +269,8 @@ export default function BundleCreateForm({ userId }: Props) {
   const [draftsList, setDraftsList] = useState<any[]>([]);
   const [isLoadingDrafts, setIsLoadingDrafts] = useState(false);
   const [copiedSentenceIndex, setCopiedSentenceIndex] = useState<number | null>(null);
+  const [copiedImagePromptTarget, setCopiedImagePromptTarget] = useState<BundleImagePromptTarget | null>(null);
+  const [imageStyle, setImageStyle] = useState<BundleImageStyle>(DEFAULT_BUNDLE_IMAGE_STYLE);
   const [isGeneratingWords, setIsGeneratingWords] = useState(false);
   const [generatingWordIndexes, setGeneratingWordIndexes] = useState<Set<number>>(new Set());
   const [autoWordResults, setAutoWordResults] = useState<Record<number, AutoWordGenerationResult>>({});
@@ -548,6 +561,8 @@ export default function BundleCreateForm({ userId }: Props) {
         sourceGenerationDraftId,
         pendingBundleId,
         itemImageMappings,
+        sceneGroups,
+        imageStyle,
         savedImages: updatedImages.map(img => img.remoteUrl).filter(Boolean)
       };
       
@@ -648,7 +663,49 @@ export default function BundleCreateForm({ userId }: Props) {
         ])
       ));
       
-      setItemImageMappings(normalizeArrayLength(draft.itemImageMappings, restoredParsedData?.items?.length || 0, null));
+      if (
+        draft.imageStyle === 'japanese-film' ||
+        draft.imageStyle === 'warm-illustration' ||
+        draft.imageStyle === 'anime-slice-of-life'
+      ) {
+        setImageStyle(draft.imageStyle);
+      } else {
+        setImageStyle(DEFAULT_BUNDLE_IMAGE_STYLE);
+      }
+      const restoredSentenceCount = restoredParsedData?.items?.length || 0;
+      const restoredSavedImagesCount = Array.isArray(draft.savedImages) ? draft.savedImages.length : 0;
+      setItemImageMappings(normalizeArrayLength(draft.itemImageMappings, restoredSentenceCount, null));
+      if (Array.isArray(draft.sceneGroups)) {
+        setSceneGroups(
+          draft.sceneGroups
+            .filter((group: any) => group && typeof group === 'object' && typeof group.id === 'string')
+            .map((group: any) => ({
+              id: group.id,
+              title: typeof group.title === 'string' ? group.title : '장면',
+              sentenceIndexes: Array.isArray(group.sentenceIndexes)
+                ? group.sentenceIndexes.filter(
+                    (idx: unknown) =>
+                      typeof idx === 'number' &&
+                      Number.isInteger(idx) &&
+                      idx >= 0 &&
+                      idx < restoredSentenceCount,
+                  )
+                : [],
+              ...(typeof group.imagePrompt === 'string' && group.imagePrompt.trim()
+                ? { imagePrompt: group.imagePrompt.trim() }
+                : {}),
+              imageIndex:
+                typeof group.imageIndex === 'number' &&
+                Number.isInteger(group.imageIndex) &&
+                group.imageIndex >= 0 &&
+                group.imageIndex < restoredSavedImagesCount
+                  ? group.imageIndex
+                  : null,
+            })),
+        );
+      } else {
+        setSceneGroups([]);
+      }
       
       // Restore images from draft
       if (draft.savedImages && Array.isArray(draft.savedImages)) {
@@ -736,6 +793,8 @@ export default function BundleCreateForm({ userId }: Props) {
       setBundleImageFile(null);
       setThumbnailFile(null);
       setItemImageMappings([]);
+      setSceneGroups([]);
+      setImageStyle(DEFAULT_BUNDLE_IMAGE_STYLE);
       setLastSaved(null);
       setCurrentDraftId(null);
       setSourceGenerationDraftId(null);
@@ -927,6 +986,7 @@ export default function BundleCreateForm({ userId }: Props) {
       setWordJsons(restoredWordJsons);
       setWordErrors(new Array(parsed.items.length).fill(null));
       setItemImageMappings(new Array(parsed.items.length).fill(null));
+      setSceneGroups([]);
       setAutoWordResults({});
       setAutoWordError(null);
       setStep(2);
@@ -1032,7 +1092,7 @@ export default function BundleCreateForm({ userId }: Props) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            langCode: 'es',
+            langCode: 'ja',
             modelProvider: wordGenerationProvider,
             items: chunk.map((index) => ({
               index,
@@ -1169,7 +1229,81 @@ export default function BundleCreateForm({ userId }: Props) {
       previewUrl: URL.createObjectURL(file)
     }));
 
-    setUploadedImages([...uploadedImages, ...newImages]);
+    setUploadedImages(prev => [...prev, ...newImages]);
+  };
+
+  const handleCopyImagePrompt = async (target: BundleImagePromptTarget) => {
+    if (!parsedData) return;
+    const selectedCategory = categories.find(
+      (cat) => String(cat.id) === String(bundleMeta.category_id)
+    );
+    const prompt = buildBundleImagePrompt(target, {
+      title: bundleMeta.title,
+      titleEn: bundleMeta.title_en,
+      description: bundleMeta.description,
+      descriptionEn: bundleMeta.description_en,
+      categoryName: selectedCategory?.name || selectedCategory?.name_en || undefined,
+      level: bundleMeta.level,
+      style: imageStyle,
+      isConversation: isConversationBundle,
+      speakers: parsedData.speakers,
+      sentences: parsedData.items.map((item) => ({
+        sentence: item.sentence,
+        translation: item.translation,
+        translation_en: item.translation_en,
+      })),
+    });
+
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setCopiedImagePromptTarget(target);
+      setTimeout(() => {
+        setCopiedImagePromptTarget((current) => (current === target ? null : current));
+      }, 2000);
+    } catch {
+      alert('이미지 생성 프롬프트 복사에 실패했습니다.');
+    }
+  };
+
+  const handleImageClipboardPaste = (
+    e: React.ClipboardEvent<HTMLElement>,
+    target: BundleImagePromptTarget
+  ) => {
+    const clipboardItems = Array.from(e.clipboardData?.items || []);
+    const pastedImages: File[] = [];
+
+    for (const item of clipboardItems) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const blob = item.getAsFile();
+        if (!blob) continue;
+        const ext = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+        pastedImages.push(
+          new File([blob], `pasted-${target}-${Date.now()}-${pastedImages.length}.${ext}`, {
+            type: blob.type || 'image/png',
+          })
+        );
+      }
+    }
+
+    if (pastedImages.length === 0) return;
+
+    e.preventDefault();
+
+    if (target === 'thumbnail') {
+      setThumbnailFile(pastedImages[0]);
+      return;
+    }
+
+    if (target === 'player') {
+      setBundleImageFile(pastedImages[0]);
+      return;
+    }
+
+    const newImages = pastedImages.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setUploadedImages((prev) => [...prev, ...newImages]);
   };
 
   const removeImage = (index: number) => {
@@ -1186,6 +1320,110 @@ export default function BundleCreateForm({ userId }: Props) {
       return m;
     });
     setItemImageMappings(newMappings);
+
+    setSceneGroups((prev) =>
+      prev.map((group) => {
+        if (group.imageIndex === index) return { ...group, imageIndex: null };
+        if (group.imageIndex !== null && group.imageIndex > index) {
+          return { ...group, imageIndex: group.imageIndex - 1 };
+        }
+        return group;
+      }),
+    );
+  };
+
+  const handleAssignSceneImage = (groupId: string, file: File) => {
+    const targetGroup = sceneGroups.find((group) => group.id === groupId);
+    if (!targetGroup) return;
+
+    const previewUrl = URL.createObjectURL(file);
+    const currentIndex = targetGroup.imageIndex;
+    const isExclusivelyOwned =
+      currentIndex !== null &&
+      currentIndex >= 0 &&
+      currentIndex < uploadedImages.length &&
+      sceneGroups.every((group) => group.id === groupId || group.imageIndex !== currentIndex);
+
+    let assignedImageIndex: number;
+    if (isExclusivelyOwned && currentIndex !== null) {
+      assignedImageIndex = currentIndex;
+      setUploadedImages((prev) => {
+        const next = [...prev];
+        if (next[currentIndex]?.file) {
+          URL.revokeObjectURL(next[currentIndex].previewUrl);
+        }
+        next[currentIndex] = { file, previewUrl };
+        return next;
+      });
+    } else {
+      assignedImageIndex = uploadedImages.length;
+      setUploadedImages((prev) => [...prev, { file, previewUrl }]);
+    }
+
+    setSceneGroups((prev) =>
+      prev.map((group) =>
+        group.id === groupId ? { ...group, imageIndex: assignedImageIndex } : group,
+      ),
+    );
+
+    if (targetGroup.sentenceIndexes.length > 0) {
+      setItemImageMappings((prev) => {
+        const next = [...prev];
+        for (const sentenceIndex of targetGroup.sentenceIndexes) {
+          if (sentenceIndex >= 0 && sentenceIndex < next.length) {
+            next[sentenceIndex] = assignedImageIndex;
+          }
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleToggleSentenceInGroup = (groupId: string, sentenceIndex: number) => {
+    const targetGroup = sceneGroups.find((group) => group.id === groupId);
+    if (!targetGroup) return;
+
+    const isCurrentlyInTarget = targetGroup.sentenceIndexes.includes(sentenceIndex);
+    const previousOwner = sceneGroups.find((group) =>
+      group.sentenceIndexes.includes(sentenceIndex),
+    );
+
+    setSceneGroups((prev) =>
+      prev.map((group) => {
+        if (group.id === groupId) {
+          const nextIndexes = isCurrentlyInTarget
+            ? group.sentenceIndexes.filter((idx) => idx !== sentenceIndex)
+            : [...group.sentenceIndexes, sentenceIndex].sort((a, b) => a - b);
+          return { ...group, sentenceIndexes: nextIndexes };
+        }
+        if (!isCurrentlyInTarget && group.sentenceIndexes.includes(sentenceIndex)) {
+          return {
+            ...group,
+            sentenceIndexes: group.sentenceIndexes.filter((idx) => idx !== sentenceIndex),
+          };
+        }
+        return group;
+      }),
+    );
+
+    setItemImageMappings((prev) => {
+      if (sentenceIndex < 0 || sentenceIndex >= prev.length) return prev;
+      const next = [...prev];
+      if (isCurrentlyInTarget) {
+        if (targetGroup.imageIndex !== null && next[sentenceIndex] === targetGroup.imageIndex) {
+          next[sentenceIndex] = null;
+        }
+      } else if (targetGroup.imageIndex !== null) {
+        next[sentenceIndex] = targetGroup.imageIndex;
+      } else if (
+        previousOwner &&
+        previousOwner.imageIndex !== null &&
+        next[sentenceIndex] === previousOwner.imageIndex
+      ) {
+        next[sentenceIndex] = null;
+      }
+      return next;
+    });
   };
 
   const handleMappingChange = (itemIndex: number, imageIndex: number | null) => {
@@ -1286,6 +1524,12 @@ export default function BundleCreateForm({ userId }: Props) {
         sentenceTtsOptions
       );
 
+      if (Array.isArray(bundle.ttsWarnings) && bundle.ttsWarnings.length > 0) {
+        alert(
+          `번들은 생성되었지만 일부 TTS 음성을 생성하지 못했습니다.\n\n${bundle.ttsWarnings.join('\n')}\n\n번들 상세 페이지에서 음성을 다시 생성할 수 있습니다.`
+        );
+      }
+
       if (sourceGenerationDraftId) {
         try {
           await markBundleGenerationDraftConverted(sourceGenerationDraftId, bundle.id);
@@ -1381,32 +1625,32 @@ export default function BundleCreateForm({ userId }: Props) {
 }`;
 
   return (
-    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-gray-50 dark:bg-background min-h-[calc(100vh-5rem)]">
+    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
       <div className="max-w-4xl mx-auto space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <Link 
               href="/admin/bundles"
-              className="p-2 bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-100 dark:hover:border-blue-900 transition-all shadow-sm group shrink-0"
+              className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface rounded-xl border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:border-editorial-primary/35 dark:hover:border-editorial-darkPrimary/45 transition-all shadow-sm group shrink-0"
             >
               <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
             </Link>
             <div className="min-w-0">
-              <h1 className="text-xl md:text-2xl font-extrabold text-gray-900 dark:text-white tracking-tight truncate">새 번들 생성</h1>
-              <p className="text-gray-500 dark:text-gray-400 text-xs md:text-sm truncate">학습 번들을 단계별로 구성합니다.</p>
+              <h1 className="font-editorial text-xl md:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk tracking-tight truncate">새 번들 생성</h1>
+              <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs md:text-sm truncate">학습 번들을 단계별로 구성합니다.</p>
             </div>
           </div>
           
           <div className="flex items-center justify-end gap-2">
             {lastSaved && (
               <div className="hidden lg:block text-right mr-2">
-                <p className="text-[10px] text-gray-400 uppercase tracking-widest font-bold">마지막 저장</p>
-                <p className="text-xs text-gray-500">{new Date(lastSaved).toLocaleTimeString()}</p>
+                <p className="text-[10px] text-editorial-inkMuted uppercase tracking-widest font-bold">마지막 저장</p>
+                <p className="text-xs text-editorial-inkMuted">{new Date(lastSaved).toLocaleTimeString()}</p>
               </div>
             )}
             <button
               onClick={openLoadModal}
-              className="flex items-center gap-2 px-3 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all shadow-sm"
+              className="flex items-center gap-2 px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-xl text-xs font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary transition-all shadow-sm"
             >
               <RotateCcw className="w-4 h-4" />
               <span>불러오기</span>
@@ -1414,14 +1658,14 @@ export default function BundleCreateForm({ userId }: Props) {
             <button
               onClick={saveDraft}
               disabled={isSaving}
-              className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200 dark:shadow-blue-900/20 disabled:opacity-50"
+              className="flex items-center gap-2 px-3 py-2 bg-editorial-primary text-white rounded-xl text-xs font-bold hover:bg-editorial-primaryHover transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-black/20 disabled:opacity-50"
             >
               {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               <span>{isSaving ? '저장 중...' : '임시저장'}</span>
             </button>
             <button
               onClick={createNewDraft}
-              className="p-2 text-gray-400 hover:text-blue-500 transition-colors shrink-0"
+              className="p-2 text-editorial-inkMuted hover:text-editorial-primary transition-colors shrink-0"
               title="새로 작성 (초기화)"
             >
               <Eraser className="w-4 h-4" />
@@ -1429,51 +1673,51 @@ export default function BundleCreateForm({ userId }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 p-2 bg-white dark:bg-gray-900 rounded-2xl md:rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-x-auto no-scrollbar scroll-smooth">
+        <div className="flex items-center gap-2 p-2 bg-editorial-surface dark:bg-editorial-darkSurface rounded-2xl md:rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm overflow-x-auto no-scrollbar scroll-smooth">
           <button 
             onClick={() => setStep(1)}
-            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 1 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 1 ? 'bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary' : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm`}
           >
-            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 1 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>1</div>
+            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 1 ? 'bg-editorial-primary text-white' : 'bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>1</div>
             <span>문장 데이터</span>
           </button>
-          <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+          <ChevronRight className="w-4 h-4 text-editorial-inkMuted/60 shrink-0" />
           <button 
             onClick={() => parsedData && setStep(2)}
             disabled={!parsedData}
-            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 2 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm ${parsedData ? '' : 'opacity-50 cursor-not-allowed'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 2 ? 'bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary' : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm ${parsedData ? '' : 'opacity-50 cursor-not-allowed'}`}
           >
-            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 2 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>2</div>
+            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 2 ? 'bg-editorial-primary text-white' : 'bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>2</div>
             <span>단어 데이터</span>
           </button>
-          <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
+          <ChevronRight className="w-4 h-4 text-editorial-inkMuted/60 shrink-0" />
           <button 
             onClick={() => parsedData && setStep(3)}
             disabled={!parsedData}
-            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 3 ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' : 'text-gray-400 dark:text-gray-500'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm ${parsedData ? '' : 'opacity-50 cursor-not-allowed'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 shrink-0 ${step >= 3 ? 'bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary' : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'} rounded-xl md:rounded-2xl font-bold transition-all text-xs md:text-sm ${parsedData ? '' : 'opacity-50 cursor-not-allowed'}`}
           >
-            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 3 ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>3</div>
+            <div className={`w-6 h-6 md:w-8 md:h-8 rounded-full ${step >= 3 ? 'bg-editorial-primary text-white' : 'bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted'} flex items-center justify-center text-[10px] md:text-sm shrink-0`}>3</div>
             <span>번들 설정</span>
           </button>
         </div>
 
         {step === 1 && (
-          <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="p-6 border-b border-gray-50 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/50 flex items-center justify-between">
+          <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="p-6 border-b border-editorial-border/60 dark:border-editorial-darkBorder bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/50 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
-                  <FileJson className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg/60 rounded-2xl flex items-center justify-center">
+                  <FileJson className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-gray-900 dark:text-white">문장 목록 입력</h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">전체 문장 리스트 JSON을 입력하세요.</p>
+                  <h2 className="font-bold text-editorial-ink dark:text-editorial-darkInk">문장 목록 입력</h2>
+                  <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">전체 문장 리스트 JSON을 입력하세요.</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <button 
                   type="button"
                   onClick={() => setJsonInput(exampleJson)}
-                  className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-3 py-1.5 rounded-lg transition-colors"
+                  className="text-xs font-bold text-editorial-primary dark:text-editorial-darkPrimary hover:text-editorial-primaryHover dark:hover:text-editorial-darkPrimary bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 px-3 py-1.5 rounded-lg transition-colors"
                 >
                   문장 예시
                 </button>
@@ -1490,19 +1734,19 @@ export default function BundleCreateForm({ userId }: Props) {
             <form onSubmit={handleJsonSubmit} className="p-8 space-y-6">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 제목 (임시)</label>
+                  <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 제목 (임시)</label>
                   <input 
                     type="text"
                     value={tempTitle}
                     onChange={(e) => setTempTitle(e.target.value)}
                     placeholder="임시 저장 시 식별할 제목을 입력하세요"
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
                 <div className="relative">
                   <div className="absolute top-4 right-4 flex items-center gap-2">
-                    <Code2 className="w-4 h-4 text-gray-300" />
-                    <span className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">JSON</span>
+                    <Code2 className="w-4 h-4 text-editorial-inkMuted/60" />
+                    <span className="text-[10px] font-bold text-editorial-inkMuted/60 uppercase tracking-widest">JSON</span>
                   </div>
                   <textarea
                     value={jsonInput}
@@ -1516,7 +1760,7 @@ export default function BundleCreateForm({ userId }: Props) {
                       }
                     }}
                     placeholder='{"title":"...","title_en":"...","description":"...","description_en":"...","items":[{"sentence":"...","reading":"...","romaji":"...","ruby_tokens":[],"scramble_chunks":[],"translation":"...","translation_en":"..."}]}'
-                    className={`w-full h-96 p-6 font-mono text-sm bg-gray-900 text-gray-300 rounded-3xl border-0 focus:ring-4 ${error ? 'focus:ring-red-500/10 border-red-500' : 'focus:ring-blue-500/10'} outline-none transition-all resize-none shadow-inner`}
+                    className={`w-full h-96 p-6 font-mono text-sm bg-editorial-darkSurfaceLowest text-editorial-darkInk rounded-3xl border border-editorial-darkBorder focus:ring-4 ${error ? 'focus:ring-red-500/10 border-red-500' : 'focus:ring-editorial-secondaryBg/60'} outline-none transition-all resize-none shadow-inner`}
                   />
                 </div>
                 {error && (
@@ -1530,7 +1774,7 @@ export default function BundleCreateForm({ userId }: Props) {
                 <button
                   type="submit"
                   disabled={!jsonInput.trim()}
-                  className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200 dark:shadow-blue-900/20 active:scale-95 disabled:active:scale-100"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-4 bg-editorial-primary hover:bg-editorial-primaryHover disabled:bg-editorial-surfaceHigh dark:disabled:bg-editorial-darkSurfaceHigh text-white font-bold rounded-2xl transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-black/20 active:scale-95 disabled:active:scale-100"
                 >
                   다음 단계로
                   <ChevronRight className="w-5 h-5" />
@@ -1542,21 +1786,21 @@ export default function BundleCreateForm({ userId }: Props) {
 
         {step === 2 && parsedData && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="flex flex-col gap-4 bg-white dark:bg-gray-900 p-6 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 bg-editorial-surface dark:bg-editorial-darkSurface p-6 rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
-                  <FileJson className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                <div className="w-10 h-10 bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg/60 rounded-2xl flex items-center justify-center">
+                  <FileJson className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-gray-900 dark:text-white">단어 정보 입력 (선택)</h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">각 문장에 포함된 주요 단어들의 JSON 정보를 입력하세요.</p>
+                  <h2 className="font-bold text-editorial-ink dark:text-editorial-darkInk">단어 정보 입력 (선택)</h2>
+                  <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">각 문장에 포함된 주요 단어들의 JSON 정보를 입력하세요.</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                <div className="flex items-center gap-2 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2 text-xs dark:border-gray-800 dark:bg-gray-800/60">
+                <div className="flex items-center gap-2 rounded-xl border border-editorial-border bg-editorial-surfaceLow px-3 py-2 text-xs dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh/60">
                   <div className="leading-tight">
-                    <p className="font-black text-gray-900 dark:text-gray-100">API 모델</p>
-                    <p className="text-[10px] font-bold text-gray-400 dark:text-gray-500">
+                    <p className="font-black text-editorial-ink dark:text-editorial-darkInk">API 모델</p>
+                    <p className="text-[10px] font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                       현재 {selectedWordGenerationProvider.name} · {selectedWordGenerationProvider.description}
                     </p>
                   </div>
@@ -1564,7 +1808,7 @@ export default function BundleCreateForm({ userId }: Props) {
                     value={wordGenerationProvider}
                     onChange={(e) => setWordGenerationProvider(e.target.value as WordGenerationProvider)}
                     disabled={isGeneratingWords}
-                    className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-xs font-bold text-gray-700 outline-none transition-colors focus:border-blue-400 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+                    className="rounded-lg border border-editorial-border bg-editorial-surface px-2 py-1.5 text-xs font-bold text-editorial-inkMuted outline-none transition-colors focus:border-editorial-primary disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk"
                   >
                     {WORD_GENERATION_PROVIDERS.map(provider => (
                       <option key={provider.id} value={provider.id}>
@@ -1573,14 +1817,14 @@ export default function BundleCreateForm({ userId }: Props) {
                     ))}
                   </select>
                 </div>
-                <div className="text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-4 py-2 rounded-xl">
+                <div className="text-sm font-bold text-editorial-primary dark:text-editorial-darkPrimary bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 px-4 py-2 rounded-xl">
                   {isConversationBundle ? '대화형 · ' : ''}총 {parsedData.items.length}개 문장
                 </div>
                 <button
                   type="button"
                   onClick={() => generateWordData()}
                   disabled={isGeneratingWords}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-bold rounded-xl hover:bg-blue-700 transition-all disabled:opacity-50"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-editorial-primary text-white text-sm font-bold rounded-xl hover:bg-editorial-primaryHover transition-all disabled:opacity-50"
                 >
                   {isGeneratingWords ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileJson className="w-4 h-4" />}
                   <span>{isGeneratingWords ? '생성 중...' : '빈 항목 일괄 생성'}</span>
@@ -1601,11 +1845,11 @@ export default function BundleCreateForm({ userId }: Props) {
                 const isGeneratingThisWordData = generatingWordIndexes.has(index);
 
                 return (
-                  <div key={index} className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-                  <div className="p-6 bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-50 dark:border-gray-800">
+                  <div key={index} className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm overflow-hidden">
+                  <div className="p-6 bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/50 border-b border-editorial-border/60 dark:border-editorial-darkBorder">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">문장 {index + 1}</span>
+                        <span className="text-xs font-bold text-editorial-primary dark:text-editorial-darkPrimary uppercase tracking-widest">문장 {index + 1}</span>
                         {isConversationBundle && (
                           <span className="text-[10px] font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 px-2 py-0.5 rounded-full">
                             {getSpeakerForItem(item)?.name || item.speaker || item.speaker_key}
@@ -1616,18 +1860,18 @@ export default function BundleCreateForm({ userId }: Props) {
                         type="button"
                         onClick={() => generateWordData([index])}
                         disabled={isGeneratingWords}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 transition-colors hover:bg-blue-100 hover:text-blue-700 disabled:opacity-50 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/30 dark:hover:text-blue-300"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-editorial-secondaryBg/70 px-3 py-1.5 text-xs font-bold text-editorial-primary transition-colors hover:bg-editorial-secondaryBg hover:text-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkSecondaryBg/40 dark:text-editorial-darkPrimary dark:hover:bg-editorial-darkSecondaryBg/70 dark:hover:text-editorial-darkPrimary"
                       >
                         {isGeneratingThisWordData && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         자동 생성
                       </button>
                     </div>
                     <div className="mb-1 flex items-start gap-2">
-                      <h3 className="text-lg font-bold text-gray-900 dark:text-white leading-snug">{item.sentence}</h3>
+                      <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk leading-snug">{item.sentence}</h3>
                       <button
                         type="button"
                         onClick={() => copySentence(item.sentence, index)}
-                        className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-gray-900 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
+                        className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-inkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/50 transition-colors"
                         title="일본어 문장 복사"
                       >
                         {copiedSentenceIndex === index ? (
@@ -1637,20 +1881,20 @@ export default function BundleCreateForm({ userId }: Props) {
                         )}
                       </button>
                     </div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{item.translation}</p>
-                    <p className="text-xs text-blue-500/70 dark:text-blue-400/70 italic mt-1">{item.translation_en}</p>
+                    <p className="text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">{item.translation}</p>
+                    <p className="text-xs text-editorial-primary/80 dark:text-editorial-darkPrimary/80 italic mt-1">{item.translation_en}</p>
                   </div>
                   <div className="p-6">
                     <div className="relative">
                       <div className="absolute top-4 right-4 flex items-center gap-2">
-                        <Code2 className="w-4 h-4 text-gray-300 dark:text-gray-700" />
-                        <span className="text-[10px] font-bold text-gray-300 dark:text-gray-700 uppercase tracking-widest">WORDS JSON</span>
+                        <Code2 className="w-4 h-4 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60" />
+                        <span className="text-[10px] font-bold text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60 uppercase tracking-widest">WORDS JSON</span>
                       </div>
                       <textarea
                         value={wordJsons[index]}
                         onChange={(e) => handleWordJsonChange(index, e.target.value)}
                         placeholder={isGeneratingThisWordData ? '자동 생성 중...' : '{"words": { "word": { ... } }}'}
-                        className={`w-full h-48 p-4 font-mono text-xs bg-gray-900 text-gray-300 rounded-2xl border-0 focus:ring-4 ${wordErrors[index] ? 'focus:ring-red-500/20' : 'focus:ring-blue-500/10'} outline-none transition-all resize-none shadow-inner`}
+                        className={`w-full h-48 p-4 font-mono text-xs bg-editorial-darkSurfaceLowest text-editorial-darkInk rounded-2xl border border-editorial-darkBorder focus:ring-4 ${wordErrors[index] ? 'focus:ring-red-500/20' : 'focus:ring-editorial-secondaryBg/60'} outline-none transition-all resize-none shadow-inner`}
                       />
                     </div>
                     {wordErrors[index] && (
@@ -1694,16 +1938,16 @@ export default function BundleCreateForm({ userId }: Props) {
               })}
             </div>
 
-            <div className="flex justify-between p-8 bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+            <div className="flex justify-between p-8 bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm">
               <button
                 onClick={() => setStep(1)}
-                className="px-8 py-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all active:scale-95"
+                className="px-8 py-4 bg-editorial-surface dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all active:scale-95"
               >
                 이전으로
               </button>
               <button
                 onClick={validateWordJsons}
-                className="inline-flex items-center justify-center gap-2 px-10 py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200 dark:shadow-blue-900/20 active:scale-95"
+                className="inline-flex items-center justify-center gap-2 px-10 py-4 bg-editorial-primary hover:bg-editorial-primaryHover text-white font-bold rounded-2xl transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-black/20 active:scale-95"
               >
                 다음 설정 단계
                 <ChevronRight className="w-5 h-5" />
@@ -1714,19 +1958,75 @@ export default function BundleCreateForm({ userId }: Props) {
 
         {step === 3 && parsedData && (
           <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
-            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-              <div className="p-6 bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-50 dark:border-gray-800 flex items-center gap-3">
-                <Tag className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <h2 className="font-bold text-gray-900 dark:text-white">번들 정보 설정</h2>
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm overflow-hidden">
+              <div className="p-6 bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/50 border-b border-editorial-border/60 dark:border-editorial-darkBorder flex items-center gap-3">
+                <Tag className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
+                <h2 className="font-bold text-editorial-ink dark:text-editorial-darkInk">번들 정보 설정</h2>
               </div>
               <div className="p-8 space-y-10">
+                {/* Image Style Preset Selector */}
+                <div className="rounded-2xl border border-editorial-border bg-editorial-surfaceLow/60 p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <span className="text-xs font-bold text-editorial-ink dark:text-editorial-darkInk">
+                      이미지 스타일 프리셋
+                    </span>
+                    <span className="text-[11px] text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                      {BUNDLE_IMAGE_STYLE_OPTIONS.find((opt) => opt.id === imageStyle)?.description}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {BUNDLE_IMAGE_STYLE_OPTIONS.map((option) => {
+                      const isActive = option.id === imageStyle;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setImageStyle(option.id)}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                            isActive
+                              ? 'bg-editorial-primary text-white'
+                              : 'border border-editorial-border bg-editorial-surface text-editorial-inkMuted hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary'
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* 1. Thumbnail Section (Dedicated Row) */}
                 <div className="space-y-4 max-w-sm mx-auto">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex justify-center items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-blue-500" />
-                    번들 대표 썸네일
-                  </label>
-                  <div className="relative aspect-[16/9] sm:aspect-[2/1] rounded-3xl overflow-hidden bg-gray-50 dark:bg-gray-800/50 border-2 border-dashed border-gray-200 dark:border-gray-700 group hover:border-blue-400 dark:hover:border-blue-500 transition-all shadow-inner">
+                  <div className="flex items-center justify-center gap-2">
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4 text-editorial-primary" />
+                      번들 대표 썸네일
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyImagePrompt('thumbnail')}
+                      title="썸네일 이미지 생성 프롬프트 복사"
+                      className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surfaceLow px-2.5 py-1 text-[11px] font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                    >
+                      {copiedImagePromptTarget === 'thumbnail' ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-editorial-success dark:text-emerald-400" />
+                          <span>복사됨</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>프롬프트 복사</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <div
+                    tabIndex={0}
+                    onPaste={(e) => handleImageClipboardPaste(e, 'thumbnail')}
+                    className="relative aspect-[16/9] sm:aspect-[2/1] rounded-3xl overflow-hidden bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh/50 border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder group hover:border-editorial-primary/70 dark:hover:border-editorial-darkPrimary focus:outline-none focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 transition-all shadow-inner"
+                  >
                     {thumbnailPreviewUrl ? (
                       <>
                         <Image
@@ -1738,7 +2038,7 @@ export default function BundleCreateForm({ userId }: Props) {
                           unoptimized={Boolean(thumbnailFile)}
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <label className="p-2 bg-white text-blue-600 rounded-full cursor-pointer hover:bg-blue-50 transition-colors shadow-lg">
+                          <label className="p-2 bg-editorial-surface text-editorial-primary rounded-full cursor-pointer hover:bg-editorial-secondaryBg/60 transition-colors shadow-lg">
                             <ImagePlus className="w-5 h-5" />
                             <input 
                               type="file" 
@@ -1755,7 +2055,7 @@ export default function BundleCreateForm({ userId }: Props) {
                               setThumbnailFile(null);
                               setBundleMeta({...bundleMeta, thumbnail_url: ''});
                             }}
-                            className="p-2 bg-white text-red-600 rounded-full hover:bg-red-50 transition-colors shadow-lg"
+                            className="p-2 bg-editorial-surface text-red-600 rounded-full hover:bg-red-50 transition-colors shadow-lg"
                           >
                             <Trash2 className="w-5 h-5" />
                           </button>
@@ -1763,11 +2063,11 @@ export default function BundleCreateForm({ userId }: Props) {
                       </>
                     ) : (
                       <label className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer">
-                        <div className="w-12 h-12 bg-white dark:bg-gray-900 rounded-2xl shadow-sm flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                          <ImagePlus className="w-6 h-6 text-blue-500" />
+                        <div className="w-12 h-12 bg-editorial-surface dark:bg-editorial-darkSurface rounded-2xl shadow-sm flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                          <ImagePlus className="w-6 h-6 text-editorial-primary" />
                         </div>
-                        <span className="text-sm font-bold text-gray-400">대표 이미지 업로드</span>
-                        <p className="text-[10px] text-gray-400 mt-1">이미지 미설정 시 첫 번째 문장의 이미지가 사용됩니다.</p>
+                        <span className="text-sm font-bold text-editorial-inkMuted">대표 이미지 업로드</span>
+                        <p className="text-[10px] text-editorial-inkMuted mt-1 text-center px-4">미설정 시 첫 번째 문장 이미지 사용 · 클릭 후 Ctrl+V 붙여넣기 가능</p>
                         <input 
                           type="file" 
                           className="hidden" 
@@ -1783,11 +2083,35 @@ export default function BundleCreateForm({ userId }: Props) {
                 </div>
 
                 <div className="space-y-4 max-w-sm mx-auto">
-                  <label className="text-sm font-bold text-gray-700 dark:text-gray-300 flex justify-center items-center gap-2">
-                    <ImageIcon className="w-4 h-4 text-emerald-500" />
-                    학습 플레이어 기본 이미지
-                  </label>
-                  <div className="relative aspect-[16/9] sm:aspect-[2/1] rounded-3xl overflow-hidden bg-gray-50 dark:bg-gray-800/50 border-2 border-dashed border-gray-200 dark:border-gray-700 group hover:border-emerald-400 dark:hover:border-emerald-500 transition-all shadow-inner">
+                  <div className="flex items-center justify-center gap-2">
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4 text-emerald-500" />
+                      학습 플레이어 기본 이미지
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyImagePrompt('player')}
+                      title="플레이어 기본 이미지 생성 프롬프트 복사"
+                      className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surfaceLow px-2.5 py-1 text-[11px] font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                    >
+                      {copiedImagePromptTarget === 'player' ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-editorial-success dark:text-emerald-400" />
+                          <span>복사됨</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>프롬프트 복사</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <div
+                    tabIndex={0}
+                    onPaste={(e) => handleImageClipboardPaste(e, 'player')}
+                    className="relative aspect-[16/9] sm:aspect-[2/1] rounded-3xl overflow-hidden bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh/50 border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder group hover:border-emerald-400 dark:hover:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200/70 dark:focus:ring-emerald-900/40 transition-all shadow-inner"
+                  >
                     {bundleImagePreviewUrl ? (
                       <>
                         <Image
@@ -1799,7 +2123,7 @@ export default function BundleCreateForm({ userId }: Props) {
                           unoptimized={Boolean(bundleImageFile)}
                         />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                          <label className="p-2 bg-white text-emerald-600 rounded-full cursor-pointer hover:bg-emerald-50 transition-colors shadow-lg">
+                          <label className="p-2 bg-editorial-surface text-emerald-600 rounded-full cursor-pointer hover:bg-emerald-50 transition-colors shadow-lg">
                             <ImagePlus className="w-5 h-5" />
                             <input
                               type="file"
@@ -1816,7 +2140,7 @@ export default function BundleCreateForm({ userId }: Props) {
                               setBundleImageFile(null);
                               setBundleMeta({...bundleMeta, image_url: ''});
                             }}
-                            className="p-2 bg-white text-red-600 rounded-full hover:bg-red-50 transition-colors shadow-lg"
+                            className="p-2 bg-editorial-surface text-red-600 rounded-full hover:bg-red-50 transition-colors shadow-lg"
                           >
                             <Trash2 className="w-5 h-5" />
                           </button>
@@ -1824,11 +2148,11 @@ export default function BundleCreateForm({ userId }: Props) {
                       </>
                     ) : (
                       <label className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer">
-                        <div className="w-12 h-12 bg-white dark:bg-gray-900 rounded-2xl shadow-sm flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <div className="w-12 h-12 bg-editorial-surface dark:bg-editorial-darkSurface rounded-2xl shadow-sm flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
                           <ImagePlus className="w-6 h-6 text-emerald-500" />
                         </div>
-                        <span className="text-sm font-bold text-gray-400">플레이어 이미지 업로드</span>
-                        <p className="text-[10px] text-gray-400 mt-1">아이템 이미지가 없을 때 학습 화면에 표시됩니다.</p>
+                        <span className="text-sm font-bold text-editorial-inkMuted">플레이어 이미지 업로드</span>
+                        <p className="text-[10px] text-editorial-inkMuted mt-1 text-center px-4">아이템 이미지가 없을 때 표시 · 클릭 후 Ctrl+V 붙여넣기 가능</p>
                         <input
                           type="file"
                           className="hidden"
@@ -1849,69 +2173,69 @@ export default function BundleCreateForm({ userId }: Props) {
                       setBundleImageFile(null);
                       setBundleMeta({...bundleMeta, image_url: e.target.value});
                     }}
-                    className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/20 focus:border-emerald-400 dark:focus:border-emerald-500 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
+                    className="w-full px-4 py-2.5 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-xl focus:ring-2 focus:ring-emerald-100 dark:focus:ring-emerald-900/20 focus:border-emerald-400 dark:focus:border-emerald-500 outline-none transition-all font-mono text-xs text-editorial-ink dark:text-editorial-darkInk"
                   />
                 </div>
 
                 {/* 2. Metadata Fields Section */}
-                <div className="space-y-6 pt-6 border-t border-gray-50 dark:border-gray-800">
+                <div className="space-y-6 pt-6 border-t border-editorial-border/60 dark:border-editorial-darkBorder">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Title Group */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 제목 (국문)</label>
+                      <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 제목 (국문)</label>
                       <input 
                         type="text"
                         value={bundleMeta.title}
                         onChange={(e) => setBundleMeta({...bundleMeta, title: e.target.value})}
                         placeholder="국문 제목을 입력하세요"
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+                        className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 제목 (영문)</label>
+                      <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 제목 (영문)</label>
                       <input 
                         type="text"
                         value={bundleMeta.title_en}
                         onChange={(e) => setBundleMeta({...bundleMeta, title_en: e.target.value})}
                         placeholder="Bundle title in English"
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all text-gray-900 dark:text-gray-100"
+                        className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                       />
                     </div>
 
                     {/* Description Group */}
                     <div className="space-y-2 md:col-span-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 설명 (국문)</label>
+                      <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 설명 (국문)</label>
                       <textarea 
                         rows={2}
                         value={bundleMeta.description}
                         onChange={(e) => setBundleMeta({...bundleMeta, description: e.target.value})}
                         placeholder="번들에 대한 상세 설명을 입력하세요"
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none resize-none transition-all text-gray-900 dark:text-gray-100"
+                        className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none resize-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                       />
                     </div>
                     <div className="space-y-2 md:col-span-2">
-                      <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 설명 (영문)</label>
+                      <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 설명 (영문)</label>
                       <textarea 
                         rows={2}
                         value={bundleMeta.description_en}
                         onChange={(e) => setBundleMeta({...bundleMeta, description_en: e.target.value})}
                         placeholder="Bundle description in English"
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none resize-none transition-all text-gray-900 dark:text-gray-100"
+                        className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none resize-none transition-all text-editorial-ink dark:text-editorial-darkInk"
                       />
                     </div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-50 dark:border-gray-800 pt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-editorial-border/60 dark:border-editorial-darkBorder pt-6">
                   {/* Other Settings */}
 
                   {/* Other Settings */}
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">카테고리</label>
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">카테고리</label>
                     <select 
                       value={bundleMeta.category_id}
                       onChange={(e) => setBundleMeta({...bundleMeta, category_id: e.target.value})}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                     >
                       <option value="">카테고리 선택</option>
                       {categories.map(cat => (
@@ -1920,11 +2244,11 @@ export default function BundleCreateForm({ userId }: Props) {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">번들 타입 (레이아웃)</label>
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">번들 타입 (레이아웃)</label>
                     <select 
                       value={bundleMeta.type_id}
                       onChange={(e) => setBundleMeta({...bundleMeta, type_id: e.target.value})}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                     >
                       <option value="">타입 선택 (기본값: 문장 학습형)</option>
                       {bundleTypes.map(type => (
@@ -1933,11 +2257,11 @@ export default function BundleCreateForm({ userId }: Props) {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">학습 레벨</label>
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">학습 레벨</label>
                     <select
                       value={bundleMeta.level}
                       onChange={(e) => setBundleMeta({...bundleMeta, level: parseInt(e.target.value) || 1})}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all appearance-none cursor-pointer text-gray-900 dark:text-gray-100"
+                      className="w-full px-4 py-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-2xl focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 focus:border-editorial-primary dark:focus:border-editorial-darkPrimary outline-none transition-all appearance-none cursor-pointer text-editorial-ink dark:text-editorial-darkInk"
                     >
                       {bundleLevelOptions.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -1947,54 +2271,54 @@ export default function BundleCreateForm({ userId }: Props) {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">접근 등급</label>
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">접근 등급</label>
                     <div className="flex items-center gap-6 py-2 ml-1">
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input
                           type="radio"
                           checked={bundleMeta.access_level === 'free'}
                           onChange={() => setBundleMeta({...bundleMeta, access_level: 'free'})}
-                          className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                         />
-                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">무료</span>
+                        <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">무료</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input
                           type="radio"
                           checked={bundleMeta.access_level === 'premium'}
                           onChange={() => setBundleMeta({...bundleMeta, access_level: 'premium'})}
-                          className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                         />
-                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">유료</span>
+                        <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">유료</span>
                       </label>
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-bold text-gray-700 dark:text-gray-300 ml-1">공개 여부</label>
+                    <label className="text-sm font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">공개 여부</label>
                     <div className="flex items-center gap-6 py-2 ml-1">
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input 
                           type="radio"
                           checked={bundleMeta.is_published}
                           onChange={() => setBundleMeta({...bundleMeta, is_published: true})}
-                          className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                         />
-                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">공개</span>
+                        <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">공개</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input 
                           type="radio"
                           checked={!bundleMeta.is_published}
                           onChange={() => setBundleMeta({...bundleMeta, is_published: false})}
-                          className="w-4 h-4 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          className="w-4 h-4 text-editorial-primary focus:ring-editorial-secondaryBg/70 cursor-pointer"
                         />
-                        <span className="text-sm font-medium text-gray-600 dark:text-gray-400 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">비공개</span>
+                        <span className="text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">비공개</span>
                       </label>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-6 border-t border-gray-50 dark:border-gray-800 pt-6">
+                <div className="space-y-6 border-t border-editorial-border/60 dark:border-editorial-darkBorder pt-6">
                   {!isConversationTypeSelected && (
                     <>
                       <div className="flex items-center gap-3">
@@ -2002,8 +2326,8 @@ export default function BundleCreateForm({ userId }: Props) {
                           <Volume2 className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold text-gray-900 dark:text-white">문장 TTS 생성 설정</h3>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">새 문장이거나 기존 문장에 오디오가 없을 때 적용됩니다.</p>
+                          <h3 className="text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">문장 TTS 생성 설정</h3>
+                          <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">새 문장이거나 기존 문장에 오디오가 없을 때 적용됩니다.</p>
                         </div>
                       </div>
 
@@ -2018,8 +2342,8 @@ export default function BundleCreateForm({ userId }: Props) {
                   {isConversationTypeSelected && parsedData?.speakers && parsedData.speakers.length > 0 && (
                     <div className="space-y-4 rounded-3xl border border-emerald-100 dark:border-emerald-900/40 bg-emerald-50/40 dark:bg-emerald-900/10 p-5">
                       <div>
-                        <h3 className="text-sm font-bold text-gray-900 dark:text-white">화자별 음성 설정</h3>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">대화형 번들의 각 화자 목소리를 선택합니다.</p>
+                        <h3 className="text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">화자별 음성 설정</h3>
+                        <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">대화형 번들의 각 화자 목소리를 선택합니다.</p>
                       </div>
 
                       <div className="space-y-4">
@@ -2027,11 +2351,11 @@ export default function BundleCreateForm({ userId }: Props) {
                           const options = speakerTtsOptions[speaker.key] || defaultAdminTtsOptions;
 
                           return (
-                            <div key={speaker.key} className="rounded-2xl border border-white/80 dark:border-emerald-900/30 bg-white/80 dark:bg-gray-900/60 p-4">
+                            <div key={speaker.key} className="rounded-2xl border border-white/80 dark:border-emerald-900/30 bg-editorial-surface/90 dark:bg-editorial-darkSurface/70 p-4">
                               <div className="mb-4 flex items-center justify-between gap-3">
                                 <div>
-                                  <p className="text-sm font-black text-gray-900 dark:text-gray-100">{speaker.name || speaker.key}</p>
-                                  <p className="text-xs text-gray-500 dark:text-gray-400">{speaker.role || speaker.key}</p>
+                                  <p className="text-sm font-black text-editorial-ink dark:text-editorial-darkInk">{speaker.name || speaker.key}</p>
+                                  <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{speaker.role || speaker.key}</p>
                                 </div>
                                 <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-1 rounded-full">
                                   {speaker.key}
@@ -2053,11 +2377,11 @@ export default function BundleCreateForm({ userId }: Props) {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-              <div className="p-6 bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between">
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm overflow-hidden">
+              <div className="p-6 bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/50 border-b border-editorial-border/60 dark:border-editorial-darkBorder flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <ImageIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  <h2 className="font-bold text-gray-900 dark:text-white">이미지 라이브러리</h2>
+                  <ImageIcon className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
+                  <h2 className="font-bold text-editorial-ink dark:text-editorial-darkInk">이미지 라이브러리</h2>
                 </div>
                 <div className="relative">
                   <input 
@@ -2067,22 +2391,63 @@ export default function BundleCreateForm({ userId }: Props) {
                     onChange={handleImageUpload}
                     className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   />
-                  <button className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition-colors">
+                  <button type="button" className="flex items-center gap-2 px-4 py-2 bg-editorial-primary text-white text-xs font-bold rounded-xl hover:bg-editorial-primaryHover transition-colors">
                     <Plus className="w-4 h-4" />
                     이미지 추가
                   </button>
                 </div>
               </div>
-              <div className="p-8">
+              <div
+                tabIndex={0}
+                onPaste={(e) => handleImageClipboardPaste(e, 'library')}
+                className="space-y-6 p-8 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50"
+              >
+                <BundleSceneImagePlanner
+                  sentences={parsedData.items.map((item) => ({
+                    sentence: item.sentence,
+                    translation: item.translation,
+                    translation_en: item.translation_en,
+                  }))}
+                  sceneGroups={sceneGroups}
+                  uploadedImages={uploadedImages}
+                  promptInput={
+                    {
+                      title: bundleMeta.title,
+                      titleEn: bundleMeta.title_en,
+                      description: bundleMeta.description,
+                      descriptionEn: bundleMeta.description_en,
+                      categoryName:
+                        categories.find((cat) => String(cat.id) === String(bundleMeta.category_id))?.name ||
+                        categories.find((cat) => String(cat.id) === String(bundleMeta.category_id))?.name_en ||
+                        undefined,
+                      level: bundleMeta.level,
+                      style: imageStyle,
+                      isConversation: isConversationBundle,
+                      speakers: parsedData.speakers,
+                      sentences: parsedData.items.map((item) => ({
+                        sentence: item.sentence,
+                        translation: item.translation,
+                        translation_en: item.translation_en,
+                      })),
+                    } satisfies BundleImagePromptInput
+                  }
+                  onSceneGroupsChange={setSceneGroups}
+                  onAssignSceneImage={handleAssignSceneImage}
+                  onToggleSentenceInGroup={handleToggleSentenceInGroup}
+                  onCopyPlanPrompt={() => handleCopyImagePrompt('library')}
+                  isPlanPromptCopied={copiedImagePromptTarget === 'library'}
+                />
+
                 {uploadedImages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-3xl bg-gray-50/50 dark:bg-gray-800/20">
-                    <UploadCloud className="w-12 h-12 text-gray-300 dark:text-gray-700 mb-4" />
-                    <p className="text-gray-400 dark:text-gray-500 font-medium text-sm">업로드된 이미지가 없습니다.</p>
+                  <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder rounded-3xl bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/20">
+                    <UploadCloud className="w-12 h-12 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60 mb-4" />
+                    <p className="text-editorial-inkMuted dark:text-editorial-darkInkMuted font-medium text-sm">업로드된 이미지가 없습니다.</p>
+                    <p className="text-editorial-inkMuted/75 dark:text-editorial-darkInkMuted/75 text-xs mt-1">프롬프트 복사 후 생성한 이미지를 이 영역을 클릭하고 Ctrl+V로 바로 붙여넣을 수 있습니다.</p>
                   </div>
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                     {uploadedImages.map((img, idx) => (
-                      <div key={idx} className="group relative aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-800 border border-gray-100 dark:border-gray-800">
+                      <div key={idx} className="group relative aspect-square rounded-2xl overflow-hidden bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder">
                         <Image src={img.previewUrl} alt={`Uploaded ${idx}`} fill className="object-cover" sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, 25vw" unoptimized />
                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                           <button 
@@ -2093,7 +2458,7 @@ export default function BundleCreateForm({ userId }: Props) {
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
-                        <div className="absolute top-2 left-2 px-2 py-1 bg-white/90 dark:bg-gray-800/90 text-gray-900 dark:text-gray-100 text-[10px] font-bold rounded-lg shadow-sm">
+                        <div className="absolute top-2 left-2 px-2 py-1 bg-editorial-surface/95 dark:bg-editorial-darkSurfaceHigh/90 text-editorial-ink dark:text-editorial-darkInk text-[10px] font-bold rounded-lg shadow-sm">
                           #{idx + 1}
                           {img.remoteUrl && <span className="ml-1 text-[8px] text-green-500">● SAVED</span>}
                         </div>
@@ -2104,14 +2469,14 @@ export default function BundleCreateForm({ userId }: Props) {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-              <div className="p-6 bg-gray-50/50 dark:bg-gray-800/50 border-b border-gray-50 dark:border-gray-800 flex items-center gap-3">
-                <CheckCircle2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <h2 className="font-bold text-gray-900 dark:text-white">문장별 이미지 매칭</h2>
+            <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm overflow-hidden">
+              <div className="p-6 bg-editorial-surfaceLow/50 dark:bg-editorial-darkSurfaceHigh/50 border-b border-editorial-border/60 dark:border-editorial-darkBorder flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
+                <h2 className="font-bold text-editorial-ink dark:text-editorial-darkInk">문장별 이미지 매칭</h2>
               </div>
               <div className="p-0 max-h-[600px] overflow-y-auto">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-gray-50 dark:bg-gray-800 text-gray-400 dark:text-gray-500 text-[10px] font-bold uppercase tracking-widest border-b border-gray-100 dark:border-gray-800 z-10">
+                  <thead className="sticky top-0 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted text-[10px] font-bold uppercase tracking-widest border-b border-editorial-border dark:border-editorial-darkBorder z-10">
                     <tr>
                       <th className="px-6 py-4 w-16">순번</th>
                       <th className="px-6 py-4">문장</th>
@@ -2121,9 +2486,9 @@ export default function BundleCreateForm({ userId }: Props) {
                   </thead>
                   <tbody className="divide-y divide-gray-50 dark:divide-gray-800">
                     {parsedData.items.map((item, index) => (
-                      <tr key={index} className="hover:bg-blue-50/20 dark:hover:bg-blue-900/10 transition-colors">
+                      <tr key={index} className="hover:bg-editorial-secondaryBg/25 dark:hover:bg-editorial-darkSecondaryBg/25 transition-colors">
                         <td className="px-6 py-6">
-                          <span className="text-sm font-bold text-gray-400">#{index + 1}</span>
+                          <span className="text-sm font-bold text-editorial-inkMuted">#{index + 1}</span>
                         </td>
                         <td className="px-6 py-6">
                           {isConversationBundle && (
@@ -2131,15 +2496,15 @@ export default function BundleCreateForm({ userId }: Props) {
                               {getSpeakerForItem(item)?.name || item.speaker || item.speaker_key}
                             </span>
                           )}
-                          <p className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-1">{item.sentence}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400">{item.translation}</p>
-                          <p className="text-xs text-blue-500/70 dark:text-blue-400/70 italic mt-1">{item.translation_en}</p>
+                          <p className="text-sm font-bold text-editorial-ink dark:text-editorial-darkInk mb-1">{item.sentence}</p>
+                          <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{item.translation}</p>
+                          <p className="text-xs text-editorial-primary/80 dark:text-editorial-darkPrimary/80 italic mt-1">{item.translation_en}</p>
                         </td>
                         <td className="px-6 py-6">
                           <select 
                             value={itemImageMappings[index] === null ? '' : itemImageMappings[index]}
                             onChange={(e) => handleMappingChange(index, e.target.value === '' ? null : parseInt(e.target.value))}
-                            className="w-full px-3 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 transition-all cursor-pointer"
+                            className="w-full px-3 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-xl text-sm text-editorial-ink dark:text-editorial-darkInk outline-none focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:ring-editorial-darkSecondaryBg/50 transition-all cursor-pointer"
                           >
                             <option value="">이미지 없음</option>
                             {uploadedImages.map((_, imgIdx) => (
@@ -2149,7 +2514,7 @@ export default function BundleCreateForm({ userId }: Props) {
                         </td>
                         <td className="px-6 py-6">
                           {itemImageMappings[index] !== null ? (
-                            <div className="relative w-24 aspect-video rounded-lg overflow-hidden border border-gray-100 dark:border-gray-800 shadow-sm bg-gray-100 dark:bg-gray-800">
+                            <div className="relative w-24 aspect-video rounded-lg overflow-hidden border border-editorial-border dark:border-editorial-darkBorder shadow-sm bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh">
                               <Image
                                 src={uploadedImages[itemImageMappings[index]!].previewUrl}
                                 alt="Preview"
@@ -2160,7 +2525,7 @@ export default function BundleCreateForm({ userId }: Props) {
                               />
                             </div>
                           ) : (
-                            <div className="w-24 aspect-video rounded-lg bg-gray-50 dark:bg-gray-800/50 border border-dashed border-gray-200 dark:border-gray-700 flex items-center justify-center text-gray-400 dark:text-gray-600">
+                            <div className="w-24 aspect-video rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh/50 border border-dashed border-editorial-border dark:border-editorial-darkBorder flex items-center justify-center text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                               <ImageIcon className="w-4 h-4" />
                             </div>
                           )}
@@ -2172,17 +2537,17 @@ export default function BundleCreateForm({ userId }: Props) {
               </div>
             </div>
 
-            <div className="flex justify-between p-8 bg-white dark:bg-gray-900 rounded-3xl border border-gray-100 dark:border-gray-800 shadow-sm">
+            <div className="flex justify-between p-8 bg-editorial-surface dark:bg-editorial-darkSurface rounded-3xl border border-editorial-border dark:border-editorial-darkBorder shadow-sm">
               <button
                 onClick={() => setStep(2)}
-                className="px-8 py-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all active:scale-95"
+                className="px-8 py-4 bg-editorial-surface dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all active:scale-95"
               >
                 이전으로
               </button>
               <button
                 disabled={isSubmitting || !bundleMeta.title}
                 onClick={handleSubmit}
-                className="inline-flex items-center justify-center gap-2 px-12 py-4 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 dark:disabled:bg-gray-800 text-white font-bold rounded-2xl transition-all shadow-lg shadow-blue-200 dark:shadow-blue-900/20 active:scale-95 disabled:active:scale-100"
+                className="inline-flex items-center justify-center gap-2 px-12 py-4 bg-editorial-primary hover:bg-editorial-primaryHover disabled:bg-editorial-surfaceHigh dark:disabled:bg-editorial-darkSurfaceHigh text-white font-bold rounded-2xl transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-black/20 active:scale-95 disabled:active:scale-100"
               >
                 {isSubmitting ? (
                   <>
@@ -2205,23 +2570,23 @@ export default function BundleCreateForm({ userId }: Props) {
       {isLoadModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div 
-            className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300" 
+            className="absolute inset-0 bg-editorial-ink/50 backdrop-blur-sm animate-in fade-in duration-300" 
             onClick={() => setIsLoadModalOpen(false)}
           />
-          <div className="relative w-full max-w-2xl bg-white dark:bg-gray-900 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 shadow-2xl overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-8 duration-300">
-            <div className="p-8 border-b border-gray-50 dark:border-gray-800 flex items-center justify-between">
+          <div className="relative w-full max-w-2xl bg-editorial-surface dark:bg-editorial-darkSurface rounded-[2.5rem] border border-editorial-border dark:border-editorial-darkBorder shadow-2xl overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-8 duration-300">
+            <div className="p-8 border-b border-editorial-border/60 dark:border-editorial-darkBorder flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-blue-50 dark:bg-blue-900/30 rounded-2xl flex items-center justify-center">
-                  <History className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                <div className="w-12 h-12 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 rounded-2xl flex items-center justify-center">
+                  <History className="w-6 h-6 text-editorial-primary dark:text-editorial-darkPrimary" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">임시 저장 데이터 불러오기</h2>
-                  <p className="text-sm text-gray-500 dark:text-gray-400">저장된 초안 중 하나를 선택하여 이어서 작업하세요.</p>
+                  <h2 className="text-xl font-bold text-editorial-ink dark:text-editorial-darkInk">임시 저장 데이터 불러오기</h2>
+                  <p className="text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">저장된 초안 중 하나를 선택하여 이어서 작업하세요.</p>
                 </div>
               </div>
               <button 
                 onClick={() => setIsLoadModalOpen(false)}
-                className="p-3 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-2xl text-gray-400 transition-colors"
+                className="p-3 hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh rounded-2xl text-editorial-inkMuted transition-colors"
               >
                 <X className="w-6 h-6" />
               </button>
@@ -2230,38 +2595,38 @@ export default function BundleCreateForm({ userId }: Props) {
             <div className="p-4 max-h-[500px] overflow-y-auto no-scrollbar">
               {isLoadingDrafts ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
-                  <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-                  <p className="text-sm font-medium text-gray-400">데이터를 불러오는 중...</p>
+                  <Loader2 className="w-8 h-8 text-editorial-primary animate-spin" />
+                  <p className="text-sm font-medium text-editorial-inkMuted">데이터를 불러오는 중...</p>
                 </div>
               ) : draftsList.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 gap-4">
-                  <div className="w-16 h-16 bg-gray-50 dark:bg-gray-800 rounded-3xl flex items-center justify-center">
-                    <FileText className="w-8 h-8 text-gray-300 dark:text-gray-600" />
+                  <div className="w-16 h-16 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh rounded-3xl flex items-center justify-center">
+                    <FileText className="w-8 h-8 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted" />
                   </div>
-                  <p className="text-sm font-medium text-gray-400">저장된 임시 데이터가 없습니다.</p>
+                  <p className="text-sm font-medium text-editorial-inkMuted">저장된 임시 데이터가 없습니다.</p>
                 </div>
               ) : (
                 <div className="grid gap-3 p-2">
                   {draftsList.map((draft) => (
                     <div 
                       key={draft.id}
-                      className={`group flex items-center justify-between p-5 rounded-3xl border transition-all cursor-pointer ${currentDraftId === draft.id ? 'bg-blue-50/50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800' : 'bg-white dark:bg-gray-800/50 border-gray-100 dark:border-gray-800 hover:border-blue-200 dark:hover:border-blue-800 hover:bg-blue-50/20 dark:hover:bg-blue-900/10'}`}
+                      className={`group flex items-center justify-between p-5 rounded-3xl border transition-all cursor-pointer ${currentDraftId === draft.id ? 'bg-editorial-secondaryBg/40 dark:bg-editorial-darkSecondaryBg/40 border-editorial-primary/35 dark:border-editorial-darkPrimary/45' : 'bg-editorial-surface dark:bg-editorial-darkSurfaceHigh/50 border-editorial-border dark:border-editorial-darkBorder hover:border-editorial-primary/45 dark:hover:border-editorial-darkPrimary/55 hover:bg-editorial-secondaryBg/25 dark:hover:bg-editorial-darkSecondaryBg/25'}`}
                       onClick={() => loadSpecificDraft(draft)}
                     >
                       <div className="flex items-center gap-4 flex-1 min-w-0">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${currentDraftId === draft.id ? 'bg-blue-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-400 group-hover:text-blue-600'}`}>
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${currentDraftId === draft.id ? 'bg-editorial-primary text-white' : 'bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted group-hover:text-editorial-primary'}`}>
                           <FileText className="w-5 h-5" />
                         </div>
                         <div className="truncate">
-                          <h3 className={`font-bold truncate ${currentDraftId === draft.id ? 'text-blue-700 dark:text-blue-400' : 'text-gray-900 dark:text-white'}`}>
+                          <h3 className={`font-bold truncate ${currentDraftId === draft.id ? 'text-editorial-primary dark:text-editorial-darkPrimary' : 'text-editorial-ink dark:text-editorial-darkInk'}`}>
                             {draft.data.tempTitle || '제목 없는 임시 저장'}
                           </h3>
                           <div className="flex items-center gap-3 mt-1">
-                            <span className="flex items-center gap-1 text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+                            <span className="flex items-center gap-1 text-[10px] text-editorial-inkMuted font-bold uppercase tracking-widest">
                               <Clock className="w-3 h-3" />
                               {new Date(draft.updated_at).toLocaleString()}
                             </span>
-                            <span className="text-[10px] px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-500 rounded-full font-bold">
+                            <span className="text-[10px] px-2 py-0.5 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted rounded-full font-bold">
                               단계 {draft.data.step || 1}
                             </span>
                           </div>
@@ -2272,7 +2637,7 @@ export default function BundleCreateForm({ userId }: Props) {
                           e.stopPropagation();
                           deleteDraft(draft);
                         }}
-                        className="p-3 text-gray-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl transition-all ml-4"
+                        className="p-3 text-editorial-inkMuted/60 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-2xl transition-all ml-4"
                       >
                         <Trash2 className="w-5 h-5" />
                       </button>
@@ -2282,10 +2647,10 @@ export default function BundleCreateForm({ userId }: Props) {
               )}
             </div>
             
-            <div className="p-8 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-50 dark:border-gray-800">
+            <div className="p-8 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh/50 border-t border-editorial-border/60 dark:border-editorial-darkBorder">
               <button 
                 onClick={() => setIsLoadModalOpen(false)}
-                className="w-full py-4 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 font-bold rounded-2xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                className="w-full py-4 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceLow dark:hover:bg-editorial-darkSurfaceHigh transition-all"
               >
                 닫기
               </button>
@@ -2297,25 +2662,25 @@ export default function BundleCreateForm({ userId }: Props) {
       {/* Progress Modal */}
       {isProgressModalOpen && generationProgress && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm animate-in fade-in duration-300" />
-          <div className="relative w-full max-w-md bg-white dark:bg-gray-900 rounded-[2.5rem] border border-gray-100 dark:border-gray-800 shadow-2xl overflow-hidden p-8 animate-in zoom-in-95 slide-in-from-bottom-8 duration-300 flex flex-col items-center">
-            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/30 rounded-3xl flex items-center justify-center mb-6">
-              <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-400 animate-spin" />
+          <div className="absolute inset-0 bg-editorial-ink/50 backdrop-blur-sm animate-in fade-in duration-300" />
+          <div className="relative w-full max-w-md bg-editorial-surface dark:bg-editorial-darkSurface rounded-[2.5rem] border border-editorial-border dark:border-editorial-darkBorder shadow-2xl overflow-hidden p-8 animate-in zoom-in-95 slide-in-from-bottom-8 duration-300 flex flex-col items-center">
+            <div className="w-16 h-16 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 rounded-3xl flex items-center justify-center mb-6">
+              <Loader2 className="w-8 h-8 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
             </div>
             
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">단어 데이터 생성 중</h3>
-            <p className="text-sm text-gray-500 dark:text-gray-400 text-center mb-6">
+            <h3 className="text-xl font-bold text-editorial-ink dark:text-editorial-darkInk mb-2">단어 데이터 생성 중</h3>
+            <p className="text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted text-center mb-6">
               AI가 각 문장을 분석하여 단어 사전을 작성하고 있습니다.<br />잠시만 기다려 주세요.
             </p>
 
-            <div className="w-full bg-gray-100 dark:bg-gray-800 h-3 rounded-full overflow-hidden mb-3 relative">
+            <div className="w-full bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh h-3 rounded-full overflow-hidden mb-3 relative">
               <div 
-                className="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-500 ease-out"
+                className="bg-gradient-to-r from-editorial-primary to-editorial-primaryHover h-full rounded-full transition-all duration-500 ease-out"
                 style={{ width: `${(generationProgress.current / generationProgress.total) * 100}%` }}
               />
             </div>
 
-            <div className="flex justify-between w-full text-xs font-bold text-gray-400 mb-6 px-1">
+            <div className="flex justify-between w-full text-xs font-bold text-editorial-inkMuted mb-6 px-1">
               <span>{generationProgress.currentText}</span>
               <span>{Math.round((generationProgress.current / generationProgress.total) * 100)}% ({generationProgress.current}/{generationProgress.total})</span>
             </div>
@@ -2325,7 +2690,7 @@ export default function BundleCreateForm({ userId }: Props) {
                 generationCancelledRef.current = true;
                 setGenerationProgress(prev => prev ? { ...prev, currentText: '작업 취소 중...' } : null);
               }}
-              className="w-full py-3.5 bg-gray-50 hover:bg-red-50 hover:text-red-600 dark:bg-gray-800/50 dark:hover:bg-red-950/20 dark:hover:text-red-400 text-gray-500 font-bold rounded-2xl transition-all outline-none focus:ring-2 focus:ring-red-100 dark:focus:ring-red-950/20 active:scale-95"
+              className="w-full py-3.5 bg-editorial-surfaceLow hover:bg-red-50 hover:text-red-600 dark:bg-editorial-darkSurfaceHigh/50 dark:hover:bg-red-950/20 dark:hover:text-red-400 text-editorial-inkMuted font-bold rounded-2xl transition-all outline-none focus:ring-2 focus:ring-red-100 dark:focus:ring-red-950/20 active:scale-95"
             >
               취소
             </button>
