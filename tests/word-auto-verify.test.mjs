@@ -5,6 +5,8 @@ import { loadModules } from './helpers/load-module.mjs';
 const {
   MIN_DISTRACTOR_COUNT,
   buildAutoVerifyPrompt,
+  normalizeMeaningRecord,
+  normalizePosList,
   validateAutoVerifyAiResult,
   validateCorrectedWordData,
 } = loadModules()('lib/words/auto-verify.ts');
@@ -26,8 +28,8 @@ test('validates Japanese word fields including reading, romaji, jlpt_level, kanj
       romaji: ' TABERU ',
       jlpt_level: 'n5',
       kanji_info: {
-        食: { meaning_ko: '먹을 식', onyomi: 'ショク', kunyomi: 'た.べる' },
-        '': { meaning_ko: '무시됨', onyomi: '', kunyomi: '' },
+        食: { meaning_ko: '먹을 식', meaning_en: 'eat, food', onyomi: 'ショク', kunyomi: 'た.べる' },
+        '': { meaning_ko: '무시됨', meaning_en: 'ignored', onyomi: '', kunyomi: '' },
       },
       pos: ['verb'],
       meaning_ko: { verb: ['먹다'] },
@@ -51,7 +53,7 @@ test('validates Japanese word fields including reading, romaji, jlpt_level, kanj
   assert.equal(result.romaji, 'taberu');
   assert.equal(result.jlpt_level, 'N5');
   assert.deepEqual(result.kanji_info, {
-    食: { meaning_ko: '먹을 식', onyomi: 'ショク', kunyomi: 'た.べる' },
+    食: { meaning_ko: '먹을 식', meaning_en: 'eat, food', onyomi: 'ショク', kunyomi: 'た.べる' },
   });
   assert.equal(result.gender, null);
   assert.deepEqual(result.declensions, {});
@@ -168,8 +170,33 @@ test('buildAutoVerifyPrompt includes context sentences, kanji_info, particle/aux
   assert.match(prompt, /ドアが開きます。/);
   assert.doesNotMatch(prompt, /4번째 문장은 제외되어야 함/);
   assert.match(prompt, /kanji_info/);
+  assert.match(prompt, /meaning_en.*onyomi.*kunyomi/);
   assert.match(prompt, /"particle"/);
   assert.match(prompt, /"auxiliary"/);
   assert.match(prompt, /정확히 8개/);
   assert.match(prompt, /새 오답을 2개 생성/);
+});
+
+test('normalizePosList and normalizeMeaningRecord normalize aliases, string values, and Japanese POS', () => {
+  assert.deepEqual(
+    normalizePosList(['Verb', 'particle', 'part', 'AUX', 'invalid_pos', 'verb']),
+    ['verb', 'particle', 'auxiliary'],
+  );
+
+  assert.deepEqual(
+    normalizeMeaningRecord(
+      {
+        v: '먹다, 식사하다, 먹다',
+        auxiliary: ['정중 어미'],
+        part: '종결 조사',
+        ignored: 'skip me',
+      },
+      ['verb', 'auxiliary', 'particle'],
+    ),
+    {
+      verb: ['먹다', '식사하다'],
+      auxiliary: ['정중 어미'],
+      particle: ['종결 조사'],
+    },
+  );
 });

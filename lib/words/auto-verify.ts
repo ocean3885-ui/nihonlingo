@@ -70,6 +70,7 @@ export type JsonRecord = Record<string, unknown>;
 
 export interface KanjiInfoEntry {
   meaning_ko: string;
+  meaning_en: string;
   onyomi: string;
   kunyomi: string;
 }
@@ -239,11 +240,12 @@ export function normalizeKanjiInfo(value: unknown, path = 'corrected_data.kanji_
     if (!kanji || !isRecord(rawEntry)) continue;
 
     const meaning_ko = typeof rawEntry.meaning_ko === 'string' ? rawEntry.meaning_ko.trim() : '';
+    const meaning_en = typeof rawEntry.meaning_en === 'string' ? rawEntry.meaning_en.trim() : '';
     const onyomi = typeof rawEntry.onyomi === 'string' ? rawEntry.onyomi.trim() : '';
     const kunyomi = typeof rawEntry.kunyomi === 'string' ? rawEntry.kunyomi.trim() : '';
 
-    if (!meaning_ko && !onyomi && !kunyomi) continue;
-    result[kanji] = { meaning_ko, onyomi, kunyomi };
+    if (!meaning_ko && !meaning_en && !onyomi && !kunyomi) continue;
+    result[kanji] = { meaning_ko, meaning_en, onyomi, kunyomi };
   }
 
   return result;
@@ -284,6 +286,59 @@ export function normalizeJlptLevel(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toUpperCase();
   return normalized && ALLOWED_JLPT_LEVELS.has(normalized) ? normalized : null;
+}
+
+export function normalizePosList(values: unknown): string[] {
+  if (!Array.isArray(values)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+
+  for (const raw of values) {
+    if (typeof raw !== 'string') continue;
+    const normalized = POS_ALIASES[raw.toLowerCase().trim()];
+    if (!normalized || !ALLOWED_POS.has(normalized) || seen.has(normalized)) continue;
+    seen.add(normalized);
+    result.push(normalized);
+  }
+
+  return result;
+}
+
+export function normalizeMeaningRecord(
+  value: unknown,
+  fallbackPos: string[] = []
+): Record<string, string[]> {
+  if (!isRecord(value)) return {};
+
+  const result: Record<string, string[]> = {};
+  const allowedFallbackSet = new Set(normalizePosList(fallbackPos));
+
+  for (const [rawKey, rawMeanings] of Object.entries(value)) {
+    const normalizedKey = POS_ALIASES[rawKey.toLowerCase().trim()];
+    const targetKey = normalizedKey && ALLOWED_POS.has(normalizedKey)
+      ? normalizedKey
+      : allowedFallbackSet.size === 1
+        ? Array.from(allowedFallbackSet)[0]
+        : null;
+
+    if (!targetKey) continue;
+
+    const rawList = Array.isArray(rawMeanings)
+      ? rawMeanings
+      : typeof rawMeanings === 'string'
+        ? rawMeanings.split(',')
+        : [];
+
+    const cleaned = rawList
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean);
+
+    if (cleaned.length === 0) continue;
+    result[targetKey] = Array.from(new Set([...(result[targetKey] || []), ...cleaned]));
+  }
+
+  return result;
 }
 
 export function validateCorrectedWordData(
@@ -486,7 +541,7 @@ ${JSON.stringify({
    - 조사는 "particle", 조동사는 "auxiliary", 수사는 "num"을 사용하십시오.
    - 뜻에서 원어(일본어)는 제거하고 순수한 번역어(KO/EN)만 남기십시오.
    - 동사의 경우 conjugations에 { group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative } 키를 사용하고, 형용사의 경우 { group, dictionary, polite, te, past, negative, past_negative } 키만 사용하며, 그 외 품사는 빈 객체 {}로 반환하십시오. (group: "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj")
-   - kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하십시오.
+   - kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko": "한국어 훈/뜻", "meaning_en": "English kanji meaning", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하십시오.
    - 일본어 단어의 gender는 JSON null, declensions는 빈 객체 {}로 반환하십시오.
 2. 오답(distractors) 검수 (퀴즈 유효성):
    - 입력된 기존 오답 ${distractors.length}개 전체를 빠짐없이 검수하십시오.
@@ -514,7 +569,7 @@ ${JSON.stringify({
     "romaji": "소문자 헵번식 로마자 표기",
     "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
     "kanji_info": {
-      "한자1자": { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
+      "한자1자": { "meaning_ko": "한국어 훈/뜻", "meaning_en": "English kanji meaning", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
     },
     "pos": ["품사"],
     "meaning_ko": { "품사": ["뜻"] },

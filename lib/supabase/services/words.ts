@@ -97,11 +97,32 @@ export async function getWordWithSentences(id: number) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('words')
-    .select('*, word_sentence_map(*, sentences(*)), words_distractor!words_distractor_word_id_fkey(*, linked_word:words!words_distractor_distractor_word_id_fkey(id, word, reading, jlpt_level))')
+    .select(
+      '*, word_sentence_map(*, sentences(*)), words_distractor!words_distractor_word_id_fkey(*, linked_word:words!words_distractor_distractor_word_id_fkey(id, word, reading, jlpt_level)), used_as_distractor_in:words_distractor!words_distractor_distractor_word_id_fkey(id, word_id, parent_word:words!words_distractor_word_id_fkey(id, word, reading, jlpt_level))'
+    )
     .eq('id', id)
     .maybeSingle();
 
   if (error || !data) return null;
+
+  const seenParentIds = new Set<number>();
+  const usedAsDistractorIn = (Array.isArray(data.used_as_distractor_in) ? data.used_as_distractor_in : [])
+    .flatMap((row: any) => {
+      const parent = Array.isArray(row?.parent_word) ? row.parent_word[0] : row?.parent_word;
+      const parentId = Number(parent?.id ?? row?.word_id);
+      if (!Number.isFinite(parentId) || parentId <= 0 || seenParentIds.has(parentId)) {
+        return [];
+      }
+      seenParentIds.add(parentId);
+      return [{
+        distractor_id: Number(row.id),
+        word_id: parentId,
+        word: typeof parent?.word === 'string' ? parent.word : '',
+        reading: typeof parent?.reading === 'string' ? parent.reading : null,
+        jlpt_level: typeof parent?.jlpt_level === 'string' ? parent.jlpt_level : null,
+      }];
+    })
+    .sort((left: { word_id: number }, right: { word_id: number }) => left.word_id - right.word_id);
 
   return {
     ...data,
@@ -109,7 +130,8 @@ export async function getWordWithSentences(id: number) {
       ...m.sentences,
       used_as: m.used_as
     })),
-    distractors: data.words_distractor || []
+    distractors: data.words_distractor || [],
+    used_as_distractor_in: usedAsDistractorIn,
   };
 }
 

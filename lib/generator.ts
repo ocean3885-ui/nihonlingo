@@ -73,6 +73,10 @@ function normalizePosValues(values: unknown[]) {
     number: 'num',
     numeral: 'num',
     num: 'num',
+    particle: 'particle',
+    part: 'particle',
+    auxiliary: 'auxiliary',
+    aux: 'auxiliary',
   };
 
   return values
@@ -460,8 +464,8 @@ ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.string
   "romaji": "소문자 헵번식 로마자 표기 (예: taberu, koohii, kaigi)",
   "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
   "pos": ["품사"],
-  "meaning_ko": { "품사": "한국어 뜻" },
-  "meaning_en": { "품사": "영어 뜻" },
+  "meaning_ko": { "품사": ["한국어 뜻"] },
+  "meaning_en": { "품사": ["영어 뜻"] },
   "difficulty": 2,
   "conjugations": {
     "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
@@ -477,7 +481,7 @@ ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.string
     "causative": "사역형 (동사만)"
   },
   "kanji_info": {
-    "한자1자": { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
+    "한자1자": { "meaning_ko": "한국어 훈/뜻", "meaning_en": "English kanji meaning", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
   }
 }
 
@@ -486,14 +490,14 @@ ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.string
 2. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
 3. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
 4. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
-5. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj". 수사는 "num"을 사용하세요.
+5. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj", "particle", "auxiliary". 조사는 "particle", 조동사는 "auxiliary", 수사는 "num"을 사용하세요.
 6. expectedPos는 문장 속 쓰임에 대한 참고 정보입니다. 자연스러운 경우 pos 배열 앞쪽에 배치하고, 주요 품사가 여러 개면 함께 포함하세요.
 7. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
 8. conjugations 규칙:
    - 동사(group: godan / ichidan / irregular): group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative 키를 채우세요.
    - 형용사(group: i-adj / na-adj): group, dictionary, polite, te, past, negative, past_negative 키만 채우세요.
    - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
-9. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
+9. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "meaning_en", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
 10. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
 11. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
 12. 인사말이나 설명 없이 JSON만 반환하세요.
@@ -573,8 +577,8 @@ ${JSON.stringify(normalizedRequests, null, 2)}
       "romaji": "소문자 헵번식 로마자 표기 (예: taberu, koohii, kaigi)",
       "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
       "pos": ["품사"],
-      "meaning_ko": { "품사": "한국어 뜻" },
-      "meaning_en": { "품사": "영어 뜻" },
+      "meaning_ko": { "품사": ["한국어 뜻"] },
+      "meaning_en": { "품사": ["영어 뜻"] },
       "difficulty": 2,
       "conjugations": {
         "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
@@ -590,7 +594,7 @@ ${JSON.stringify(normalizedRequests, null, 2)}
         "causative": "사역형 (동사만)"
       },
       "kanji_info": {
-        "한자1자": { "meaning_ko": "한국어 훈/뜻", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
+        "한자1자": { "meaning_ko": "한국어 훈/뜻", "meaning_en": "English kanji meaning", "onyomi": "음독(가타카나)", "kunyomi": "훈독(히라가나)" }
       }
     }
   ]
@@ -602,14 +606,14 @@ ${JSON.stringify(normalizedRequests, null, 2)}
 3. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
 4. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
 5. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
-6. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중 하나 이상만 사용하세요. 수사는 "num"을 사용하세요.
+6. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj", "particle", "auxiliary" 중 하나 이상만 사용하세요. 조사는 "particle", 조동사는 "auxiliary", 수사는 "num"을 사용하세요.
 7. expectedPos는 문장 속 쓰임에 대한 참고 정보이며 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
 8. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
 9. conjugations 규칙:
    - 동사(group: godan / ichidan / irregular): group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative 키를 채우세요.
    - 형용사(group: i-adj / na-adj): group, dictionary, polite, te, past, negative, past_negative 키만 채우세요.
    - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
-10. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
+10. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "meaning_en", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
 11. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
 12. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
 13. 인사말이나 설명 없이 JSON만 반환하세요.

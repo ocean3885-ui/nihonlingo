@@ -105,6 +105,67 @@ type MeaningEditRow = {
   enText: string;
 };
 
+type RegenerateModelProvider = 'chatgpt' | 'gemini' | 'deepseek';
+
+const REGENERATE_MODEL_OPTIONS: {
+  id: RegenerateModelProvider;
+  name: string;
+  description: string;
+}[] = [
+  { id: 'chatgpt', name: 'ChatGPT', description: 'OpenAI API 모델로 정밀 생성' },
+  { id: 'gemini', name: 'Gemini', description: 'Google 모델로 빠른 생성' },
+  { id: 'deepseek', name: 'DeepSeek', description: '기본 생성 모델로 생성' },
+];
+
+type KanjiEditRow = {
+  kanji: string;
+  meaning_ko: string;
+  meaning_en: string;
+  onyomi: string;
+  kunyomi: string;
+};
+
+const KANJI_REGEX = /[\u4E00-\u9FFF\u3400-\u4DBF々]/;
+
+const DIFFICULTY_LABELS: Record<number, string> = {
+  1: '입문',
+  2: 'N5',
+  3: 'N4',
+  4: 'N3',
+  5: 'N2',
+  6: 'N1',
+};
+
+function createKanjiEditRows(kanjiInfo: unknown): KanjiEditRow[] {
+  if (!kanjiInfo || typeof kanjiInfo !== 'object' || Array.isArray(kanjiInfo)) {
+    return [];
+  }
+
+  return Object.entries(kanjiInfo as Record<string, any>)
+    .map(([kanji, entry]) => ({
+      kanji: String(kanji || '').trim(),
+      meaning_ko: typeof entry?.meaning_ko === 'string' ? entry.meaning_ko : '',
+      meaning_en: typeof entry?.meaning_en === 'string' ? entry.meaning_en : '',
+      onyomi: typeof entry?.onyomi === 'string' ? entry.onyomi : '',
+      kunyomi: typeof entry?.kunyomi === 'string' ? entry.kunyomi : '',
+    }))
+    .filter((row) => row.kanji.length > 0);
+}
+
+function buildKanjiInfoObject(rows: KanjiEditRow[]): Record<string, { meaning_ko: string; meaning_en: string; onyomi: string; kunyomi: string }> {
+  const result: Record<string, { meaning_ko: string; meaning_en: string; onyomi: string; kunyomi: string }> = {};
+  for (const row of rows) {
+    const kanji = row.kanji.trim();
+    const meaning_ko = row.meaning_ko.trim();
+    const meaning_en = row.meaning_en.trim();
+    const onyomi = row.onyomi.trim();
+    const kunyomi = row.kunyomi.trim();
+    if (!kanji || (!meaning_ko && !meaning_en && !onyomi && !kunyomi)) continue;
+    result[kanji] = { meaning_ko, meaning_en, onyomi, kunyomi };
+  }
+  return result;
+}
+
 function formatGrammarKey(key: string): string {
   const lowerKey = key.toLowerCase().trim();
   if (GRAMMAR_LABEL_MAP[lowerKey]) return GRAMMAR_LABEL_MAP[lowerKey];
@@ -311,6 +372,8 @@ export default function WordDetail({
   const [loading, setLoading] = useState(false);
   const [ttsLoading, setTtsLoading] = useState(false);
   const [infoLoading, setInfoLoading] = useState(false);
+  const [isRegenerateModalOpen, setIsRegenerateModalOpen] = useState(false);
+  const [regenerateModelProvider, setRegenerateModelProvider] = useState<RegenerateModelProvider>('chatgpt');
   const [isDistractorModalOpen, setIsDistractorModalOpen] = useState(false);
   const [isSavingDistractors, setIsSavingDistractors] = useState(false);
   const [distractorJsonInput, setDistractorJsonInput] = useState('');
@@ -331,6 +394,7 @@ export default function WordDetail({
     lang_code: initialWord.lang_code,
     gender: String(initialWord.gender || '').toLowerCase(),
     meaningRows: createMeaningEditRows(initialWord),
+    kanjiRows: createKanjiEditRows(initialWord.kanji_info),
     is_verified: initialWord.is_verified || false,
     difficulty: initialWord.difficulty || 1,
   });
@@ -346,6 +410,7 @@ export default function WordDetail({
       lang_code: initialWord.lang_code,
       gender: String(initialWord.gender || '').toLowerCase(),
       meaningRows: createMeaningEditRows(initialWord),
+      kanjiRows: createKanjiEditRows(initialWord.kanji_info),
       is_verified: initialWord.is_verified || false,
       difficulty: initialWord.difficulty || 1,
     });
@@ -362,6 +427,7 @@ export default function WordDetail({
         lang_code: word.lang_code,
         gender: String(word.gender || '').toLowerCase(),
         meaningRows: createMeaningEditRows(word),
+        kanjiRows: createKanjiEditRows(word.kanji_info),
         is_verified: word.is_verified || false,
         difficulty: word.difficulty || 1,
       });
@@ -400,6 +466,7 @@ export default function WordDetail({
           reading: formData.reading.trim() || null,
           romaji: formData.romaji.trim() || null,
           jlpt_level: formData.jlpt_level || null,
+          kanji_info: buildKanjiInfoObject(formData.kanjiRows),
           lang_code: formData.lang_code,
           meaning_ko: buildMeaningObject(normalizedRows, 'koText'),
           meaning_en: buildMeaningObject(normalizedRows, 'enText'),
@@ -467,16 +534,13 @@ export default function WordDetail({
 
   const handleRegenerateInfo = async () => {
     if (infoLoading) return;
-    if (!confirm('현재 단어의 품사, 의미, 난이도, 성수/동사 변화 정보를 AI로 다시 생성해 덮어쓰시겠습니까? 오디오는 변경되지 않습니다.')) {
-      return;
-    }
 
     setInfoLoading(true);
     try {
       const res = await fetch('/api/admin/words/regenerate-info', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ wordId: word.id })
+        body: JSON.stringify({ wordId: word.id, modelProvider: regenerateModelProvider })
       });
 
       const data = await res.json().catch(() => null);
@@ -490,8 +554,10 @@ export default function WordDetail({
         audio_url: word.audio_url,
         sentences: word.sentences,
         distractors: word.distractors,
+        used_as_distractor_in: word.used_as_distractor_in,
       });
-      alert('단어 정보가 재생성되었습니다.');
+      setIsRegenerateModalOpen(false);
+      alert('단어 정보가 재생성되었으며 검수 대기(미검수) 상태로 전환되었습니다.');
       router.refresh();
     } catch (e: any) {
       alert(e.message || '단어 정보 재생성 중 오류가 발생했습니다.');
@@ -706,6 +772,10 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
   const validDeclensions = Object.entries(word.declensions || {}).filter(([_, val]) => hasDisplayableGrammarValue(val));
   const validConjugations = Object.entries(word.conjugations || {}).filter(([_, val]) => hasDisplayableGrammarValue(val));
   const meaningRows = getMeaningRows(word.meaning_ko, word.meaning_en, word.pos || []);
+  const kanjiEntries = createKanjiEditRows(word.kanji_info);
+  const wordHasKanji = KANJI_REGEX.test(String(word.word || ''));
+  const usedAsDistractorIn = Array.isArray(word.used_as_distractor_in) ? word.used_as_distractor_in : [];
+  const difficultyLabel = DIFFICULTY_LABELS[Number(word.difficulty)] || `Level ${word.difficulty ?? 1}`;
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -732,7 +802,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               </button>
             )}
             <button
-              onClick={handleRegenerateInfo}
+              onClick={() => setIsRegenerateModalOpen(true)}
               disabled={loading || infoLoading}
               className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-secondaryInk hover:bg-editorial-secondaryBg/60 hover:border-editorial-primary/40 dark:hover:text-editorial-darkSecondaryInk dark:hover:bg-editorial-darkSecondaryBg/40 dark:hover:border-editorial-darkPrimary/40 rounded-lg transition-colors disabled:opacity-50 group"
               title="단어 정보 재생성"
@@ -924,6 +994,104 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                   ))}
                 </div>
               </div>
+              <div className="md:col-span-2 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">한자 정보 (Kanji Info)</label>
+                  <button
+                    type="button"
+                    onClick={() => setFormData({
+                      ...formData,
+                      kanjiRows: [...formData.kanjiRows, { kanji: '', meaning_ko: '', meaning_en: '', onyomi: '', kunyomi: '' }]
+                    })}
+                    className="font-sans text-xs font-semibold text-editorial-primary hover:text-editorial-primaryHover dark:text-editorial-darkPrimary dark:hover:opacity-80"
+                  >
+                    한자 추가
+                  </button>
+                </div>
+                {formData.kanjiRows.length > 0 ? (
+                  <div className="space-y-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+                    {formData.kanjiRows.map((row, index) => (
+                      <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[64px_1fr_1fr_1fr_1fr_36px]">
+                        <input
+                          type="text"
+                          value={row.kanji}
+                          onChange={(e) => {
+                            const nextRows = [...formData.kanjiRows];
+                            nextRows[index] = { ...row, kanji: e.target.value };
+                            setFormData({ ...formData, kanjiRows: nextRows });
+                          }}
+                          placeholder="한자"
+                          aria-label="한자"
+                          className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-jp text-center text-sm font-bold text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
+                        />
+                        <input
+                          type="text"
+                          value={row.meaning_ko}
+                          onChange={(e) => {
+                            const nextRows = [...formData.kanjiRows];
+                            nextRows[index] = { ...row, meaning_ko: e.target.value };
+                            setFormData({ ...formData, kanjiRows: nextRows });
+                          }}
+                          placeholder="한국어 훈/뜻 (예: 먹을 식)"
+                          aria-label="한자 한국어 뜻"
+                          className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
+                        />
+                        <input
+                          type="text"
+                          value={row.meaning_en}
+                          onChange={(e) => {
+                            const nextRows = [...formData.kanjiRows];
+                            nextRows[index] = { ...row, meaning_en: e.target.value };
+                            setFormData({ ...formData, kanjiRows: nextRows });
+                          }}
+                          placeholder="English meaning (e.g. eat, food)"
+                          aria-label="한자 영어 뜻"
+                          className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
+                        />
+                        <input
+                          type="text"
+                          value={row.onyomi}
+                          onChange={(e) => {
+                            const nextRows = [...formData.kanjiRows];
+                            nextRows[index] = { ...row, onyomi: e.target.value };
+                            setFormData({ ...formData, kanjiRows: nextRows });
+                          }}
+                          placeholder="음독 (예: ショク)"
+                          aria-label="음독"
+                          className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-jp text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
+                        />
+                        <input
+                          type="text"
+                          value={row.kunyomi}
+                          onChange={(e) => {
+                            const nextRows = [...formData.kanjiRows];
+                            nextRows[index] = { ...row, kunyomi: e.target.value };
+                            setFormData({ ...formData, kanjiRows: nextRows });
+                          }}
+                          placeholder="훈독 (예: た.べる)"
+                          aria-label="훈독"
+                          className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-jp text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormData({
+                            ...formData,
+                            kanjiRows: formData.kanjiRows.filter((_, rowIndex) => rowIndex !== index)
+                          })}
+                          className="flex h-10 w-full items-center justify-center rounded-lg text-editorial-inkMuted transition-colors hover:bg-red-50 hover:text-red-700 dark:text-editorial-darkInkMuted dark:hover:bg-red-950/30 dark:hover:text-red-300 md:w-9"
+                          title="한자 행 삭제"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 px-4 py-3 font-sans text-xs text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted">
+                    등록된 한자 정보가 없습니다. &ldquo;한자 추가&rdquo; 버튼을 눌러 추가하거나 단어 정보 재생성으로 자동 생성할 수 있습니다.
+                  </div>
+                )}
+              </div>
               <div className="md:col-span-2 py-2">
                 <div className="flex items-center justify-between p-4 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border/80 dark:border-editorial-darkBorder">
                   <div className="flex items-center gap-3">
@@ -1008,31 +1176,74 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                     검수 대기
                   </span>
                 )}
-                {(word.jlpt_level || word.difficulty) && (
-                  <span className="bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk px-3 py-1 rounded-full font-sans text-xs font-semibold">
-                    {(() => {
-                      const levels: Record<number, string> = {
-                        1: '입문', 2: 'N5', 3: 'N4', 4: 'N3', 5: 'N2', 6: 'N1'
-                      };
-                      return word.jlpt_level || levels[word.difficulty] || `Level ${word.difficulty}`;
-                    })()}
+                {word.jlpt_level && (
+                  <span className="bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk px-3 py-1 rounded-full font-mono text-xs font-semibold">
+                    JLPT {word.jlpt_level}
+                  </span>
+                )}
+                {word.difficulty && (
+                  <span className="border border-editorial-border/80 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted px-3 py-1 rounded-full font-sans text-xs font-semibold">
+                    난이도 <span className="font-mono tabular-nums">{word.difficulty}</span>단계 ({difficultyLabel})
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <span>ID: {word.id}</span>
                 <span className="w-px h-3 bg-editorial-border dark:bg-editorial-darkBorder" />
                 <span><span className="font-sans">등록일:</span> {new Date(word.created_at).toLocaleDateString('ko-KR')}</span>
+                {word.updated_at && (
+                  <>
+                    <span className="w-px h-3 bg-editorial-border dark:bg-editorial-darkBorder" />
+                    <span><span className="font-sans">수정일:</span> {new Date(word.updated_at).toLocaleDateString('ko-KR')}</span>
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <h1 className="font-jp text-4xl font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight flex items-baseline gap-3 leading-tight break-words">
-                <JapaneseText text={word.word} reading={word.reading} romaji={word.romaji} showFuriganaOverride={true} showRomajiOverride={Boolean(word.romaji)} />
-              </h1>
-              {word.audio_url && (
-                <AudioButton fullSrc={getFullAudioUrl(word.audio_url)} />
-              )}
+            <div className="space-y-3">
+              <div className="flex items-center gap-4">
+                <h1 className="font-jp text-4xl font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight flex items-baseline gap-3 leading-tight break-words">
+                  <JapaneseText text={word.word} reading={word.reading} romaji={word.romaji} showFuriganaOverride={true} showRomajiOverride={Boolean(word.romaji)} />
+                </h1>
+                {word.audio_url && (
+                  <AudioButton fullSrc={getFullAudioUrl(word.audio_url)} />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow/80 px-4 py-2.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-sans font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">읽기</span>
+                  <span className={`font-jp font-semibold ${word.reading ? 'text-editorial-ink dark:text-editorial-darkInk' : 'text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60'}`}>
+                    {word.reading || '미등록'}
+                  </span>
+                </div>
+                <span className="hidden h-3 w-px bg-editorial-border dark:bg-editorial-darkBorder sm:inline-block" />
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-sans font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">로마자</span>
+                  <span className={`font-mono font-semibold ${word.romaji ? 'text-editorial-ink dark:text-editorial-darkInk' : 'text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60'}`}>
+                    {word.romaji || '미등록'}
+                  </span>
+                </div>
+                {!word.audio_url && (
+                  <>
+                    <span className="hidden h-3 w-px bg-editorial-border dark:bg-editorial-darkBorder sm:inline-block" />
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-sans font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+                        오디오 미등록
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleGenerateTTS}
+                        disabled={ttsLoading}
+                        className="inline-flex items-center gap-1 rounded-full border border-editorial-primary/25 bg-editorial-secondaryBg/75 px-2.5 py-0.5 font-sans text-xs font-semibold text-editorial-secondaryInk transition-colors hover:bg-editorial-secondaryBg disabled:opacity-50 dark:border-editorial-darkPrimary/30 dark:bg-editorial-darkSecondaryBg/70 dark:text-editorial-darkSecondaryInk"
+                      >
+                        {ttsLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
+                        오디오 생성
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -1084,6 +1295,61 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               </div>
             )}
           </section>
+
+          {(kanjiEntries.length > 0 || wordHasKanji) && (
+            <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-editorial-primary dark:text-editorial-darkPrimary" />
+                  한자 정보 (Kanji Info)
+                </h2>
+                {kanjiEntries.length > 0 && (
+                  <span className="rounded-full border border-editorial-border/80 bg-editorial-surfaceLow px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
+                    {kanjiEntries.length}자
+                  </span>
+                )}
+              </div>
+
+              {kanjiEntries.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {kanjiEntries.map((entry) => (
+                    <div
+                      key={entry.kanji}
+                      className="flex items-start gap-3.5 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow p-3.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow"
+                    >
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-editorial-border bg-editorial-surface font-jp text-2xl font-bold text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
+                        {entry.kanji}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1 text-xs">
+                        <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                          {entry.meaning_ko || '-'}
+                        </p>
+                        {entry.meaning_en && (
+                          <p className="font-sans text-xs italic text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                            {entry.meaning_en}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                          <span>
+                            <span className="font-sans font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">음독</span>
+                            <span className="font-jp font-medium text-editorial-ink dark:text-editorial-darkInk">{entry.onyomi || '-'}</span>
+                          </span>
+                          <span>
+                            <span className="font-sans font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">훈독</span>
+                            <span className="font-jp font-medium text-editorial-ink dark:text-editorial-darkInk">{entry.kunyomi || '-'}</span>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 p-5 text-center font-sans text-sm text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted">
+                  등록된 한자 정보가 없습니다. 수정하거나 단어 정보 재생성을 실행하세요.
+                </div>
+              )}
+            </section>
+          )}
 
           {(validDeclensions.length > 0 || validConjugations.length > 0) && (
             <div className="flex flex-col gap-4">
@@ -1300,6 +1566,35 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             )}
           </section>
 
+          {usedAsDistractorIn.length > 0 && (
+            <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+                  <Link2 className="w-4 h-4 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk" />
+                  오답으로 연결된 단어 (<span className="font-mono tabular-nums">{usedAsDistractorIn.length}</span>)
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {usedAsDistractorIn.map((item: { distractor_id: number; word_id: number; word: string; reading: string | null; jlpt_level: string | null }) => (
+                  <Link
+                    key={item.word_id}
+                    href={`/admin/words/${item.word_id}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border/80 bg-editorial-tertiaryBg/45 px-3 py-1.5 font-sans text-xs font-semibold text-editorial-tertiaryInk transition-colors hover:border-editorial-primary/60 hover:bg-editorial-tertiaryBg/80 dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/40 dark:text-editorial-darkTertiaryInk dark:hover:border-editorial-darkPrimary/60"
+                  >
+                    <span className="font-jp text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">{item.word}</span>
+                    {item.reading && item.reading !== item.word && (
+                      <span className="font-jp font-normal text-editorial-inkMuted dark:text-editorial-darkInkMuted">({item.reading})</span>
+                    )}
+                    {item.jlpt_level && (
+                      <span className="font-mono text-[10px] font-semibold text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk">{item.jlpt_level}</span>
+                    )}
+                    <span className="font-mono text-[10px] tabular-nums opacity-75">#{item.word_id}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
             <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk mb-4 flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk" />
@@ -1331,6 +1626,69 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {isRegenerateModalOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-editorial-ink/60 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-lg border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+            <div className="mb-4">
+              <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">단어 정보 재생성</h3>
+              <p className="mt-1 font-sans text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                읽기, 로마자, JLPT 레벨, 한자 정보, 품사, 뜻, 난이도, 활용형을 선택한 AI 모델로 다시 생성해 덮어씁니다.
+              </p>
+              <p className="mt-1.5 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                기존 표제어·오디오·혼동 어휘는 유지되며, 검수 상태는{' '}
+                <span className="font-semibold text-amber-800 dark:text-amber-300">검수 대기(미검수)</span>로 전환됩니다.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              {REGENERATE_MODEL_OPTIONS.map((option) => (
+                <label
+                  key={option.id}
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                    regenerateModelProvider === option.id
+                      ? 'border-editorial-primary bg-editorial-secondaryBg/40 dark:border-editorial-darkPrimary dark:bg-editorial-darkSecondaryBg/35'
+                      : 'border-editorial-border bg-editorial-surfaceLow/50 hover:bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:hover:bg-editorial-darkSurfaceHigh'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="regenerate-model-provider"
+                    value={option.id}
+                    checked={regenerateModelProvider === option.id}
+                    onChange={() => setRegenerateModelProvider(option.id)}
+                    className="mt-1 h-4 w-4 accent-editorial-primary dark:accent-editorial-darkPrimary"
+                  />
+                  <span>
+                    <span className="block font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">{option.name}</span>
+                    <span className="block font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{option.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsRegenerateModalOpen(false)}
+                disabled={infoLoading}
+                className="rounded-full border border-editorial-border bg-editorial-surface px-4 py-2 font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleRegenerateInfo()}
+                disabled={infoLoading}
+                className="inline-flex items-center gap-2 rounded-full bg-editorial-primary px-5 py-2 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+              >
+                {infoLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCw className="h-4 w-4" />}
+                재생성 실행
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

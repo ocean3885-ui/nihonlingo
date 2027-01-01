@@ -13,6 +13,7 @@ interface DistractorData {
 
 export interface KanjiInfoEntry {
   meaning_ko?: string;
+  meaning_en?: string;
   onyomi?: string;
   kunyomi?: string;
 }
@@ -91,7 +92,8 @@ const GRAMMAR_FIELD_LABELS: Record<string, string> = {
   volitional: '의지형',
   passive: '수동형',
   causative: '사역형',
-  meaning_ko: '뜻',
+  meaning_ko: '한국어 뜻',
+  meaning_en: '영어 뜻',
   onyomi: '음독',
   kunyomi: '훈독',
 };
@@ -1198,7 +1200,7 @@ export default function AutoVerifyWizard({
                                       {kanji}
                                     </span>
                                     <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                                      {[info?.meaning_ko, info?.onyomi && `음:${info.onyomi}`, info?.kunyomi && `훈:${info.kunyomi}`]
+                                      {[info?.meaning_ko, info?.meaning_en, info?.onyomi && `음:${info.onyomi}`, info?.kunyomi && `훈:${info.kunyomi}`]
                                         .filter(Boolean)
                                         .join(' · ') || '-'}
                                     </span>
