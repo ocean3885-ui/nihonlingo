@@ -12,31 +12,31 @@ const translations = {
   ko: {
     tagline: '가장 아늑한 일본어 학습.',
     description: '짧은 레슨, 따뜻한 이야기, 생생한 표현.',
-    learn: 'LEARN',
-    learnHome: 'Learn Home',
-    bundles: 'Bundles',
-    progress: 'Progress',
-    review: 'Review',
-    practice: 'PRACTICE',
-    flashcards: 'Flashcards',
-    quickQuiz: 'Sentence Quiz',
-    wordFill: 'Word Fill',
-    wordScramble: 'Word Scramble',
-    spelling: 'Spelling',
-    resources: 'RESOURCES',
-    helpCenter: 'Help Center',
-    roadmap: 'Roadmap',
-    feedback: 'Feedback',
-    contact: 'Contact',
-    about: 'ABOUT',
-    aboutNihonLingo: 'About NihonLingo',
-    ourStory: 'Our Story',
-    blog: 'Blog',
-    terms: 'Terms',
-    refund: 'Refund Policy',
-    privacy: 'Privacy',
-    cookie: 'Cookie',
-    help: 'Help',
+    learn: '학습',
+    learnHome: '학습 홈',
+    bundles: '번들',
+    progress: '학습 리포트',
+    review: '스마트 복습',
+    practice: '연습',
+    flashcards: '플래시카드',
+    quickQuiz: '문장 퀴즈',
+    wordFill: '빈칸 채우기',
+    wordScramble: '단어 배열',
+    spelling: '가나 철자 연습',
+    resources: '지원',
+    helpCenter: '도움말 센터',
+    roadmap: '로드맵',
+    feedback: '피드백',
+    contact: '문의하기',
+    about: '소개',
+    aboutNihonLingo: 'NihonLingo 소개',
+    ourStory: '우리의 이야기',
+    blog: '블로그',
+    terms: '이용약관',
+    refund: '환불정책',
+    privacy: '개인정보처리방침',
+    cookie: '쿠키 정책',
+    help: '도움말',
     company: 'langbridge',
     businessNumber: '264-34-01855',
     email: 'pheebok6256@gmail.com',
@@ -83,6 +83,10 @@ export default function Footer({ language = 'ko' }: Props) {
   const t = translations[language];
   const pathname = usePathname();
   const year = new Date().getFullYear();
+  const headingClass =
+    language === 'ko'
+      ? 'font-sans text-xs font-semibold text-editorial-ink dark:text-editorial-darkInk border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit'
+      : 'font-mono text-xs font-semibold tracking-wider text-editorial-ink dark:text-editorial-darkInk uppercase border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit';
 
   // 관리자 페이지에서는 푸터를 표시하지 않음
   if (pathname?.startsWith('/admin')) {
@@ -151,20 +155,20 @@ export default function Footer({ language = 'ko' }: Props) {
             
             {/* LEARN */}
             <div className="space-y-4">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-editorial-ink dark:text-editorial-darkInk uppercase border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit">
+              <h3 className={headingClass}>
                 {t.learn}
               </h3>
               <ul className="space-y-2 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <li><Link href="/learn" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.learnHome}</Link></li>
                 <li><Link href="/bundles" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.bundles}</Link></li>
-                <li><Link href="#" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.progress}</Link></li>
-                <li><Link href="#" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.review}</Link></li>
+                <li><Link href="/learn/progress" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.progress}</Link></li>
+                <li><Link href="/learn/review" className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:underline transition-colors">{t.review}</Link></li>
               </ul>
             </div>
 
             {/* PRACTICE */}
             <div className="space-y-4">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-editorial-ink dark:text-editorial-darkInk uppercase border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit">
+              <h3 className={headingClass}>
                 {t.practice}
               </h3>
               <ul className="space-y-2 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
@@ -178,7 +182,7 @@ export default function Footer({ language = 'ko' }: Props) {
 
             {/* RESOURCES */}
             <div className="space-y-4">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-editorial-ink dark:text-editorial-darkInk uppercase border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit">
+              <h3 className={headingClass}>
                 {t.resources}
               </h3>
               <ul className="space-y-2 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
@@ -191,7 +195,7 @@ export default function Footer({ language = 'ko' }: Props) {
 
             {/* ABOUT */}
             <div className="space-y-4">
-              <h3 className="font-mono text-xs font-semibold tracking-wider text-editorial-ink dark:text-editorial-darkInk uppercase border-b border-editorial-border dark:border-editorial-darkBorder pb-2 w-fit">
+              <h3 className={headingClass}>
                 {t.about}
               </h3>
               <ul className="space-y-2 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">

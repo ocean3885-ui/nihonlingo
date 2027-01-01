@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Check } from 'lucide-react';
 
 interface LandingCtaSectionProps {
   lang?: 'ko' | 'en';
@@ -9,11 +10,13 @@ const translations = {
     title: '지금 바로 첫 문장을 말해 보세요',
     description: '회원가입 없이 3분 체험 레슨으로 일본어 감각을 깨울 수 있습니다.',
     cta: '무료로 첫 레슨 시작하기',
+    features: ['무료로 바로 시작', '후리가나·음성 지원', '학습 기록 자동 저장'],
   },
   en: {
     title: 'Speak your very first sentence today',
     description: 'Wake up your Japanese intuition with a 3-minute trial lesson, no sign-up needed.',
     cta: 'Start First Lesson Free',
+    features: ['Free to start', 'Furigana & audio support', 'Auto-saved progress'],
   },
 };
 
@@ -23,21 +26,29 @@ export default function LandingCtaSection({ lang = 'ko' }: LandingCtaSectionProp
   return (
     <section
       id="cta"
-      className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 pb-16 sm:pb-20"
+      className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 pb-12 sm:pb-14"
     >
-      <div className="p-8 sm:p-10 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="p-6 sm:p-8 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="flex flex-col gap-2">
-          <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[36px] lg:leading-[46px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep">
+          <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[32px] lg:leading-[42px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep">
             {t.title}
           </h2>
-          <p className="text-base sm:text-[17px] text-editorial-inkMuted dark:text-editorial-darkInkMuted break-keep">
+          <p className="text-sm sm:text-base text-editorial-inkMuted dark:text-editorial-darkInkMuted break-keep">
             {t.description}
           </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+            {t.features.map((item) => (
+              <span key={item} className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-editorial-primary dark:text-editorial-darkPrimary" />
+                <span>{item}</span>
+              </span>
+            ))}
+          </div>
         </div>
 
         <Link
           href="/learn"
-          className="inline-flex items-center justify-center px-8 py-4 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white text-sm font-semibold shrink-0 transition-all active:scale-95"
+          className="inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white text-sm font-semibold shrink-0 transition-all active:scale-95"
         >
           {t.cta}
         </Link>

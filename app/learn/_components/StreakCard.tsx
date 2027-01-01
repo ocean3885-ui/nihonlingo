@@ -63,22 +63,22 @@ export function StreakCard({
       : t.waitingToday;
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-      <h3 className="flex items-center gap-2 font-bold">
-        <Flame className="h-5 w-5 text-[#df7c38]" />
-        {t.dayStreak(summary.currentStreak)}
+    <div className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <h3 className="flex items-center gap-2 font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+        <Flame className="h-5 w-5 text-editorial-primary dark:text-editorial-darkPrimary" />
+        <span>{t.dayStreak(summary.currentStreak)}</span>
       </h3>
-      <div className="mt-6 grid grid-cols-7 gap-1 sm:gap-2 text-center text-xs text-zinc-600 dark:text-zinc-400">
+      <div className="mt-4 grid grid-cols-7 gap-1 sm:gap-1.5 text-center font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
         {weekDates.map((day, index) => {
           const isToday = index === todayIndex;
           const markerClass = day.active
-            ? 'bg-[#71a66e] text-white'
+            ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
             : isToday
-              ? 'border-2 border-[#eb7b36] bg-white dark:bg-zinc-900'
-              : 'bg-zinc-100 dark:bg-zinc-800';
+              ? 'border-2 border-editorial-primary bg-editorial-surface dark:border-editorial-darkPrimary dark:bg-editorial-darkSurface'
+              : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh';
 
           return (
-            <div key={day.date} className="space-y-3">
+            <div key={day.date} className="space-y-2">
               <span>{formatWeekday(day.date, language)}</span>
               <span
                 className={`mx-auto flex h-7 w-7 max-w-full items-center justify-center rounded-full ${markerClass}`}
@@ -90,7 +90,7 @@ export function StreakCard({
           );
         })}
       </div>
-      <p className="mt-4 text-center text-sm text-zinc-500 dark:text-zinc-400">{message}</p>
+      <p className="mt-3.5 text-center font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{message}</p>
     </div>
   );
 }

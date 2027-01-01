@@ -136,25 +136,27 @@ export function GoalCard({
     });
   }
 
+  const ringColor = currentSummary.goalMet ? '#166534' : '#A6331B';
+
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-      <div className="mb-5 flex items-center justify-between">
-        <h3 className={`${language === 'ko' ? 'font-sans font-bold' : 'font-serif font-semibold'} text-xl`}>
+    <div className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
           {t.title}
         </h3>
         {editable && !isEditing && (
           <button
             type="button"
             onClick={() => setIsEditing(true)}
-            className="rounded-full px-2 py-1 text-sm font-medium text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="rounded-full px-2.5 py-1 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:bg-editorial-surfaceLow hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:hover:bg-editorial-darkSurfaceHigh dark:hover:text-editorial-darkPrimary"
           >
             {t.edit}
           </button>
         )}
       </div>
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-5">
         <div
-          className="relative flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-[#e8eee5] dark:bg-zinc-800"
+          className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh"
           aria-label={`${displayPercentText}%`}
           role="progressbar"
           aria-valuenow={displayPercentText}
@@ -163,15 +165,17 @@ export function GoalCard({
         >
           <div
             className="absolute inset-0 rounded-full"
-            style={{ background: `conic-gradient(#66a665 ${progressDegrees}, transparent 0deg)` }}
+            style={{ background: `conic-gradient(${ringColor} ${progressDegrees}, transparent 0deg)` }}
           />
-          <div className="absolute inset-[9px] rounded-full bg-white dark:bg-zinc-900" />
-          <span className="relative text-2xl font-bold">{displayPercentText}%</span>
+          <div className="absolute inset-[8px] rounded-full bg-editorial-surface dark:bg-editorial-darkSurface" />
+          <span className="relative font-mono text-xl font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">
+            {displayPercentText}%
+          </span>
         </div>
         <div className="min-w-0 flex-1">
           {isEditing ? (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <form onSubmit={handleSubmit} className="space-y-2.5">
+              <label className="block font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 {t.inputLabel}
               </label>
               <input
@@ -180,14 +184,14 @@ export function GoalCard({
                 max={100}
                 value={goalInput}
                 onChange={(event) => setGoalInput(event.target.value)}
-                className="h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm font-semibold outline-none transition focus:border-[#66a665] focus:ring-2 focus:ring-[#66a665]/20 dark:border-zinc-700 dark:bg-zinc-950"
+                className="h-9 w-full rounded-lg border border-editorial-border bg-editorial-surfaceLow px-3 font-mono text-sm font-semibold text-editorial-ink outline-none transition focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary"
               />
-              {error && <p className="text-xs text-red-500">{error}</p>}
+              {error && <p className="font-sans text-xs text-red-600 dark:text-red-400">{error}</p>}
               <div className="flex gap-2">
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="rounded-full bg-[#63a464] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#4e9250] disabled:opacity-60"
+                  className="rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition hover:bg-editorial-primaryHover disabled:opacity-60 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
                 >
                   {t.save}
                 </button>
@@ -199,7 +203,7 @@ export function GoalCard({
                     setGoalInput(String(currentSummary.dailyGoalCount));
                     setError(null);
                   }}
-                  className="rounded-full border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                  className="rounded-full border border-editorial-border px-4 py-1.5 font-sans text-xs font-semibold text-editorial-inkMuted transition hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-60 dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
                 >
                   {t.cancel}
                 </button>
@@ -207,11 +211,11 @@ export function GoalCard({
             </form>
           ) : (
             <>
-              <p className="text-2xl font-bold">
+              <p className="font-mono text-2xl font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">
                 {currentSummary.todayCount} / {currentSummary.dailyGoalCount}
               </p>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.unit}</p>
-              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{helperText}</p>
+              <p className="font-sans text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.unit}</p>
+              <p className="mt-2 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{helperText}</p>
             </>
           )}
         </div>
@@ -224,15 +228,20 @@ export function MiniListCard({ language = 'ko' }: { language?: DisplayLanguage }
   const t = previewCopy[language];
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-      <h3 className="mb-4 font-bold">{t.learnedTitle}</h3>
-      {t.words.map(([word, meaning]) => (
-        <div key={word} className="flex items-center justify-between py-2 text-sm">
-          <strong>{word}</strong>
-          <span className="text-zinc-500 dark:text-zinc-400">{meaning}</span>
-        </div>
-      ))}
-      <button className="mt-4 w-full rounded-lg border border-zinc-200 py-2 text-sm font-semibold transition hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800">
+    <div className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <h3 className="mb-3 font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.learnedTitle}</h3>
+      <div className="divide-y divide-editorial-border/60 dark:divide-editorial-darkBorder/60">
+        {t.words.map(([word, meaning]) => (
+          <div key={word} className="flex items-center justify-between py-2 text-sm">
+            <strong className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">{word}</strong>
+            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{meaning}</span>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="mt-4 w-full rounded-full border border-editorial-border bg-editorial-surfaceLow py-2 font-sans text-xs font-semibold text-editorial-ink transition hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+      >
         {t.review}
       </button>
     </div>
@@ -243,24 +252,26 @@ export function ProgressChartCard({ language = 'ko' }: { language?: DisplayLangu
   const t = previewCopy[language];
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-      <div className="mb-5">
-        <h3 className={`${language === 'ko' ? 'font-sans font-bold' : 'font-serif font-semibold'} text-xl`}>
+    <div className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <div className="mb-3">
+        <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
           {t.progressTitle}
         </h3>
       </div>
-      <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+      <div className="divide-y divide-editorial-border/60 dark:divide-editorial-darkBorder/60">
         {t.progressRows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between py-3 text-sm">
-            <span className="inline-flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
-              {label === t.progressRows[0][0] && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />}
+          <div key={label} className="flex items-center justify-between py-2.5 text-sm">
+            <span className="inline-flex items-center gap-2 font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              {label === t.progressRows[0][0] && (
+                <Star className="h-3.5 w-3.5 fill-editorial-primary text-editorial-primary dark:fill-editorial-darkPrimary dark:text-editorial-darkPrimary" />
+              )}
               {label}
             </span>
-            <strong>{value}</strong>
+            <strong className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{value}</strong>
           </div>
         ))}
       </div>
-      <div className="mt-5 rounded-lg bg-[#f5f8f1] px-3 py-2 text-xs font-medium text-[#5f7f56] dark:bg-zinc-800 dark:text-emerald-200">
+      <div className="mt-4 rounded-lg bg-editorial-surfaceLow px-3 py-2 font-sans text-xs font-medium text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
         {language === 'ko'
           ? '가입 후 학습 기록이 쌓이면 이 수치들이 자동으로 업데이트됩니다.'
           : 'These numbers update automatically as you learn after signing up.'}

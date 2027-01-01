@@ -49,11 +49,18 @@ export default async function BundleDetailsPage({ params, searchParams }: Bundle
 
   if (!bundle) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.bundleNotFound}</h1>
-        <Link href="/bundles" className="text-blue-600 hover:underline mt-4 inline-block">
-          {t.backToList}
-        </Link>
+      <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] min-h-[calc(100vh-5rem)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
+        <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-16 py-20 text-center">
+          <h1 className="font-editorial text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {t.bundleNotFound}
+          </h1>
+          <Link
+            href="/bundles"
+            className="mt-5 inline-flex items-center justify-center rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+          >
+            {t.backToList}
+          </Link>
+        </div>
       </div>
     );
   }

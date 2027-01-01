@@ -105,32 +105,32 @@ export default function InteractiveLearningSection({
       id="showcase"
       className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-y border-editorial-border dark:border-editorial-darkBorder transition-colors duration-300"
     >
-      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 py-16 sm:py-20">
-        <div className="flex flex-col items-center text-center gap-3 mb-10 sm:mb-12">
-          <span className="px-3.5 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-xs font-medium">
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 py-10 sm:py-12">
+        <div className="flex flex-col items-center text-center gap-2 mb-7 sm:mb-8">
+          <span className="px-3.5 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-sans text-xs font-semibold">
             {t.badge}
           </span>
-          <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[36px] lg:leading-[46px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep text-balance">
+          <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[34px] lg:leading-[44px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep text-balance">
             {t.title}
           </h2>
-          <p className="text-base sm:text-[17px] text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-[620px] break-keep">
+          <p className="text-sm sm:text-base text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-[620px] break-keep">
             {t.subtitle}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 items-stretch">
           {/* 1. Word Sheet & Furigana Reader */}
-          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+          <article className="p-5 sm:p-6 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 {t.card1Title}
               </h3>
-              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-mono text-[11px] font-medium">
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-sans text-xs font-semibold">
                 {t.card1Badge}
               </span>
             </div>
 
-            <div className="p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2">
+            <div className="p-4 sm:p-5 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2">
               <div className="font-jp text-2xl sm:text-[30px] leading-[1.6] text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.52em] [&_rt]:font-medium">
                 <button
                   type="button"
@@ -185,12 +185,12 @@ export default function InteractiveLearningSection({
           </article>
 
           {/* 2. Sentence Ordering Quiz */}
-          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+          <article className="p-5 sm:p-6 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 {t.card2Title}
               </h3>
-              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-[11px] font-medium">
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-sans text-xs font-semibold">
                 {t.card2Badge}
               </span>
             </div>
@@ -199,7 +199,7 @@ export default function InteractiveLearningSection({
               {t.card2Prompt}
             </p>
 
-            <div className="p-4 sm:p-5 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder flex flex-wrap gap-2 min-h-[76px] items-center">
+            <div className="p-4 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border-2 border-dashed border-editorial-border dark:border-editorial-darkBorder flex flex-wrap gap-2 min-h-[68px] items-center">
               <span className="px-3.5 py-1.5 rounded bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder border-b-2 font-jp text-sm sm:text-[15px] font-semibold text-editorial-ink dark:text-editorial-darkInk [&_rt]:text-[0.6em] [&_rt]:font-medium">
                 <ruby>
                   明日<rt>あした</rt>
@@ -263,12 +263,12 @@ export default function InteractiveLearningSection({
           </article>
 
           {/* 3. Fill in the Blank */}
-          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+          <article className="p-5 sm:p-6 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 {t.card3Title}
               </h3>
-              <span className="shrink-0 font-mono text-[11px] font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+              <span className="shrink-0 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 {t.card3Badge}
               </span>
             </div>
@@ -325,12 +325,12 @@ export default function InteractiveLearningSection({
           </article>
 
           {/* 4. Flashcard & Kana Spelling */}
-          <article className="p-6 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-6">
+          <article className="p-5 sm:p-6 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-3">
               <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 {t.card4Title}
               </h3>
-              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-mono text-[11px] font-medium">
+              <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-sans text-xs font-semibold">
                 {t.card4Badge}
               </span>
             </div>
@@ -338,7 +338,7 @@ export default function InteractiveLearningSection({
             <button
               type="button"
               onClick={() => setShowCardExample((prev) => !prev)}
-              className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh hover:bg-editorial-surfaceMid/70 dark:hover:bg-editorial-darkSurfaceHigh/80 transition-colors"
+              className="w-full text-left flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh hover:bg-editorial-surfaceMid/70 dark:hover:bg-editorial-darkSurfaceHigh/80 transition-colors"
             >
               <div className="flex flex-col gap-1">
                 <span className="font-editorial font-jp text-3xl sm:text-[34px] font-semibold text-editorial-ink dark:text-editorial-darkInk">

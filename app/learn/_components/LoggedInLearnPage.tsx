@@ -3,7 +3,10 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Compass,
+  Flame,
   Play,
+  RotateCcw,
+  Target,
 } from 'lucide-react';
 import { StudyfullAsset } from '@/components/assets/CharacterBadges';
 import { getBundleLevelDisplay } from '@/lib/bundle-level';
@@ -128,32 +131,40 @@ export function LoggedInLearnPage({
   };
 
   return (
-    <div className="mx-auto grid min-w-0 max-w-7xl grid-cols-1 gap-7 px-2 pb-10 text-[#1f1b18] dark:text-zinc-100 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-w-0 space-y-9">
-        <WelcomeSection name={name} language={language} />
-        <MobileTodaySummary
+    <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] min-h-[calc(100vh-5rem)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
+      <div className="mx-auto grid min-w-0 max-w-[1240px] grid-cols-1 gap-6 px-5 sm:px-8 lg:px-16 py-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6 sm:space-y-7">
+          <WelcomeSection
+            name={name}
+            language={language}
+            streakSummary={streakSummary}
+            goalSummary={goalSummary}
+            reviewNeededSummary={reviewNeededSummary}
+          />
+          <MobileTodaySummary
+            streakSummary={streakSummary}
+            goalSummary={goalSummary}
+            reviewNeededSummary={reviewNeededSummary}
+            language={language}
+          />
+          <ContinueLearningSection recentBundle={recentBundle} language={language} />
+          <ActiveBundlesSection
+            bundles={activeBundles}
+            featuredBundleId={recentBundle?.bundle.id}
+            language={language}
+          />
+          {recommendedBundles.length > 0 && <ExploreBundlesSection bundles={recommendedBundles} language={language} />}
+        </div>
+
+        <LearnSidebar
           streakSummary={streakSummary}
           goalSummary={goalSummary}
           reviewNeededSummary={reviewNeededSummary}
+          progressSummary={displayedProgressSummary}
+          proficiencySummary={proficiencySummary}
           language={language}
         />
-        <ContinueLearningSection recentBundle={recentBundle} language={language} />
-        <ActiveBundlesSection
-          bundles={activeBundles}
-          featuredBundleId={recentBundle?.bundle.id}
-          language={language}
-        />
-        {recommendedBundles.length > 0 && <ExploreBundlesSection bundles={recommendedBundles} language={language} />}
       </div>
-
-      <LearnSidebar
-        streakSummary={streakSummary}
-        goalSummary={goalSummary}
-        reviewNeededSummary={reviewNeededSummary}
-        progressSummary={displayedProgressSummary}
-        proficiencySummary={proficiencySummary}
-        language={language}
-      />
     </div>
   );
 }
@@ -173,8 +184,8 @@ function MobileTodaySummary({
 
   return (
     <section className="lg:hidden">
-      <h2 className={`${getDisplayHeadingClass(language)} text-2xl`}>{t.todaySummary}</h2>
-      <div className="mt-4 space-y-4">
+      <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.todaySummary}</h2>
+      <div className="mt-3.5 space-y-3.5">
         <StreakCard summary={streakSummary} language={language} />
         <GoalCard summary={goalSummary} language={language} editable />
         <ReviewNeededSection summary={reviewNeededSummary} language={language} compact />
@@ -183,11 +194,51 @@ function MobileTodaySummary({
   );
 }
 
-function WelcomeSection({ name, language }: { name: string; language: DisplayLanguage }) {
+function WelcomeSection({
+  name,
+  language,
+  streakSummary,
+  goalSummary,
+  reviewNeededSummary,
+}: {
+  name: string;
+  language: DisplayLanguage;
+  streakSummary?: LearningStreakSummary;
+  goalSummary?: LearningGoalSummary;
+  reviewNeededSummary?: ReviewNeededSummary;
+}) {
+  const ko = language === 'ko';
+
   return (
     <section>
-      <h1 className="break-words font-serif text-4xl font-semibold sm:text-5xl">こんにちは、{name}さん！</h1>
-      <p className="mt-4 text-zinc-600 dark:text-zinc-300">{welcomeDescription[language]}</p>
+      <h1 className="break-words font-editorial font-jp text-2xl sm:text-3xl lg:text-[34px] font-semibold leading-tight text-editorial-ink dark:text-editorial-darkInk">
+        こんにちは、{name}さん！
+      </h1>
+      <p className="mt-2 font-sans text-sm sm:text-[15px] text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+        {welcomeDescription[language]}
+      </p>
+      {streakSummary && goalSummary && reviewNeededSummary && (
+        <div className="mt-3 hidden flex-wrap gap-2.5 sm:flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surfaceLow px-3 py-1 font-sans text-xs font-medium text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
+            <Flame className="h-3.5 w-3.5 text-editorial-primary dark:text-editorial-darkPrimary" />
+            <span className="font-mono font-semibold tabular-nums">{streakSummary.currentStreak}</span>
+            <span>{ko ? '일 연속' : 'day streak'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surfaceLow px-3 py-1 font-sans text-xs font-medium text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
+            <Target className="h-3.5 w-3.5 text-editorial-primary dark:text-editorial-darkPrimary" />
+            <span className="font-mono font-semibold tabular-nums">
+              {goalSummary.todayCount}/{goalSummary.dailyGoalCount}
+            </span>
+            <span>{ko ? '문제' : 'answers'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surfaceLow px-3 py-1 font-sans text-xs font-medium text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
+            <RotateCcw className="h-3.5 w-3.5 text-editorial-primary dark:text-editorial-darkPrimary" />
+            <span>{ko ? '복습' : 'Review'}</span>
+            <span className="font-mono font-semibold tabular-nums">{reviewNeededSummary.availableTotal}</span>
+            {ko && <span>개</span>}
+          </span>
+        </div>
+      )}
     </section>
   );
 }
@@ -224,10 +275,10 @@ export function ContinueLearningSection({ recentBundle, language }: { recentBund
     <section>
       <SectionHeader
         title={t.sectionTitle}
-        titleClassName={`${getDisplayHeadingClass(language)} text-2xl`}
+        titleClassName="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk"
       />
-      <div className="mt-4 grid grid-cols-1 gap-5 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1fr)] lg:items-center lg:gap-7">
-        <Link href={`/bundles/${bundle.id}?from=learn`} className="relative block aspect-video overflow-hidden rounded-lg bg-[#f3ede3] dark:bg-zinc-800">
+      <div className="mt-3.5 grid grid-cols-1 gap-4 rounded-lg border border-editorial-border bg-editorial-surface p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
+        <Link href={`/bundles/${bundle.id}?from=learn`} className="relative block aspect-video overflow-hidden rounded-md bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh">
           <Image
             src={imageSrc}
             alt={title}
@@ -237,31 +288,35 @@ export function ContinueLearningSection({ recentBundle, language }: { recentBund
             sizes="(max-width: 1024px) 100vw, (max-width: 1280px) 42vw, 520px"
           />
         </Link>
-        <div className="flex min-w-0 flex-col justify-center px-1 pb-2 pt-1 sm:px-2 lg:p-0 lg:pr-3">
+        <div className="flex min-w-0 flex-col justify-center px-1 pb-1 pt-0.5 lg:p-0 lg:pr-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+            <span className="rounded-full border border-editorial-border/70 bg-editorial-surfaceLow px-2.5 py-0.5 font-sans text-xs font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
               {categoryName}
             </span>
             <span
-              className="rounded-md bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+              className="rounded-full bg-editorial-secondaryBg px-2.5 py-0.5 font-sans text-xs font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
               title={level.label}
             >
               {level.shortLabel}
             </span>
             {lastStudiedLabel && (
-              <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
+              <span className="font-sans text-xs font-medium text-editorial-inkMuted/75 dark:text-editorial-darkInkMuted/75">
                 · {lastStudiedLabel}
               </span>
             )}
           </div>
-          <h2 className={`mt-3 break-words ${getDisplayHeadingClass(language)} text-2xl sm:text-3xl font-bold`}><Link href={`/bundles/${bundle.id}?from=learn`}>{title}</Link></h2>
-          <p className="mt-2 text-sm font-semibold text-zinc-500 dark:text-zinc-400">{currentLabel}</p>
-          <p className="mt-2 line-clamp-2 text-sm sm:text-base leading-relaxed text-zinc-600 dark:text-zinc-300">{sentencePreview}</p>
+          <h2 className="mt-2.5 break-words font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            <Link href={`/bundles/${bundle.id}?from=learn`} className="hover:text-editorial-primary dark:hover:text-editorial-darkPrimary transition-colors">
+              {title}
+            </Link>
+          </h2>
+          <p className="mt-1.5 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{currentLabel}</p>
+          <p className="mt-1.5 line-clamp-2 font-sans text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted">{sentencePreview}</p>
           <BundleLearningMetrics learning={learning} language={language} />
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
             <Link
               href={learnHref}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#3f9657] px-6 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#2f7d4a] active:scale-95"
+              className="inline-flex items-center gap-2 rounded-full bg-editorial-primary px-5 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover active:scale-95 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>{getHomeLearningActionLabel(learning.action, language)}</span>
@@ -269,14 +324,14 @@ export function ContinueLearningSection({ recentBundle, language }: { recentBund
             {learning.action !== 'details' && (
               <Link
                 href={`/bundles/${bundle.id}?from=learn`}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 px-5 py-2.5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-5 py-2.5 font-sans text-sm font-semibold text-editorial-ink transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 {t.bundleDetails}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             )}
           </div>
-          {learning.modes.length > 0 && <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">{t.practiceHint}</p>}
+          {learning.modes.length > 0 && <p className="mt-2.5 font-sans text-xs text-editorial-inkMuted/80 dark:text-editorial-darkInkMuted/80">{t.practiceHint}</p>}
         </div>
       </div>
     </section>
@@ -290,19 +345,22 @@ function ContinueLearningEmptyState({ language }: { language: DisplayLanguage })
     <section>
       <SectionHeader
         title={t.sectionTitle}
-        titleClassName={`${getDisplayHeadingClass(language)} text-2xl`}
+        titleClassName="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk"
       />
-      <div className="mt-4 flex flex-col gap-5 rounded-xl border border-dashed border-zinc-300 bg-white p-7 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/20 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3.5 flex flex-col gap-5 rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 p-6 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#e5f0e4] text-[#5d9361] dark:bg-emerald-950/50 dark:text-emerald-200">
-            <Compass className="h-7 w-7" />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary">
+            <Compass className="h-6 w-6" />
           </span>
           <div>
-            <h2 className={`${getDisplayHeadingClass(language)} text-2xl`}>{t.emptyTitle}</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t.emptyDescription}</p>
+            <h2 className="font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.emptyTitle}</h2>
+            <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.emptyDescription}</p>
           </div>
         </div>
-        <Link href="/bundles" className="inline-flex items-center justify-center rounded-full bg-[#63a464] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#4e9250]">
+        <Link
+          href="/bundles"
+          className="inline-flex items-center justify-center rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+        >
           {t.browseBundles}
         </Link>
       </div>
@@ -316,16 +374,16 @@ export function ExploreBundlesSection({ bundles, language }: { bundles: any[]; l
   return (
     <section>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className={`${getDisplayHeadingClass(language)} text-2xl`}>{t.exploreBundles}</h2>
+        <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.exploreBundles}</h2>
         <Link
           href="/bundles"
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 py-2 text-sm font-semibold text-zinc-600 shadow-sm transition hover:border-[#8bbf87] hover:bg-[#f1f8ef] hover:text-[#3f7d42] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:shadow-black/20 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-100"
+          className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-4 py-1.5 font-sans text-xs sm:text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
         >
           {t.viewAllBundles}
           <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
-      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {bundles.map((bundle) => {
           const title = getBundleTitle(bundle, language);
           const imageSrc = bundle.thumbnail_url || '/images/bundle-fallback.webp';
@@ -339,27 +397,27 @@ export function ExploreBundlesSection({ bundles, language }: { bundles: any[]; l
             <Link
               key={bundle.id}
               href={`/bundles/${bundle.id}?from=learn`}
-              className="group flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs transition hover:border-[#8bbf87] hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
+              className="group flex flex-col justify-between overflow-hidden rounded-lg border border-editorial-border bg-editorial-surface transition-colors hover:border-editorial-primary/60 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:hover:border-editorial-darkPrimary/60"
             >
-              <div className="p-4 sm:p-5">
+              <div className="p-4">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                  <span className="rounded-full border border-editorial-border/70 bg-editorial-surfaceLow px-2 py-0.5 font-sans text-[11px] font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
                     {categoryName}
                   </span>
-                  <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                  <span className="rounded-full bg-editorial-secondaryBg px-2 py-0.5 font-sans text-[11px] font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
                     {level.shortLabel}
                   </span>
                 </div>
-                <h3 className="mt-2.5 line-clamp-2 min-h-12 text-lg sm:text-xl font-bold leading-snug text-zinc-900 group-hover:text-[#2f7d4a] dark:text-zinc-100 dark:group-hover:text-emerald-400 transition-colors">
+                <h3 className="mt-2 line-clamp-2 min-h-11 font-editorial text-base sm:text-lg font-semibold leading-snug text-editorial-ink transition-colors group-hover:text-editorial-primary dark:text-editorial-darkInk dark:group-hover:text-editorial-darkPrimary">
                   {title}
                 </h3>
               </div>
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh">
                 <Image src={imageSrc} alt={title || ''} fill className="object-cover transition duration-300 group-hover:scale-105" sizes="(max-width: 1280px) 50vw, 260px" />
               </div>
-              <div className="flex items-center justify-between border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <span className="font-medium text-zinc-500">{level.label}</span>
-                <span className="font-semibold text-zinc-700 dark:text-zinc-300">{itemLabel}</span>
+              <div className="flex items-center justify-between border-t border-editorial-border/70 px-4 py-2.5 font-sans text-xs text-editorial-inkMuted dark:border-editorial-darkBorder/70 dark:text-editorial-darkInkMuted">
+                <span className="font-medium">{level.label}</span>
+                <span className="font-semibold text-editorial-ink dark:text-editorial-darkInk tabular-nums">{itemLabel}</span>
               </div>
             </Link>
           );
@@ -385,8 +443,8 @@ function LearnSidebar({
   language: DisplayLanguage;
 }) {
   return (
-    <aside className="space-y-5 lg:self-start">
-      <div className="hidden space-y-5 lg:block">
+    <aside className="space-y-4 lg:self-start">
+      <div className="hidden space-y-4 lg:block">
         <StreakCard summary={streakSummary} language={language} />
         <GoalCard summary={goalSummary} language={language} editable />
         <ReviewNeededSection summary={reviewNeededSummary} language={language} compact />
@@ -407,23 +465,23 @@ function ProgressSummaryCard({ summary, proficiencySummary, language }: { summar
   ];
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-      <div className="mb-5">
-        <h3 className={`${getDisplayHeadingClass(language)} text-xl`}>{t.progressTitle}</h3>
+    <div className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <div className="mb-3">
+        <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.progressTitle}</h3>
       </div>
-      <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+      <div className="divide-y divide-editorial-border/60 dark:divide-editorial-darkBorder/60">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex items-center justify-between py-3 text-sm">
-            <span className="inline-flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+          <div key={label} className="flex items-center justify-between py-2.5 text-sm">
+            <span className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               {label}
             </span>
-            <strong>{value}</strong>
+            <strong className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{value}</strong>
           </div>
         ))}
       </div>
       <Link
         href="/learn/progress"
-        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm font-bold text-zinc-700 transition hover:border-[#8bbf87] hover:bg-[#f1f8ef] hover:text-[#3f7d42] dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-100"
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-editorial-border bg-editorial-surfaceLow px-4 py-2.5 font-sans text-xs sm:text-sm font-semibold text-editorial-ink transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
       >
         {t.viewDetailedProgress}
         <ArrowRight className="h-4 w-4" />
@@ -440,15 +498,15 @@ function EncouragementCard({ language }: { language: DisplayLanguage }) {
   const t = encouragementCopy[language];
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#f1dfc6] bg-[#fff8ec] p-7 shadow-sm dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100 dark:shadow-black/20">
+    <div className="overflow-hidden rounded-lg border border-editorial-border bg-editorial-surfaceLow p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 pb-1">
-          <h3 className={`${getDisplayHeadingClass(language)} text-xl`}>{t.title}</h3>
-          <p className="mt-4 leading-7 text-zinc-600 dark:text-amber-100/80">{t.description}</p>
+          <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.title}</h3>
+          <p className="mt-2 font-sans text-sm leading-6 text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.description}</p>
         </div>
         <StudyfullAsset
           size={136}
-          className="!-mb-2 !-mr-3 !h-[104px] !w-[104px]"
+          className="!-mb-2 !-mr-2 !h-[96px] !w-[96px]"
           priority
         />
       </div>
@@ -475,10 +533,4 @@ function formatRelativeStudyDate(value: string | null | undefined, language: Dis
     month: 'short',
     day: 'numeric',
   });
-}
-
-function getDisplayHeadingClass(language: DisplayLanguage) {
-  return language === 'ko'
-    ? 'font-sans font-bold'
-    : 'font-serif font-semibold';
 }

@@ -7,6 +7,7 @@ import { BundlesHero } from './BundlesHero';
 import { BundleRowCard } from './BundleRowCard';
 import { categoryStyles } from '../bundle-data';
 import {
+  bundleItemCount,
   getCategoryKey,
   getCategoryTitle,
   getBundleTitle,
@@ -205,16 +206,25 @@ export function ExploreBundlesClient({
     return pages;
   }, [currentPage, totalPages]);
 
+  const totalSentences = useMemo(
+    () => bundles.reduce((sum, bundle) => sum + bundleItemCount(bundle), 0),
+    [bundles],
+  );
+
   return (
-    <div className="space-y-5 md:space-y-8">
-      {/* Interactive Hero with Search */}
+    <div className="space-y-4 md:space-y-5">
+      {/* Compact Editorial Header with Search */}
       <BundlesHero
         copy={copy}
+        language={language}
         searchQuery={searchQuery}
         setSearchQuery={(q) => {
           setSearchQuery(q);
           setCurrentPage(1);
         }}
+        totalBundles={bundles.length}
+        totalCategories={categories.length}
+        totalSentences={totalSentences}
       />
 
       {/* Category Tabs & Sort Filter */}

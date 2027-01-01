@@ -23,13 +23,13 @@ const inter = Inter({
 
 const noto = Noto_Sans_KR({ 
   preload: false,
-  weight: ['100', '300', '400', '500', '700', '900'],
+  weight: ['100', '300', '400', '500', '600', '700', '900'],
   variable: '--font-noto',
 });
 
 const notoJp = Noto_Sans_JP({
   preload: false,
-  weight: ['400', '500', '700'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-noto-jp',
 });
 

@@ -7,6 +7,8 @@ import { AudioLines, CheckCircle2, Play } from 'lucide-react';
 
 interface HeroSectionProps {
   userCount: number;
+  bundleCount?: number;
+  categoryCount?: number;
   lang?: 'ko' | 'en';
 }
 
@@ -87,7 +89,12 @@ const heroChunks: HeroChunk[] = [
   },
 ];
 
-export default function HeroSection({ userCount: _userCount, lang = 'ko' }: HeroSectionProps) {
+export default function HeroSection({
+  userCount: _userCount,
+  bundleCount = 0,
+  categoryCount = 0,
+  lang = 'ko',
+}: HeroSectionProps) {
   const t = translations[lang];
   const [showFurigana, setShowFurigana] = useState(true);
   const [showRomaji, setShowRomaji] = useState(false);
@@ -101,11 +108,32 @@ export default function HeroSection({ userCount: _userCount, lang = 'ko' }: Hero
     );
   };
 
+  const highlights =
+    lang === 'ko'
+      ? [
+          { title: 'JLPT 6단계', detail: '입문 · N5 ~ N1 단계별 구성' },
+          {
+            title: '테마별 번들',
+            detail: `${categoryCount > 0 ? `${categoryCount}개 카테고리` : '실생활 주제'}${bundleCount > 0 ? ` · ${bundleCount}개 공개 번들` : ''}`,
+          },
+          { title: '4가지 참여형 연습', detail: '퀴즈 · 어순 · 빈칸 · 철자' },
+          { title: '읽기·청취 지원', detail: '후리가나 · 로마자 · 원어민 음성' },
+        ]
+      : [
+          { title: '6 JLPT Levels', detail: 'Beginner · N5 through N1' },
+          {
+            title: 'Themed Bundles',
+            detail: `${categoryCount > 0 ? `${categoryCount} categories` : 'Everyday topics'}${bundleCount > 0 ? ` · ${bundleCount} published` : ''}`,
+          },
+          { title: '4 Practice Modes', detail: 'Quiz · Scramble · Fill · Spelling' },
+          { title: 'Reading & Audio', detail: 'Furigana · Romaji · Native voice' },
+        ];
+
   return (
-    <section className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+    <section className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 pt-8 pb-10 sm:pt-10 sm:pb-12 lg:pt-12 lg:pb-14">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-center">
         {/* Left: Editorial Copy */}
-        <div className="lg:col-span-6 flex flex-col gap-6">
+        <div className="lg:col-span-6 flex flex-col gap-4 sm:gap-5">
           <div className="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk text-xs font-medium">
             <AudioLines className="w-4 h-4 shrink-0" />
             <span>{t.badge}</span>
@@ -129,14 +157,14 @@ export default function HeroSection({ userCount: _userCount, lang = 'ko' }: Hero
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <Link
               href="/learn"
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white text-sm font-semibold border-b-2 border-editorial-secondaryInk/30 transition-all active:scale-95"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white text-sm font-semibold border-b-2 border-editorial-secondaryInk/30 transition-all active:scale-95"
             >
               <span>{t.primaryCta}</span>
               <Play className="w-4 h-4 fill-current" />
             </Link>
             <Link
               href="/bundles"
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-ink dark:text-editorial-darkInk hover:border-editorial-primary dark:hover:border-editorial-darkPrimary text-sm font-semibold transition-all active:scale-95"
+              className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-ink dark:text-editorial-darkInk hover:border-editorial-primary dark:hover:border-editorial-darkPrimary text-sm font-semibold transition-all active:scale-95"
             >
               <span>{t.secondaryCta}</span>
             </Link>
@@ -144,9 +172,9 @@ export default function HeroSection({ userCount: _userCount, lang = 'ko' }: Hero
         </div>
 
         {/* Right: Tactile Interactive Hero Widget */}
-        <div className="lg:col-span-6 p-5 sm:p-8 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-6">
+        <div className="lg:col-span-6 p-5 sm:p-6 rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-4 sm:gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="px-3 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-mono text-xs font-medium">
+            <span className="px-3 py-1 rounded-full bg-editorial-tertiaryBg dark:bg-editorial-darkTertiaryBg text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-sans text-xs font-semibold">
               {t.widgetBadge}
             </span>
 
@@ -179,7 +207,7 @@ export default function HeroSection({ userCount: _userCount, lang = 'ko' }: Hero
           </div>
 
           <div
-            className={`p-5 sm:p-6 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2 ${
+            className={`p-4 sm:p-5 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh flex flex-col gap-2 ${
               showFurigana ? '' : '[&_rt]:opacity-0'
             }`}
           >
@@ -277,6 +305,23 @@ export default function HeroSection({ userCount: _userCount, lang = 'ko' }: Hero
             </div>
           </Link>
         </div>
+      </div>
+
+      {/* Compact Editorial Highlights Strip */}
+      <div className="mt-8 sm:mt-10 pt-6 border-t border-editorial-border dark:border-editorial-darkBorder grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {highlights.map((item) => (
+          <div
+            key={item.title}
+            className="rounded-lg bg-editorial-surfaceLow/80 dark:bg-editorial-darkSurface border border-editorial-border/70 dark:border-editorial-darkBorder px-4 py-3 flex flex-col gap-0.5"
+          >
+            <span className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+              {item.title}
+            </span>
+            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted tabular-nums break-keep">
+              {item.detail}
+            </span>
+          </div>
+        ))}
       </div>
     </section>
   );

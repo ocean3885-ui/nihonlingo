@@ -75,14 +75,14 @@ export function ActiveBundlesSection({
     <section>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className={`${getDisplayHeadingClass(language)} text-2xl`}>{t.title}</h2>
-          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t.subtitle}</p>
+          <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.title}</h2>
+          <p className="mt-1 font-sans text-xs sm:text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.subtitle}</p>
         </div>
         {hasMore && (
           <button
             type="button"
             onClick={() => setShowAll((value) => !value)}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-zinc-200 bg-white px-5 py-2 text-sm font-semibold text-zinc-600 shadow-sm transition hover:border-[#8bbf87] hover:bg-[#f1f8ef] hover:text-[#3f7d42] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:shadow-black/20 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-100"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-4 py-1.5 font-sans text-xs sm:text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
           >
             <span>{showAll ? t.collapse : t.viewAll}</span>
             <ChevronDown className={`h-4 w-4 transition-transform ${showAll ? 'rotate-180' : ''}`} />
@@ -91,13 +91,13 @@ export function ActiveBundlesSection({
       </div>
 
       {displayBundles.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-white p-7 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/20">
-          <h3 className={`${getDisplayHeadingClass(language)} text-xl`}>{t.emptyTitle}</h3>
-          <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">{t.emptyDescription}</p>
+        <div className="mt-3.5 rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 p-6 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+          <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.emptyTitle}</h3>
+          <p className="mt-1.5 font-sans text-sm leading-6 text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.emptyDescription}</p>
         </div>
       ) : (
-        <div className="mt-4 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+        <div className="mt-3.5 overflow-hidden rounded-lg border border-editorial-border bg-editorial-surface dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+          <div className="divide-y divide-editorial-border/70 dark:divide-editorial-darkBorder/70">
             {visibleBundles.map((item) => (
               <ActiveBundleRow key={item.interaction.id} item={item} language={language} />
             ))}
@@ -129,11 +129,11 @@ function ActiveBundleRow({
 
   return (
     <article
-      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 p-4 transition hover:bg-zinc-50/80 dark:hover:bg-zinc-850/60"
+      className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 p-3.5 sm:p-4 transition-colors hover:bg-editorial-surfaceLow/70 dark:hover:bg-editorial-darkSurfaceHigh/50"
     >
       {/* Left Thumbnail + Content */}
-      <div className="flex flex-1 min-w-0 items-start sm:items-center gap-3.5 sm:gap-4">
-        <Link href={`/bundles/${item.bundle.id}?from=learn`} className="relative block aspect-[16/10] w-24 sm:w-28 md:w-32 shrink-0 overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-800">
+      <div className="flex flex-1 min-w-0 items-start sm:items-center gap-3 sm:gap-4">
+        <Link href={`/bundles/${item.bundle.id}?from=learn`} className="relative block aspect-[16/10] w-24 sm:w-28 md:w-32 shrink-0 overflow-hidden rounded-md bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh">
           <Image
             src={imageSrc}
             alt={title}
@@ -144,22 +144,22 @@ function ActiveBundleRow({
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+            <span className="rounded-full border border-editorial-border/70 bg-editorial-surfaceLow px-2 py-0.5 font-sans text-[11px] font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
               {categoryName}
             </span>
             <span
-              className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+              className="rounded-full bg-editorial-secondaryBg px-2 py-0.5 font-sans text-[11px] font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
               title={level.label}
             >
               {level.shortLabel}
             </span>
             {lastStudied && (
-              <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500">
+              <span className="font-sans text-xs font-medium text-editorial-inkMuted/75 dark:text-editorial-darkInkMuted/75">
                 · {t.lastStudied}: {lastStudied}
               </span>
             )}
           </div>
-          <h3 className="mt-1 truncate text-base sm:text-lg font-bold text-zinc-900 group-hover:text-[#2f7d4a] dark:text-zinc-100 dark:group-hover:text-emerald-400 transition-colors">
+          <h3 className="mt-1 truncate font-editorial text-base sm:text-lg font-semibold text-editorial-ink transition-colors group-hover:text-editorial-primary dark:text-editorial-darkInk dark:group-hover:text-editorial-darkPrimary">
             <Link href={`/bundles/${item.bundle.id}?from=learn`}>{title}</Link>
           </h3>
           <BundleLearningMetrics learning={item.learning} language={language} />
@@ -167,14 +167,17 @@ function ActiveBundleRow({
       </div>
 
       <div className="flex shrink-0 flex-wrap justify-end gap-2 sm:flex-col">
-        <Link href={href} className="inline-flex shrink-0 min-h-9 items-center justify-center gap-1.5 rounded-lg bg-[#3f9657] px-4 py-2 text-xs font-bold text-white shadow-xs transition group-hover:bg-[#2f7d4a] active:scale-95 whitespace-nowrap">
+        <Link
+          href={href}
+          className="inline-flex shrink-0 min-h-9 items-center justify-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover active:scale-95 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 whitespace-nowrap"
+        >
           <Play className="h-3.5 w-3.5 fill-current" />
           <span>{getHomeLearningActionLabel(item.learning.action, language)}</span>
         </Link>
         {item.learning.action !== 'details' && (
           <Link
             href={`/bundles/${item.bundle.id}?from=learn`}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            className="inline-flex min-h-9 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface px-4 py-1.5 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary whitespace-nowrap"
           >
             {t.bundleDetails}
           </Link>
@@ -203,10 +206,4 @@ function formatRelativeStudyDate(value: string | null | undefined, language: Dis
     month: 'short',
     day: 'numeric',
   });
-}
-
-function getDisplayHeadingClass(language: DisplayLanguage) {
-  return language === 'ko'
-    ? 'font-sans font-bold'
-    : 'font-serif font-semibold';
 }

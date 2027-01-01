@@ -4,7 +4,7 @@ export function SectionHeader({
   title,
   href,
   actionLabel = 'View all',
-  titleClassName = 'font-serif text-2xl font-semibold',
+  titleClassName = 'font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk',
   actionClassName,
 }: {
   title: string;
@@ -14,7 +14,7 @@ export function SectionHeader({
   actionClassName?: string;
 }) {
   const actionClasses = actionClassName ||
-    'rounded-full border border-zinc-200 bg-white px-5 py-2 text-sm font-semibold shadow-sm transition hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/20 dark:hover:bg-zinc-800';
+    'rounded-full border border-editorial-border bg-editorial-surface px-4 py-1.5 font-sans text-xs sm:text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary';
 
   return (
     <div className="flex items-center justify-between gap-4">

@@ -24,14 +24,14 @@ interface Props {
 
 const translations = {
   ko: {
-    study: 'Learn',
+    study: '학습하기',
     create: '생성',
     board: '게시판',
-    admin: 'Admin',
+    admin: '관리자',
     login: '로그인',
     myAccount: '내 계정',
-    bundles: 'Bundles',
-    pricing: 'Pricing',
+    bundles: '번들',
+    pricing: '요금제',
     profile: '프로필',
     progress: '학습 리포트',
     logout: '로그아웃',
@@ -111,9 +111,9 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
               key={item.href}
               href={item.href}
               prefetch={false}
-              className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-150 active:scale-95 ${isActiveNavItem(item.href)
-                ? 'bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
-                : 'text-editorial-inkMuted hover:bg-editorial-surfaceMid/70 hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:hover:bg-editorial-darkSurface dark:hover:text-editorial-darkPrimary'
+              className={`px-4 py-2.5 rounded-full text-[15px] leading-none tracking-[-0.01em] transition-all duration-150 active:scale-95 ${isActiveNavItem(item.href)
+                ? 'font-semibold bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
+                : 'font-medium text-editorial-inkMuted hover:bg-editorial-surfaceMid/70 hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:hover:bg-editorial-darkSurface dark:hover:text-editorial-darkPrimary'
                 }`}
             >
               {item.name}
@@ -170,7 +170,7 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
                 className="mt-2 w-56 rounded-lg border border-editorial-border bg-editorial-bg/95 p-2 shadow-lg shadow-editorial-ink/10 backdrop-blur-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface/95 dark:shadow-black/40"
               >
                 <DropdownMenuLabel className="rounded-md bg-editorial-surface px-3 py-2.5 dark:bg-editorial-darkSurfaceLow">
-                  <span className="block font-mono text-[10px] font-semibold uppercase tracking-wide text-editorial-primary dark:text-editorial-darkPrimary">
+                  <span className="block font-sans text-[11px] font-semibold tracking-wide text-editorial-primary dark:text-editorial-darkPrimary">
                     {t.myAccount}
                   </span>
                   <span className="mt-1 block truncate text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
@@ -222,7 +222,7 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
           ) : (
             <Link
               href={`/auth/login?redirectTo=${encodeURIComponent(pathname)}`}
-              className="bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white px-5 py-2 rounded-full text-sm font-semibold transition-all active:scale-95"
+              className="bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90 text-white px-5 py-2 rounded-full text-[15px] font-medium leading-none transition-all active:scale-95"
             >
               {t.login}
             </Link>
@@ -255,9 +255,9 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
                 href={item.href}
                 prefetch={false}
                 onClick={() => setIsMobileMenuOpen(false)}
-                className={`rounded-lg px-4 py-3 text-base font-semibold transition-colors ${isActiveNavItem(item.href)
-                  ? 'bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
-                  : 'text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInk dark:hover:bg-editorial-darkSurface'
+                className={`rounded-lg px-4 py-3 text-base transition-colors ${isActiveNavItem(item.href)
+                  ? 'font-semibold bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk'
+                  : 'font-medium text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInk dark:hover:bg-editorial-darkSurface'
                   }`}
               >
                 {item.name}

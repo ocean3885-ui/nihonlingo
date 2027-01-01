@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { bundleLevelOptions, getBundleLevelDisplay } from '@/lib/bundle-level';
 import {
   bundleItemCount,
+  estimateBundleMinutes,
   getBundleDescription,
   getBundleImage,
   getBundleTitle,
@@ -85,7 +86,7 @@ export default function BundleCategoriesSection({
       }
       return true;
     })
-    .slice(0, 4);
+    .slice(0, 8);
 
   const viewAllHref = activeCategory ? getCategoryHref(activeCategory, lang) : '/bundles';
   const viewAllLabel = activeCategory
@@ -102,9 +103,9 @@ export default function BundleCategoriesSection({
   return (
     <section
       id="bundles"
-      className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 py-16 sm:py-20"
+      className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 py-10 sm:py-12"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
         <div className="flex flex-col gap-1.5">
           <h2 className="font-editorial text-2xl sm:text-3xl lg:text-[36px] lg:leading-[46px] font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk break-keep">
             {t.title}
@@ -123,7 +124,7 @@ export default function BundleCategoriesSection({
       </div>
 
       {/* Primary Filter Pills: Real DB Bundle Categories */}
-      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-4">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 mb-3">
         <button
           type="button"
           aria-pressed={selectedCategoryKey === null}
@@ -160,7 +161,7 @@ export default function BundleCategoriesSection({
       </div>
 
       {/* Secondary Compact Filter Row: Factual JLPT Level Codes */}
-      <div className="flex flex-wrap items-center gap-2 mb-8">
+      <div className="flex flex-wrap items-center gap-2 mb-6">
         <span className="text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
           {t.jlptLabel}
         </span>
@@ -227,8 +228,8 @@ export default function BundleCategoriesSection({
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-                  <div className="flex flex-col gap-2.5">
+                <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <div className="flex flex-col gap-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-editorial-secondaryBg dark:bg-editorial-darkSecondaryBg text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk font-sans text-xs font-semibold leading-tight">
@@ -251,18 +252,28 @@ export default function BundleCategoriesSection({
                       </span>
                     </div>
 
-                    <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors break-keep line-clamp-1">
+                    <h3 className="font-editorial text-base sm:text-[17px] font-semibold text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors break-keep line-clamp-1">
                       {title}
                     </h3>
 
-                    <p className="text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted line-clamp-2 break-keep">
+                    <p className="text-xs sm:text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted line-clamp-2 break-keep">
                       {description}
                     </p>
                   </div>
 
-                  <span className="font-mono text-xs sm:text-[13px] font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted tabular-nums">
-                    {bundleItemCount(bundle)}
+                  <span className="font-sans text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                    <span className="font-mono tabular-nums">{bundleItemCount(bundle)}</span>
                     {t.countSuffix}
+                    {' · '}
+                    {lang === 'ko' ? (
+                      <>
+                        약 <span className="font-mono tabular-nums">{estimateBundleMinutes(bundleItemCount(bundle))}</span>분
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-mono tabular-nums">{estimateBundleMinutes(bundleItemCount(bundle))}</span> min
+                      </>
+                    )}
                   </span>
                 </div>
               </Link>

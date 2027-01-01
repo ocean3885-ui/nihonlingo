@@ -47,17 +47,17 @@ export function ReviewNeededSection({
 
   if (compact) {
     return (
-      <aside className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20">
+      <aside className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className={`${getDisplayHeadingClass(language)} text-xl`}>{t.title}</h3>
-            <p className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">{t.description}</p>
+            <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.title}</h3>
+            <p className="mt-1.5 font-sans text-xs leading-5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.description}</p>
           </div>
         </div>
 
         {hasReviewItems ? (
           <>
-            <div className="mt-5 divide-y divide-zinc-100 dark:divide-zinc-800">
+            <div className="mt-4 divide-y divide-editorial-border/60 dark:divide-editorial-darkBorder/60">
               <CompactReviewMetric
                 icon={BookOpenCheck}
                 label={t.sentences}
@@ -65,7 +65,7 @@ export function ReviewNeededSection({
                 value={summary.availableSentences}
                 reviewHref="/learn/review/sentences"
                 reviewLabel={t.startReview}
-                tone="emerald"
+                tone="primary"
               />
               <CompactReviewMetric
                 icon={Layers}
@@ -74,22 +74,25 @@ export function ReviewNeededSection({
                 value={summary.availableWords}
                 reviewHref="/learn/review/words"
                 reviewLabel={t.startReview}
-                tone="amber"
+                tone="tertiary"
               />
             </div>
-            <p className="mt-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <p className="mt-3.5 font-sans text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted tabular-nums">
               {t.availableTotal(summary.availableTotal)}
             </p>
           </>
         ) : (
-          <div className="mt-5 flex items-start gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e5f0e4] text-[#5d9361] dark:bg-emerald-950/50 dark:text-emerald-200">
+          <div className="mt-4 flex items-start gap-3.5">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary">
               <Search className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <h4 className="font-bold">{t.emptyTitle}</h4>
-              <p className="mt-1 text-sm leading-6 text-zinc-500 dark:text-zinc-400">{t.emptyDescription}</p>
-              <Link href="/bundles" className="mt-4 inline-flex rounded-full bg-[#63a464] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#4e9250]">
+              <h4 className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.emptyTitle}</h4>
+              <p className="mt-1 font-sans text-xs leading-5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.emptyDescription}</p>
+              <Link
+                href="/bundles"
+                className="mt-3.5 inline-flex rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+              >
                 {t.browseBundles}
               </Link>
             </div>
@@ -101,10 +104,10 @@ export function ReviewNeededSection({
 
   return (
     <section>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className={`${getDisplayHeadingClass(language)} text-2xl`}>{t.title}</h2>
-          <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{t.description}</p>
+          <h2 className="font-editorial text-xl sm:text-2xl font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.title}</h2>
+          <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.description}</p>
         </div>
       </div>
 
@@ -118,7 +121,7 @@ export function ReviewNeededSection({
               value={summary.availableSentences}
               reviewHref="/learn/review/sentences"
               reviewLabel={t.startReview}
-              tone="emerald"
+              tone="primary"
             />
             <ReviewCountCard
               icon={Layers}
@@ -127,21 +130,24 @@ export function ReviewNeededSection({
               value={summary.availableWords}
               reviewHref="/learn/review/words"
               reviewLabel={t.startReview}
-              tone="amber"
+              tone="tertiary"
             />
           </div>
         ) : (
-          <div className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-5 rounded-lg border border-editorial-border bg-editorial-surface p-6 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e5f0e4] text-[#5d9361] dark:bg-emerald-950/50 dark:text-emerald-200">
-                <Search className="h-7 w-7" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary">
+                <Search className="h-6 w-6" />
               </span>
               <div>
-                <h3 className={`${getDisplayHeadingClass(language)} text-xl`}>{t.emptyTitle}</h3>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{t.emptyDescription}</p>
+                <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">{t.emptyTitle}</h3>
+                <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">{t.emptyDescription}</p>
               </div>
             </div>
-            <Link href="/bundles" className="inline-flex items-center justify-center rounded-full bg-[#63a464] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#4e9250]">
+            <Link
+              href="/bundles"
+              className="inline-flex items-center justify-center rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+            >
               {t.browseBundles}
             </Link>
           </div>
@@ -166,25 +172,28 @@ function ReviewCountCard({
   value: number;
   reviewHref: string;
   reviewLabel: string;
-  tone: 'emerald' | 'amber';
+  tone: 'primary' | 'tertiary';
 }) {
-  const toneClass = tone === 'emerald'
-    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/35 dark:text-emerald-200'
-    : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-200';
+  const toneClass = tone === 'primary'
+    ? 'bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary'
+    : 'bg-editorial-tertiaryBg text-editorial-tertiaryInk dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk';
 
   return (
-    <Link href={reviewHref} className="group rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-[#8bbf87] hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 dark:hover:border-emerald-700">
+    <Link
+      href={reviewHref}
+      className="group rounded-lg border border-editorial-border bg-editorial-surface p-5 transition hover:border-editorial-primary/60 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:hover:border-editorial-darkPrimary/60"
+    >
       <div className="flex items-start justify-between gap-4">
-        <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${toneClass}`}>
-          <Icon className="h-6 w-6" />
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${toneClass}`}>
+          <Icon className="h-5 w-5" />
         </span>
         <div className="text-right">
-          <p className="text-4xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{value}</p>
+          <p className="font-mono text-3xl font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{value}</p>
         </div>
       </div>
-      <div className="mt-6">
-        <h3 className="text-base font-black text-zinc-900 dark:text-zinc-100">{label}</h3>
-        <p className="mt-2 min-h-[44px] text-sm leading-6 text-zinc-500 dark:text-zinc-400">{description}</p>
+      <div className="mt-4">
+        <h3 className="font-editorial text-base font-semibold text-editorial-ink dark:text-editorial-darkInk">{label}</h3>
+        <p className="mt-1.5 min-h-[40px] font-sans text-xs sm:text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted">{description}</p>
       </div>
       <ReviewAction label={reviewLabel} />
     </Link>
@@ -206,27 +215,30 @@ function CompactReviewMetric({
   value: number;
   reviewHref: string;
   reviewLabel: string;
-  tone: 'emerald' | 'amber';
+  tone: 'primary' | 'tertiary';
 }) {
-  const toneClass = tone === 'emerald'
-    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/35 dark:text-emerald-200'
-    : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-200';
+  const toneClass = tone === 'primary'
+    ? 'bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary'
+    : 'bg-editorial-tertiaryBg text-editorial-tertiaryInk dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk';
 
   return (
-    <Link href={reviewHref} className="group grid grid-cols-[1fr_auto] items-center gap-3 py-4 first:pt-0 last:pb-0">
+    <Link href={reviewHref} className="group grid grid-cols-[1fr_auto] items-center gap-3 py-3.5 first:pt-0 last:pb-0">
       <div className="flex min-w-0 items-start gap-3">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${toneClass}`}>
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${toneClass}`}>
           <Icon className="h-4 w-4" />
         </span>
         <div className="min-w-0">
           <div className="flex items-baseline gap-2">
-            <p className="text-[11px] font-black uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{label}</p>
-            <p className="text-lg font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{value}</p>
+            <p className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{label}</p>
+            <p className="font-mono text-base font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{value}</p>
           </div>
-          <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{description}</p>
+          <p className="mt-0.5 font-sans text-xs leading-5 text-editorial-inkMuted/85 dark:text-editorial-darkInkMuted/85">{description}</p>
         </div>
       </div>
-      <span className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-500 transition group-hover:border-[#8bbf87] group-hover:bg-[#f1f8ef] group-hover:text-[#3f7d42] dark:border-zinc-700 dark:text-zinc-400 dark:group-hover:border-emerald-700 dark:group-hover:bg-emerald-950/30 dark:group-hover:text-emerald-100 justify-self-end" aria-label={reviewLabel}>
+      <span
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-editorial-border text-editorial-inkMuted transition group-hover:border-editorial-primary group-hover:bg-editorial-secondaryBg group-hover:text-editorial-primary dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted dark:group-hover:border-editorial-darkPrimary dark:group-hover:bg-editorial-darkSecondaryBg dark:group-hover:text-editorial-darkPrimary justify-self-end"
+        aria-label={reviewLabel}
+      >
         <ArrowRight className="h-4 w-4" />
       </span>
     </Link>
@@ -235,17 +247,11 @@ function CompactReviewMetric({
 
 function ReviewAction({ label }: { label: string }) {
   return (
-    <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-[#4f934f] transition group-hover:text-[#3f7d42] dark:text-emerald-200 dark:group-hover:text-emerald-100">
+    <span className="mt-4 inline-flex items-center gap-2 font-sans text-xs sm:text-sm font-semibold text-editorial-primary transition group-hover:text-editorial-primaryHover dark:text-editorial-darkPrimary">
       <span>{label}</span>
-      <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#f1f8ef] transition group-hover:bg-[#e5f0e4] dark:bg-emerald-950/40 dark:group-hover:bg-emerald-950/70">
-        <ArrowRight className="h-4 w-4" />
+      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-editorial-secondaryBg transition dark:bg-editorial-darkSecondaryBg">
+        <ArrowRight className="h-3.5 w-3.5" />
       </span>
     </span>
   );
-}
-
-function getDisplayHeadingClass(language: DisplayLanguage) {
-  return language === 'ko'
-    ? 'font-sans font-bold'
-    : 'font-serif font-semibold';
 }
