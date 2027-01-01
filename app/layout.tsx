@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { getAppUserFromServer, getDisplayLanguage } from '@/lib/auth/app-user';
 
-import { Inter, Noto_Sans_KR } from 'next/font/google'; 
+import { Inter, Noto_Sans_KR, Noto_Sans_JP } from 'next/font/google'; 
 import Header from '@/components/layout/Header'; 
 import Footer from '@/components/layout/Footer'; 
 import { ThemeProvider } from '@/components/theme-provider';
@@ -11,8 +11,8 @@ import { siteUrl } from '@/lib/site-url';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'HolaLingo - Fun Spanish Learning Platform',
-  description: 'Your own Spanish master platform where you learn through real-time conversations with AI tutors, HolaLingo',
+  title: 'NihonLingo - Fun Japanese Learning Platform',
+  description: 'Learn Japanese naturally through short stories, everyday expressions, and interactive practice on NihonLingo',
 };
 
 // 폰트 설정
@@ -27,6 +27,12 @@ const noto = Noto_Sans_KR({
   variable: '--font-noto',
 });
 
+const notoJp = Noto_Sans_JP({
+  preload: false,
+  weight: ['400', '500', '700'],
+  variable: '--font-noto-jp',
+});
+
 // Root Layout Component
 export default async function RootLayout({
   children,
@@ -38,7 +44,7 @@ export default async function RootLayout({
   return (
     <html lang={lang} suppressHydrationWarning>
       {/* 💡 개선: 폰트 변수와 안티-앨리어싱 적용 */}
-      <body className={`${inter.variable} ${noto.variable} font-sans antialiased`}>
+      <body className={`${inter.variable} ${noto.variable} ${notoJp.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
           {/* 전체 컨테이너: flex-col 및 min-h-screen 유지 */}
           <div className="flex flex-col min-h-screen">

@@ -8,6 +8,10 @@ import { deleteFileFromPublicUrl } from './storage';
 export type SupabaseSentence = {
   id: number;
   sentence: string;
+  ruby_tokens?: unknown;
+  reading?: string | null;
+  romaji?: string | null;
+  scramble_chunks?: string[];
   translation: string;
   translation_en?: string | null;
   lang_code?: string;
@@ -127,6 +131,10 @@ export async function getSentenceWithWords(id: number): Promise<SupabaseSentence
 
 export async function insertSentence(input: {
   sentence: string;
+  ruby_tokens?: unknown;
+  reading?: string | null;
+  romaji?: string | null;
+  scramble_chunks?: string[];
   translation: string;
   translation_en?: string | null;
   audio_url?: string | null;
@@ -136,6 +144,10 @@ export async function insertSentence(input: {
     .from('sentences')
     .insert({
       sentence: input.sentence,
+      ruby_tokens: Array.isArray(input.ruby_tokens) ? input.ruby_tokens : [],
+      reading: input.reading ?? null,
+      romaji: input.romaji ?? null,
+      scramble_chunks: Array.isArray(input.scramble_chunks) ? input.scramble_chunks : [],
       translation: input.translation,
       translation_en: input.translation_en ?? null,
       audio_url: input.audio_url ?? null
@@ -149,6 +161,10 @@ export async function insertSentence(input: {
 
 export async function updateSentence(id: number, input: {
   sentence?: string;
+  ruby_tokens?: unknown;
+  reading?: string | null;
+  romaji?: string | null;
+  scramble_chunks?: string[];
   translation?: string;
   translation_en?: string | null;
   audio_url?: string | null;
@@ -158,6 +174,10 @@ export async function updateSentence(id: number, input: {
     .from('sentences')
     .update({
       ...(input.sentence && { sentence: input.sentence }),
+      ...(input.ruby_tokens !== undefined && { ruby_tokens: Array.isArray(input.ruby_tokens) ? input.ruby_tokens : [] }),
+      ...(input.reading !== undefined && { reading: input.reading }),
+      ...(input.romaji !== undefined && { romaji: input.romaji }),
+      ...(input.scramble_chunks !== undefined && { scramble_chunks: Array.isArray(input.scramble_chunks) ? input.scramble_chunks : [] }),
       ...(input.translation && { translation: input.translation }),
       ...(input.translation_en !== undefined && { translation_en: input.translation_en }),
       ...(input.audio_url !== undefined && { audio_url: input.audio_url }),
@@ -225,7 +245,7 @@ export async function regenerateSentenceTTS(id: number, text: string, options?: 
     : 'sentences';
 
   // 1. 새 TTS 생성
-  const newAudioUrl = await generateTTS(text, folder, 'es', options?.speed, options);
+  const newAudioUrl = await generateTTS(text, folder, 'ja', options?.speed, options);
   if (!newAudioUrl) throw new Error('TTS 생성에 실패했습니다.');
   
   // 2. 기존 오디오 정보 조회 (삭제를 위해)
@@ -255,7 +275,7 @@ export async function regenerateSentenceTTS(id: number, text: string, options?: 
   return newAudioUrl;
 }
 
-export async function importWordsFromJson(sentenceId: number, json: string, langCode: string = 'es') {
+export async function importWordsFromJson(sentenceId: number, json: string, langCode: string = 'ja') {
   const supabase = createAdminClient();
   const normalizedJson = json
     .trim()
@@ -278,7 +298,7 @@ export async function importWordsFromJson(sentenceId: number, json: string, lang
   for (const [originalText, wordInfo] of Object.entries(words) as [string, any]) {
     const normalizedWord =
       wordInfo && typeof wordInfo.word === 'string'
-        ? wordInfo.word.toLowerCase().trim()
+        ? (langCode === 'ja' ? wordInfo.word.trim() : wordInfo.word.toLowerCase().trim())
         : '';
 
     if (!normalizedWord) {
@@ -301,9 +321,9 @@ export async function importWordsFromJson(sentenceId: number, json: string, lang
       // Insert new word
       let wordAudioUrl = null;
       try {
-        wordAudioUrl = await generateTTS(normalizedWord, 'words', langCode, 0.8, {
+        wordAudioUrl = await generateTTS(normalizedWord, 'words', langCode, 0.9, {
           provider: 'google',
-          speed: 0.8
+          speed: 0.9
         });
       } catch (e) {
         console.error('Error generating TTS for word:', normalizedWord, e);
@@ -323,6 +343,10 @@ export async function importWordsFromJson(sentenceId: number, json: string, lang
         .from('words')
         .insert({
           word: normalizedWord,
+          reading: wordInfo.reading || null,
+          romaji: wordInfo.romaji || null,
+          jlpt_level: wordInfo.jlpt_level || null,
+          kanji_info: wordInfo.kanji_info || {},
           lang_code: langCode,
           pos: wordInfo.pos || [],
           meaning_ko: mKo,

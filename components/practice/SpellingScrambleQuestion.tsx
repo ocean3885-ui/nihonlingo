@@ -1,6 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import {
+  getJapaneseSpellingDistractors,
+  hasJapaneseCharacters,
+  splitJapaneseSpellingTiles,
+} from '@/lib/japanese/text';
 
 export interface SpellingChunk {
   id: number;
@@ -121,7 +126,61 @@ function SpellingSlots({
   isAnswered: boolean;
   onRemoveChunk: (chunk: SpellingChunk, index: number) => void;
 }) {
-  const characters = Array.from(answerPattern.trim());
+  const trimmed = answerPattern.trim();
+  const isJapanese = hasJapaneseCharacters(trimmed);
+  const prefilledPrefix = getPrefilledPrefix(trimmed);
+
+  if (isJapanese) {
+    const tiles = splitJapaneseSpellingTiles(trimmed);
+    const remainingTiles = tiles.slice(1);
+    const slots: ReactNode[] = [];
+    let selectedIndex = 0;
+
+    if (prefilledPrefix) {
+      slots.push(
+        <span key="prefilled-0" className="flex h-11 min-w-10 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-base font-black text-emerald-700 shadow-sm font-jp dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+          {prefilledPrefix}
+        </span>
+      );
+    }
+
+    for (let index = 0; index < remainingTiles.length; index += 1) {
+      const chunk = selectedChunks[selectedIndex];
+      const chunkIndex = selectedIndex;
+      selectedIndex += 1;
+
+      if (!chunk) {
+        slots.push(
+          <span key={`empty-${index}`} className="h-11 min-w-10 rounded-lg border border-dashed border-zinc-300 bg-white/60 dark:border-zinc-700 dark:bg-zinc-900/60" />
+        );
+        continue;
+      }
+
+      slots.push(
+        <button
+          key={`${chunk.chunk}-${chunk.id}-${index}`}
+          type="button"
+          disabled={isAnswered}
+          onClick={() => onRemoveChunk(chunk, chunkIndex)}
+          className="flex h-11 min-w-10 items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-base font-black text-zinc-900 shadow-sm transition hover:bg-zinc-50 disabled:cursor-default font-jp dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+        >
+          {chunk.chunk}
+        </button>
+      );
+
+      index += Math.max(0, splitJapaneseSpellingTiles(chunk.chunk).length - 1);
+    }
+
+    return (
+      <div className="mt-8 rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-950/30">
+        <div className="flex min-h-16 flex-wrap items-center gap-2">
+          {slots}
+        </div>
+      </div>
+    );
+  }
+
+  const characters = Array.from(trimmed);
   const prefilledIndex = getFirstNonSpaceIndex(characters);
   let selectedIndex = 0;
   const slots: ReactNode[] = [];
@@ -176,8 +235,25 @@ function SpellingSlots({
   );
 }
 
+export function getPrefilledPrefix(word: string): string {
+  const trimmed = word.trim();
+  if (!trimmed) return '';
+  if (hasJapaneseCharacters(trimmed)) {
+    return splitJapaneseSpellingTiles(trimmed)[0] || '';
+  }
+  const characters = Array.from(trimmed);
+  return characters[getFirstNonSpaceIndex(characters)] || '';
+}
+
 export function getSpellingHint(word: string) {
   const trimmed = word.trim();
+  if (hasJapaneseCharacters(trimmed)) {
+    const tiles = splitJapaneseSpellingTiles(trimmed);
+    return {
+      firstLetter: tiles[0] || '',
+      letterCount: tiles.length,
+    };
+  }
   const characters = Array.from(trimmed);
   const firstLetter = characters[getFirstNonSpaceIndex(characters)] || '';
 
@@ -188,8 +264,13 @@ export function getSpellingHint(word: string) {
 }
 
 export function splitWordHybrid(word: string, options: { prefillFirstLetter?: boolean } = {}): string[] {
-  const chunks = word
-    .trim()
+  const trimmed = word.trim();
+  if (hasJapaneseCharacters(trimmed)) {
+    const tiles = splitJapaneseSpellingTiles(trimmed);
+    return options.prefillFirstLetter ? tiles.slice(1) : tiles;
+  }
+
+  const chunks = trimmed
     .split(/\s+/)
     .flatMap((token) => splitTokenForSpelling(token));
 
@@ -210,7 +291,12 @@ export function splitWordHybrid(word: string, options: { prefillFirstLetter?: bo
 }
 
 export function buildPrefilledSpellingAnswer(word: string, chunks: string[]) {
-  const characters = Array.from(word.trim());
+  const trimmed = word.trim();
+  if (hasJapaneseCharacters(trimmed)) {
+    return `${getPrefilledPrefix(trimmed)}${chunks.join('')}`;
+  }
+
+  const characters = Array.from(trimmed);
   const prefilledIndex = getFirstNonSpaceIndex(characters);
   let chunkIndex = 0;
   const answer: string[] = [];
@@ -306,6 +392,10 @@ function canStartSpanishSyllable(cluster: string) {
 }
 
 export function generateSpellingDistractors(realChunks: string[], langCode: string): string[] {
+  if (langCode === 'ja' || realChunks.some((chunk) => hasJapaneseCharacters(chunk))) {
+    return getJapaneseSpellingDistractors(realChunks, 3);
+  }
+
   const distractors = new Set<string>();
   const vowels = ['a', 'e', 'i', 'o', 'u'];
 

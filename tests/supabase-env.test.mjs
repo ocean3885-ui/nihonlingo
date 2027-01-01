@@ -100,7 +100,7 @@ test('prefers NEXT_PUBLIC_ values and falls back to legacy key names', () => {
     () => {
       assert.equal(envHelpers.getSupabasePublishableKey(), 'legacy_anon');
       assert.equal(envHelpers.getSupabaseSecretKey(), 'legacy_service_role');
-      assert.equal(envHelpers.getPublicSupabaseStorageBucket(), 'holalingo');
+      assert.equal(envHelpers.getPublicSupabaseStorageBucket(), 'nihonlingo');
       assert.equal(envHelpers.hasSupabaseEnvVars(), false);
     },
   );
@@ -121,7 +121,7 @@ test('does not expose secret or non-prefixed server vars in browser runtime', ()
         assert.equal(envHelpers.getSupabasePublishableKey(), undefined);
         assert.equal(envHelpers.getSupabaseSecretKey(), undefined);
         assert.equal(envHelpers.getSupabaseStorageBucket(), undefined);
-        assert.equal(envHelpers.getPublicSupabaseStorageBucket(), 'holalingo');
+        assert.equal(envHelpers.getPublicSupabaseStorageBucket(), 'nihonlingo');
         assert.equal(envHelpers.hasSupabaseEnvVars(), false);
       });
     },

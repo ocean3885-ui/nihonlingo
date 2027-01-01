@@ -5,12 +5,12 @@ const content = {
   ko: {
     eyebrow: 'Resources',
     title: 'Roadmap',
-    intro: 'HolaLingo가 지금 제공하는 기능과 앞으로 다듬어갈 방향입니다.',
+    intro: 'NihonLingo가 지금 제공하는 기능과 앞으로 다듬어갈 방향입니다.',
     columns: [
       {
         title: 'Available now',
         icon: CheckCircle2,
-        items: ['번들 기반 스페인어 학습', 'Flashcards, Sentence Quiz, Scramble, Word Fill, Spelling', '단어와 문장 복습', '학습 진도 확인', '블로그와 학습 자료'],
+        items: ['번들 기반 일본어 학습', 'Flashcards, Sentence Quiz, Scramble, Word Fill, Spelling', '단어와 문장 복습', '학습 진도 확인', '블로그와 학습 자료'],
       },
       {
         title: 'In progress',
@@ -28,12 +28,12 @@ const content = {
   en: {
     eyebrow: 'Resources',
     title: 'Roadmap',
-    intro: 'A practical look at what HolaLingo supports today and what may come next.',
+    intro: 'A practical look at what NihonLingo supports today and what may come next.',
     columns: [
       {
         title: 'Available now',
         icon: CheckCircle2,
-        items: ['Bundle-based Spanish learning', 'Flashcards, Sentence Quiz, Scramble, Word Fill, and Spelling', 'Word and sentence review', 'Progress tracking', 'Blog and learning resources'],
+        items: ['Bundle-based Japanese learning', 'Flashcards, Sentence Quiz, Scramble, Word Fill, and Spelling', 'Word and sentence review', 'Progress tracking', 'Blog and learning resources'],
       },
       {
         title: 'In progress',

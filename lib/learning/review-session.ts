@@ -45,7 +45,7 @@ export function reviewWordFillMaps(item: ReviewSentenceItem) {
 
 export function sentenceReviewItems(items: ReviewSentenceItem[], mode: SentenceReviewMode, language: PracticeLanguage, optionPool?: ReviewSentenceItem[]) {
   if (mode === 'wordfill') return items.filter(item => reviewWordFillMaps(item).length > 0);
-  if (mode === 'scramble') return items.filter(item => isScrambleEligibleSentence(item.sentence));
+  if (mode === 'scramble') return items.filter(item => isScrambleEligibleSentence(item.sentence, item.scramble_chunks));
   if (mode === 'quiz') {
     const pool = optionPool && optionPool.length > 0 ? optionPool : items;
     const translation = (item: ReviewSentenceItem) => (language === 'en' ? item.translation_en : item.translation) || item.translation;

@@ -57,6 +57,10 @@ interface BundleItemInput {
   sentence: string;
   translation: string;
   translation_en: string;
+  reading?: string;
+  romaji?: string;
+  ruby_tokens?: unknown;
+  scramble_chunks?: string[];
   speaker?: string;
   speaker_key?: string;
   speaker_name?: string;
@@ -856,6 +860,20 @@ export default function BundleCreateForm({ userId }: Props) {
           throw new Error(getItemError(index, '"metadata" 값은 object여야 합니다.'));
         }
 
+        if (item.ruby_tokens !== undefined && item.ruby_tokens !== null && !Array.isArray(item.ruby_tokens)) {
+          throw new Error(getItemError(index, '"ruby_tokens" 값은 배열이어야 합니다.'));
+        }
+
+        if (item.scramble_chunks !== undefined && item.scramble_chunks !== null && !Array.isArray(item.scramble_chunks)) {
+          throw new Error(getItemError(index, '"scramble_chunks" 값은 문자열 배열이어야 합니다.'));
+        }
+
+        const scrambleChunks = Array.isArray(item.scramble_chunks)
+          ? item.scramble_chunks
+              .map((chunk: unknown) => (typeof chunk === 'string' ? chunk.trim() : ''))
+              .filter(Boolean)
+          : undefined;
+
         normalizedItems.push({
           speaker: speakerKey || undefined,
           speaker_key: speakerKey || undefined,
@@ -864,6 +882,10 @@ export default function BundleCreateForm({ userId }: Props) {
           sentence,
           translation,
           translation_en: translationEn,
+          reading: getTrimmedString(item.reading) || undefined,
+          romaji: getTrimmedString(item.romaji) || undefined,
+          ruby_tokens: Array.isArray(item.ruby_tokens) ? item.ruby_tokens : undefined,
+          scramble_chunks: scrambleChunks && scrambleChunks.length > 0 ? scrambleChunks : undefined,
           metadata: item.metadata || undefined
         });
       }
@@ -1234,6 +1256,10 @@ export default function BundleCreateForm({ userId }: Props) {
         const speakerTts = speakerKey ? speakerTtsOptions[speakerKey] : undefined;
         return {
           ...item,
+          rubyTokens: item.ruby_tokens,
+          reading: item.reading || null,
+          romaji: item.romaji || null,
+          scrambleChunks: Array.isArray(item.scramble_chunks) ? item.scramble_chunks : undefined,
           wordJson: wordJsons[idx],
           imageUrl: imageIndex !== null ? imageUrls[imageIndex] : null,
           speakerKey,
@@ -1279,15 +1305,25 @@ export default function BundleCreateForm({ userId }: Props) {
   };
 
   const exampleJson = `{
-  "title": "과거의 직업에 대해 말하기",
-  "title_en": "Talking About Past Jobs",
-  "description": "과거에 했던 일과 경험을 설명하는 표현을 학습합니다.",
-  "description_en": "Learn expressions for describing previous jobs and experiences.",
+  "title": "카페에서 주문하기",
+  "title_en": "Ordering at a Cafe",
+  "description": "일본 카페에서 음료와 디저트를 정중하게 주문하는 표현을 학습합니다.",
+  "description_en": "Learn polite expressions for ordering drinks and desserts at a Japanese cafe.",
   "items": [
     {
-      "sentence": "Hoy vengo a hablar de mis trabajos pasados.",
-      "translation": "오늘은 나의 과거 직업들에 대해 이야기하러 왔어요.",
-      "translation_en": "Today I come to talk about my past jobs."
+      "sentence": "コーヒーを一つお願いします。",
+      "reading": "コーヒーをひとつおねがいします。",
+      "romaji": "koohii o hitotsu onegaishimasu.",
+      "ruby_tokens": [
+        { "surface": "コーヒーを" },
+        { "surface": "一", "reading": "ひと" },
+        { "surface": "つお" },
+        { "surface": "願", "reading": "ねが" },
+        { "surface": "いします。" }
+      ],
+      "scramble_chunks": ["コーヒーを", "一つ", "お願いします。"],
+      "translation": "커피 한 잔 부탁드립니다.",
+      "translation_en": "One coffee, please."
     }
   ]
 }`;
@@ -1301,27 +1337,45 @@ export default function BundleCreateForm({ userId }: Props) {
   "speakers": [
     {
       "key": "a",
-      "name": "María",
+      "name": "ユキ",
       "role": "guest"
     },
     {
       "key": "b",
-      "name": "Carlos",
+      "name": "ケンジ",
       "role": "host"
     }
   ],
   "items": [
     {
       "speaker": "a",
-      "sentence": "Hola, ¿tienes tiempo ahora?",
-      "translation": "안녕, 지금 시간 있어?",
-      "translation_en": "Hi, do you have time now?"
+      "sentence": "ねえ、今ちょっと時間ある？",
+      "reading": "ねえ、いまちょっとじかんある？",
+      "romaji": "nee, ima chotto jikan aru?",
+      "ruby_tokens": [
+        { "surface": "ねえ、" },
+        { "surface": "今", "reading": "いま" },
+        { "surface": "ちょっと" },
+        { "surface": "時間", "reading": "じかん" },
+        { "surface": "ある？" }
+      ],
+      "scramble_chunks": ["ねえ、", "今", "ちょっと", "時間", "ある？"],
+      "translation": "있잖아, 지금 잠깐 시간 있어?",
+      "translation_en": "Hey, do you have a minute right now?"
     },
     {
       "speaker": "b",
-      "sentence": "Sí, claro. ¿Qué pasa?",
-      "translation": "응, 물론이지. 무슨 일이야?",
-      "translation_en": "Yes, of course. What's up?"
+      "sentence": "うん、大丈夫だよ。どうしたの？",
+      "reading": "うん、だいじょうぶだよ。どうしたの？",
+      "romaji": "un, daijoubu da yo. dou shita no?",
+      "ruby_tokens": [
+        { "surface": "うん、" },
+        { "surface": "大丈夫", "reading": "だいじょうぶ" },
+        { "surface": "だよ。どうしたの？" }
+      ],
+      "scramble_chunks": ["うん、", "大丈夫だよ。", "どうしたの？"],
+      "translation": "응, 괜찮아. 무슨 일이야?",
+      "translation_en": "Yeah, I'm free. What's up?"
     }
   ]
 }`;
@@ -1461,7 +1515,7 @@ export default function BundleCreateForm({ userId }: Props) {
                         setTempTitle(importedTitle);
                       }
                     }}
-                    placeholder='{"title":"...","title_en":"...","description":"...","description_en":"...","items":[{"sentence":"...","translation":"...","translation_en":"..."}]}'
+                    placeholder='{"title":"...","title_en":"...","description":"...","description_en":"...","items":[{"sentence":"...","reading":"...","romaji":"...","ruby_tokens":[],"scramble_chunks":[],"translation":"...","translation_en":"..."}]}'
                     className={`w-full h-96 p-6 font-mono text-sm bg-gray-900 text-gray-300 rounded-3xl border-0 focus:ring-4 ${error ? 'focus:ring-red-500/10 border-red-500' : 'focus:ring-blue-500/10'} outline-none transition-all resize-none shadow-inner`}
                   />
                 </div>
@@ -1574,7 +1628,7 @@ export default function BundleCreateForm({ userId }: Props) {
                         type="button"
                         onClick={() => copySentence(item.sentence, index)}
                         className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white dark:bg-gray-900 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                        title="스페인어 문장 복사"
+                        title="일본어 문장 복사"
                       >
                         {copiedSentenceIndex === index ? (
                           <CheckCircle2 className="w-4 h-4 text-green-500" />

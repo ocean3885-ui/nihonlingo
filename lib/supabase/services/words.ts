@@ -6,6 +6,10 @@ import { getStorageBucket } from '@/lib/supabase/storage';
 export type SupabaseWord = {
   id: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
+  kanji_info?: Record<string, any>;
   lang_code: string;
   pos: string[];
   meaning_ko: Record<string, string[]>;
@@ -145,6 +149,10 @@ export async function getNextUnverifiedWordId(currentId: number): Promise<number
 
 export async function insertWord(input: {
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlptLevel?: string | null;
+  kanjiInfo?: Record<string, any>;
   langCode: string;
   pos?: string[];
   meaning_ko: Record<string, string[]>;
@@ -161,6 +169,10 @@ export async function insertWord(input: {
     .from('words')
     .insert({
       word: input.word,
+      reading: input.reading ?? null,
+      romaji: input.romaji ?? null,
+      jlpt_level: input.jlptLevel ?? null,
+      kanji_info: input.kanjiInfo ?? {},
       lang_code: input.langCode,
       pos: input.pos ?? [],
       meaning_ko: input.meaning_ko,
@@ -181,6 +193,10 @@ export async function insertWord(input: {
 
 export async function updateWord(id: number, input: {
   word?: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlptLevel?: string | null;
+  kanjiInfo?: Record<string, any>;
   langCode?: string;
   pos?: string[];
   meaning_ko?: Record<string, string[]>;
@@ -197,6 +213,10 @@ export async function updateWord(id: number, input: {
     .from('words')
     .update({
       ...(input.word && { word: input.word }),
+      ...(input.reading !== undefined && { reading: input.reading }),
+      ...(input.romaji !== undefined && { romaji: input.romaji }),
+      ...(input.jlptLevel !== undefined && { jlpt_level: input.jlptLevel }),
+      ...(input.kanjiInfo !== undefined && { kanji_info: input.kanjiInfo }),
       ...(input.langCode && { lang_code: input.langCode }),
       ...(input.pos && { pos: input.pos }),
       ...(input.meaning_ko && { meaning_ko: input.meaning_ko }),
@@ -254,10 +274,11 @@ export async function deleteDistractor(id: number): Promise<void> {
 
 export async function getWordByText(word: string, langCode: string): Promise<SupabaseWord | null> {
   const supabase = createAdminClient();
+  const normalized = langCode === 'ja' ? word.trim() : word.toLowerCase().trim();
   const { data, error } = await supabase
     .from('words')
     .select('*')
-    .eq('word', word.toLowerCase().trim())
+    .eq('word', normalized)
     .eq('lang_code', langCode)
     .order('id', { ascending: true })
     .limit(1);

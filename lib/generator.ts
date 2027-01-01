@@ -17,19 +17,16 @@ export function normalizeWordGenerationProvider(value: unknown): WordGenerationP
  */
 export interface WordInfo {
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: 'N5' | 'N4' | 'N3' | 'N2' | 'N1' | null;
+  kanji_info?: Record<string, unknown>;
   pos: string[];
   meaning_ko: Record<string, string[] | string>;
   meaning_en: Record<string, string[] | string>;
   gender: 'm' | 'f' | 'mf' | null;
   difficulty?: number;
-  conjugations?: {
-    pres?: Record<string, string>;
-    pret?: Record<string, string>;
-    impf?: Record<string, string>;
-    futr?: Record<string, string>;
-    cond?: Record<string, string>;
-    perf?: Record<string, string>;
-  };
+  conjugations?: Record<string, unknown>;
   declensions?: {
     ms?: string;
     mp?: string;
@@ -419,8 +416,8 @@ export async function generateWordLemmaDeepseek(
   provider: WordGenerationProvider = 'deepseek'
 ): Promise<string> {
   const prompt = `
-당신은 스페인어 형태소 분석 전문가입니다.
-아래 문장에서 사용된 단어 형태의 문맥상 올바른 사전 기본형(lemma)만 판별하세요.
+당신은 일본어 형태소 분석 전문가입니다.
+아래 문장에서 사용된 단어 형태의 문맥상 올바른 사전 기본형(辞書形 / lemma)만 판별하세요.
 
 문장: '${sentence}'
 문장에 실제 나온 형태(surface): '${surface}'
@@ -431,19 +428,19 @@ export async function generateWordLemmaDeepseek(
 }
 
 ### [지침]
-1. 동사는 문맥에 맞는 부정사 기본형으로 작성하세요. 예: fui -> ir 또는 ser 중 문맥상 맞는 것.
-2. 명사와 형용사는 사전 표제어 형태를 작성하세요.
-3. lemma는 소문자로 작성하세요.
+1. 동사는 문맥에 맞는 사전형(辞書形)으로 작성하세요. 예: 食べました -> 食べる, 行って -> 行く.
+2. 형용사는 기본형으로 작성하세요. 예: おいしかった -> おいしい, 静かに -> 静か.
+3. 명사와 가타카나 외래어는 원형 표기를 유지하세요.
 4. 단어 뜻, 품사, 활용형 등 다른 정보는 생성하지 마세요.
 `;
 
   const rawData = await generateProviderJson(
     provider,
     prompt,
-    "스페인어 형태소 분석 전문가로서 JSON 형식으로만 응답하세요."
+    "일본어 형태소 분석 전문가로서 JSON 형식으로만 응답하세요."
   );
   const lemma = typeof rawData?.lemma === 'string'
-    ? rawData.lemma.toLocaleLowerCase('es').trim()
+    ? rawData.lemma.trim()
     : '';
 
   if (!lemma) {
@@ -454,8 +451,8 @@ export async function generateWordLemmaDeepseek(
 }
 
 /**
- * OpenAI API를 사용하여 단어 정보를 생성합니다.
- * @param word 분석할 스페인어 단어
+ * AI API를 사용하여 일본어 단어 정보를 생성합니다.
+ * @param word 분석할 일본어 단어
  * @returns 생성된 단어 정보 객체
  */
 export async function generateWordInfoDeepseek(
@@ -469,61 +466,64 @@ export async function generateWordInfoDeepseek(
     ...inferExpectedPosFromSurface(word, surface),
   ]));
   const prompt = `
-당신은 스페인어 전문가입니다. 단어 '${word}'에 대한 데이터를 JSON으로 생성하세요.
+당신은 일본어 전문가입니다. 단어 '${word}'에 대한 데이터를 JSON으로 생성하세요.
 ${context.sentence ? `문장 정보: '${context.sentence}'` : ''}
 ${surface ? `문장에 실제 나온 형태(surface): '${surface}'` : ''}
 ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.stringify(expectedPos)}` : ''}
 
 ### [출력 스키마]
 {
-  "word": "원형",
+  "word": "원형 표기 (한자 포함 기본형)",
+  "reading": "히라가나/가타카나 읽기 (예: たべる, コーヒー)",
+  "romaji": "로마자 표기 (예: taberu, koohii)",
+  "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
   "pos": ["품사"],
   "meaning_ko": { "품사": "한국어 뜻" },
   "meaning_en": { "품사": "영어 뜻" },
-  "gender": "m/f/mf/null",
-  "difficulty": 1,
+  "gender": null,
+  "difficulty": 2,
   "conjugations": {
-    "pres": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-    "pret": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-    "impf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-    "futr": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-    "cond": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-    "perf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." }
+    "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
+    "dictionary": "사전형",
+    "polite": "ます형",
+    "te": "て형",
+    "past": "た형",
+    "negative": "ない형",
+    "past_negative": "과거 부정",
+    "potential": "가능형",
+    "volitional": "의지형",
+    "passive": "수동형",
+    "causative": "사역형"
   },
-  "declensions": { "ms": "...", "mp": "...", "fs": "...", "fp": "..." }
+  "declensions": {},
+  "kanji_info": {}
 }
 
 ### [지침]
-1. 뜻은 한국어/영어를 함께 작성하되, 해당 필드에 원본 단어(스페인어)를 포함하지 마세요.
+1. 뜻은 한국어/영어를 함께 작성하되, 해당 필드에 원본 단어(일본어)를 포함하지 마세요.
 2. meaning_en에는 순수한 영어 번역만, meaning_ko에는 순수한 한국어 번역만 작성하세요.
 3. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj". 수사는 "num"을 사용하세요.
 4. 하나의 lemma가 여러 품사로 자연스럽게 쓰이면 pos 배열에 주요 품사를 함께 포함하세요.
 5. expectedPos는 문장 속 쓰임에 대한 참고 정보입니다. 해당 품사가 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
 6. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 모두 작성하세요.
-7. 명사의 성별 정보는 pos에 넣지 말고 gender에 넣으세요.
-8. 동사인 경우 conjugations에 6개 시제 변화를 포함합니다.
-9. 명사/형용사인 경우 declensions에 성수 변화를 포함합니다.
-10. 명사가 고정된 성별을 가지는 경우(예: 여성 전용 명사), 해당하지 않는 성별의 declensions 값(ms, mp 등)은 빈 문자열("")로 비워두세요.
-11. difficulty는 단어의 인지도 및 사용 빈도를 고려한 CEFR 기반 정수로 작성하세요. (1: Beginner/입문, 2: A1, 3: A2, 4: B1, 5: B2, 6: C1, 7: C2)
+7. reading은 순수 히라가나 또는 가타카나로 정확히 작성하세요.
+8. 동사·형용사인 경우 conjugations에 위 일본어 활용형 키를 채우고, 해당하지 않으면 빈 객체 {}로 반환하세요.
+9. gender는 항상 null, declensions는 항상 빈 객체 {}로 반환하세요.
+10. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
+11. difficulty는 JLPT 기반 정수로 작성하세요. (1: 입문/Beginner, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)
 `;
 
   try {
     const rawData = await generateProviderJson(
       provider,
       prompt,
-      "스페인어 교육 전문가로서 JSON 형식으로만 응답하세요."
+      "일본어 교육 전문가로서 JSON 형식으로만 응답하세요."
     );
 
-    // 데이터 정규화 (Normalization)
     if (rawData.conjugations && typeof rawData.conjugations === 'object') {
-      const normalizedConjugations: any = {};
-      for (const tense of Object.keys(rawData.conjugations)) {
-        normalizedConjugations[tense] = normalizeConjugations(rawData.conjugations[tense]);
-      }
-      rawData.conjugations = normalizedConjugations;
+      rawData.conjugations = normalizeWordConjugations(rawData.conjugations);
     }
 
-    // declensions 정규화
     if (rawData.declensions && typeof rawData.declensions === 'object') {
       const isEmpty = Object.values(rawData.declensions).every(v => v === "" || v === null);
       if (isEmpty) {
@@ -551,7 +551,7 @@ export async function generateWordInfosDeepseek(
 ): Promise<Map<string, WordInfo>> {
   const normalizedRequests = requests
     .map(({ lemma, context = {} }) => {
-      const normalizedLemma = lemma.toLowerCase().trim();
+      const normalizedLemma = lemma.trim();
       const surface = context.surface?.trim();
       const expectedPos = Array.from(new Set([
         ...(Array.isArray(context.expectedPos) ? normalizePosValues(context.expectedPos) : []),
@@ -572,7 +572,7 @@ export async function generateWordInfosDeepseek(
   }
 
   const prompt = `
-당신은 스페인어 전문가입니다. 아래 단어들의 사전 데이터를 JSON으로 생성하세요.
+당신은 일본어 전문가입니다. 아래 단어들의 사전 데이터를 JSON으로 생성하세요.
 
 ### [입력]
 ${JSON.stringify(normalizedRequests, null, 2)}
@@ -582,20 +582,30 @@ ${JSON.stringify(normalizedRequests, null, 2)}
   "results": [
     {
       "lemma": "입력으로 받은 lemma를 그대로 반환",
-      "word": "원형",
+      "word": "원형 표기",
+      "reading": "히라가나/가타카나 읽기",
+      "romaji": "로마자 표기",
+      "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
       "pos": ["품사"],
       "meaning_ko": { "품사": "한국어 뜻" },
       "meaning_en": { "품사": "영어 뜻" },
-      "gender": "m/f/mf/null",
+      "gender": null,
+      "difficulty": 2,
       "conjugations": {
-        "pres": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "pret": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "impf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "futr": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "cond": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "perf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." }
+        "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
+        "dictionary": "사전형",
+        "polite": "ます형",
+        "te": "て형",
+        "past": "た형",
+        "negative": "ない형",
+        "past_negative": "과거 부정",
+        "potential": "가능형",
+        "volitional": "의지형",
+        "passive": "수동형",
+        "causative": "사역형"
       },
-      "declensions": { "ms": "...", "mp": "...", "fs": "...", "fp": "..." }
+      "declensions": {},
+      "kanji_info": {}
     }
   ]
 }
@@ -605,31 +615,28 @@ ${JSON.stringify(normalizedRequests, null, 2)}
 2. meaning_en에는 영어 번역만, meaning_ko에는 한국어 번역만 작성하세요.
 3. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중 하나 이상만 사용하세요. 수사는 "num"을 사용하세요.
 4. expectedPos는 문장 속 쓰임에 대한 참고 정보이며 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
-5. 동사인 경우에만 conjugations를 채우고, 명사/형용사인 경우에만 declensions를 채우세요.
-6. 해당하지 않는 conjugations와 declensions는 빈 객체로 반환하세요.
-7. 인사말이나 설명 없이 JSON만 반환하세요.
+5. 동사·형용사인 경우에만 conjugations를 채우고, 그 외 품사는 빈 객체 {}로 반환하세요.
+6. gender는 항상 null, declensions는 항상 빈 객체 {}로 반환하세요.
+7. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
+8. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
   try {
     const rawData = await generateProviderJson(
       provider,
       prompt,
-      "스페인어 교육 전문가로서 JSON 형식으로만 응답하세요."
+      "일본어 교육 전문가로서 JSON 형식으로만 응답하세요."
     );
     const rows = Array.isArray(rawData.results) ? rawData.results : [];
     const requestedLemmas = new Set(normalizedRequests.map(request => request.lemma));
     const results = new Map<string, WordInfo>();
 
     for (const row of rows) {
-      const lemma = String(row?.lemma || '').toLowerCase().trim();
+      const lemma = String(row?.lemma || '').trim();
       if (!lemma || !requestedLemmas.has(lemma)) continue;
 
       if (row.conjugations && typeof row.conjugations === 'object') {
-        const normalizedConjugations: Record<string, Record<string, string>> = {};
-        for (const tense of Object.keys(row.conjugations)) {
-          normalizedConjugations[tense] = normalizeConjugations(row.conjugations[tense]);
-        }
-        row.conjugations = normalizedConjugations;
+        row.conjugations = normalizeWordConjugations(row.conjugations);
       }
 
       if (row.declensions && typeof row.declensions === 'object') {
@@ -639,7 +646,7 @@ ${JSON.stringify(normalizedRequests, null, 2)}
 
       results.set(lemma, {
         ...row,
-        word: String(row.word || lemma).toLowerCase().trim(),
+        word: String(row.word || lemma).trim(),
       } as WordInfo);
     }
 
@@ -655,8 +662,8 @@ export async function generateSentenceWordCandidatesDeepseek(
   provider: WordGenerationProvider = 'deepseek'
 ): Promise<SentenceWordExtractionResult[]> {
   const prompt = `
-당신은 스페인어 형태소 분석 및 어휘 선별 전문가입니다.
-아래 스페인어 문장들에서 학습 가치가 있는 주요 단어를 추출하고, 각 단어의 사전 기본형(lemma)을 찾으세요.
+당신은 일본어 형태소 분석 및 어휘 선별 전문가입니다.
+아래 일본어 문장들에서 학습 가치가 있는 주요 단어를 추출하고, 각 단어의 사전 기본형(辞書形 / lemma)을 찾으세요.
 
 ### [입력]
 ${JSON.stringify(items, null, 2)}
@@ -670,26 +677,25 @@ ${JSON.stringify(items, null, 2)}
       "words": [
         { "surface": "문장에 실제 나온 형태", "lemma": "사전 기본형", "pos": ["품사"] }
       ],
-      "excludedWords": ["제외한 관사/전치사/대명사/기초 불용어"]
+      "excludedWords": ["제외한 조사/조동사/접속사/기초 불용어"]
     }
   ]
 }
 
 ### [지침]
-1. lemma는 words 테이블의 word 컬럼과 비교할 수 있게 소문자 기본형으로 작성하세요.
-2. 동사는 부정사 기본형으로 작성하세요. 예: tienes -> tener, fui -> ir 또는 ser 중 문맥상 맞는 것.
-3. 명사/형용사는 남성 단수 기본형을 우선 작성하세요. 예: trabajos -> trabajo, pasados -> pasado.
-4. 의미가 유기적으로 연결되어 하나의 고유한 의미를 형성하는 다중 단어 표현(예: 'correo electrónico' - 이메일, 'fin de semana' - 주말)은 분리하지 말고 하나의 단어(lemma)로 추출하고, 단순한 나열이나 개별 단어의 결합인 경우에만 분리하세요.
-5. 관사, 전치사, 접속사, 대명사, 소유형, 사람이름처럼 단독 학습 가치가 낮은 단어는 excludedWords에 넣으세요.
-6. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중에서 고르세요. 성별은 pos에 넣지 말고, 수사는 "num"을 사용하세요.
-7. 중복 lemma는 같은 문장 안에서 한 번만 포함하되 surface는 대표 사용형을 유지하세요.
-8. 인사말이나 설명 없이 JSON만 반환하세요.
+1. 동사는 사전형(辞書形)으로 작성하세요. 예: 飲みます -> 飲む, 食べて -> 食べる.
+2. 형용사는 기본형으로 작성하세요. 예: おいしかったです -> おいしい, 静かな -> 静か.
+3. 고유한 의미를 형성하는 복합 명사/관용 표현(예: お願いします, 気をつける)은 하나의 lemma로 추출하세요.
+4. 조사(は, が, を, に, で, の, と, も 등), 정중 조동사(です, ます), 사람 이름처럼 단독 학습 가치가 낮은 항목은 excludedWords에 넣으세요.
+5. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중에서 고르세요. 수사는 "num"을 사용하세요.
+6. 중복 lemma는 같은 문장 안에서 한 번만 포함하되 surface는 대표 사용형을 유지하세요.
+7. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
   const rawData = await generateProviderJson(
     provider,
     prompt,
-    "스페인어 형태소 분석 전문가로서 JSON 형식으로만 응답하세요."
+    "일본어 형태소 분석 전문가로서 JSON 형식으로만 응답하세요."
   );
   const results = Array.isArray(rawData.results) ? rawData.results : [];
 
@@ -701,8 +707,8 @@ ${JSON.stringify(items, null, 2)}
       index: Number(row.index),
       words: words
         .map((word: any) => ({
-          surface: String(word.surface || '').trim().toLowerCase(),
-          lemma: String(word.lemma || '').trim().toLowerCase(),
+          surface: String(word.surface || '').trim(),
+          lemma: String(word.lemma || '').trim(),
           pos: Array.isArray(word.pos) ? word.pos.map((pos: unknown) => String(pos)) : undefined,
         }))
         .filter((word: SentenceWordCandidate) => {
@@ -718,6 +724,31 @@ ${JSON.stringify(items, null, 2)}
         : [],
     };
   }).filter((row: SentenceWordExtractionResult) => Number.isInteger(row.index));
+}
+
+function normalizeWordConjugations(rawConjugations: Record<string, unknown>): Record<string, unknown> {
+  const japaneseKeys = [
+    'group', 'dictionary', 'polite', 'te', 'past', 'negative',
+    'past_negative', 'potential', 'volitional', 'passive', 'causative',
+  ];
+  const hasJapaneseShape = japaneseKeys.some((key) => typeof rawConjugations[key] === 'string');
+
+  if (hasJapaneseShape) {
+    const normalized: Record<string, string> = {};
+    for (const key of japaneseKeys) {
+      const value = rawConjugations[key];
+      if (typeof value === 'string' && value.trim()) {
+        normalized[key] = value.trim();
+      }
+    }
+    return normalized;
+  }
+
+  const normalizedConjugations: Record<string, Record<string, string>> = {};
+  for (const tense of Object.keys(rawConjugations)) {
+    normalizedConjugations[tense] = normalizeConjugations(rawConjugations[tense]);
+  }
+  return normalizedConjugations;
 }
 
 /**

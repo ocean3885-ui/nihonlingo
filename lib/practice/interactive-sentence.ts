@@ -1,3 +1,4 @@
+import { hasJapaneseCharacters } from '@/lib/japanese/text';
 import { formatWordMeaningByPos } from '@/lib/word-meaning';
 import type { SentenceMappedWord } from '@/lib/supabase/services/word-sentence-map';
 
@@ -8,6 +9,9 @@ export type InteractiveSentenceSegment =
 type RawWordRecord = {
   id?: number | string | null;
   word?: string | null;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
   meaning_ko?: unknown;
   meaning_en?: unknown;
   pos?: unknown;
@@ -49,6 +53,9 @@ export function extractSentenceMappedWords(sentenceId: number, rawMaps: unknown)
       word_id: wordId,
       used_as: typeof mapping.used_as === 'string' && mapping.used_as.trim() ? mapping.used_as.trim() : null,
       word: wordText,
+      reading: typeof word?.reading === 'string' && word.reading.trim() ? word.reading.trim() : null,
+      romaji: typeof word?.romaji === 'string' && word.romaji.trim() ? word.romaji.trim() : null,
+      jlpt_level: typeof word?.jlpt_level === 'string' && word.jlpt_level.trim() ? word.jlpt_level.trim() : null,
       meaning_ko: formatWordMeaningByPos(word?.meaning_ko, pos),
       meaning_en: formatWordMeaningByPos(word?.meaning_en, pos),
       pos,
@@ -73,7 +80,9 @@ function findWordMatches(sentence: string, terms: string[], occupied: Array<[num
     const trimmed = term.trim();
     if (!trimmed) continue;
 
-    const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(trimmed)}(?![\\p{L}\\p{N}])`, 'giu');
+    const regex = hasJapaneseCharacters(trimmed)
+      ? new RegExp(escapeRegex(trimmed), 'giu')
+      : new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(trimmed)}(?![\\p{L}\\p{N}])`, 'giu');
     const spans: MatchSpan[] = [];
     let match: RegExpExecArray | null;
 

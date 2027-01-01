@@ -112,7 +112,7 @@ export async function POST(
     const raw = await generateProviderJson(
       provider,
       prompt,
-      '스페인어 학습 커리큘럼 전문가로서 JSON 형식으로만 응답하세요.'
+      '일본어 학습 커리큘럼 전문가로서 JSON 형식으로만 응답하세요.'
     );
     const { recommendedWordIds, reasons, trimmedCount } = normalizeStudyWordRecommendationResult(
       raw,

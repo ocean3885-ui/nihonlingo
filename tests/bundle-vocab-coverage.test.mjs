@@ -219,3 +219,18 @@ test('analyzeDraftVocabularyCoverage matches 1-2 sentence underused words/phrase
   assert.deepEqual(result.matchedUnderusedWords, ['equipaje', 'fin de semana']);
   assert.deepEqual(result.estimatedNewTokens, ['impermeable', 'mochila', 'necesito', 'preparar']);
 });
+
+test('analyzeDraftVocabularyCoverage supports Japanese sentences with Intl.Segmenter', () => {
+  const result = analyzeDraftVocabularyCoverage(
+    ['週末にスーツケースを準備して旅行します。'],
+    [
+      { id: 1, word: '週末', pos: ['noun'], difficulty: 2, sentenceCount: 1 },
+      { id: 2, word: '旅行', pos: ['noun'], difficulty: 2, sentenceCount: 2 },
+      { id: 3, word: '食べる', pos: ['verb'], difficulty: 1, sentenceCount: 5 },
+    ]
+  );
+
+  assert.deepEqual(result.matchedUnderusedWords, ['週末', '旅行']);
+  assert.ok(result.estimatedNewTokens.includes('準備'));
+  assert.equal(result.estimatedNewTokens.includes('ます'), false);
+});

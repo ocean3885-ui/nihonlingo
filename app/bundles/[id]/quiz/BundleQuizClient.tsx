@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Check, ChevronRight, Volume2, X } from 'lucide-react';
 import { CharacterAsset } from '@/components/assets/CharacterAsset';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import type { RubyToken } from '@/lib/japanese/text';
 import { MultipleChoiceQuestion } from '@/components/practice/MultipleChoiceQuestion';
 import { PracticeCompletionActions } from '@/components/practice/PracticeCompletionActions';
 import { PracticeCompletionFeedback } from '@/components/practice/PracticeCompletionFeedback';
@@ -21,6 +23,9 @@ import type { SentenceMappedWord } from '@/lib/supabase/services/word-sentence-m
 export interface QuizItem {
   id: string;
   sentence: string;
+  rubyTokens?: RubyToken[] | unknown;
+  reading?: string | null;
+  romaji?: string | null;
   translation: string;
   audioUrl: string | null;
   mappedWords?: SentenceMappedWord[];
@@ -297,10 +302,11 @@ export default function BundleQuizClient({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase text-[#2f7d4a] dark:text-emerald-400">{headerEyebrow || t.mode}</p>
           <h1 className="truncate text-lg font-black text-zinc-950 dark:text-zinc-50">{title}</h1>
         </div>
+        <JapaneseDisplayToggle language={language} variant="compact" />
       </header>
 
       <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -318,6 +324,9 @@ export default function BundleQuizClient({
                 words={current.mappedWords}
                 interactive={Boolean(selected)}
                 onSelectWord={handleSelectWord}
+                rubyTokens={current.rubyTokens}
+                reading={current.reading}
+                romaji={current.romaji}
               />
             </h2>
             {current.audioUrl && (

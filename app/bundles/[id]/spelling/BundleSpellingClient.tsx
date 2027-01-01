@@ -20,6 +20,9 @@ interface BundleSpellingItem {
   bundleItemId: string;
   wordId: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlptLevel?: string | null;
   meaning: string;
   langCode: string;
   audioUrl?: string | null;
@@ -108,7 +111,8 @@ export default function BundleSpellingClient({ bundleId, title, items, wordUsage
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const current = sessionItems[index];
-  const spelling = useSpellingScramble(current?.word || '');
+  const spellingTarget = current?.reading?.trim() || current?.word || '';
+  const spelling = useSpellingScramble(spellingTarget);
   const currentWordDetail = current ? wordUsageDetails.find((detail) => detail.word_id === current.wordId) : null;
   const progress = sessionItems.length > 0 ? Math.round(((index + 1) / sessionItems.length) * 100) : 0;
   const answeredCount = index + (isAnswered ? 1 : 0);
@@ -254,7 +258,7 @@ export default function BundleSpellingClient({ bundleId, title, items, wordUsage
       <SpellingScrambleQuestion
         eyebrow={`${index + 1} / ${sessionItems.length}`}
         prompt={t.prompt}
-        answerPattern={current.word}
+        answerPattern={spellingTarget}
         question={<h2 className="text-3xl font-black leading-relaxed text-zinc-950 dark:text-zinc-50">{current.meaning}</h2>}
         hint={t.hint(spelling.hint.firstLetter, spelling.hint.letterCount)}
         selectedChunks={spelling.selectedChunks}
@@ -278,7 +282,10 @@ export default function BundleSpellingClient({ bundleId, title, items, wordUsage
           ) : (
             <span className="flex flex-col gap-1">
               <span>{t.wrong}</span>
-              <span>{t.correctAnswer} {current.word}</span>
+              <span>
+                {t.correctAnswer} {current.word}
+                {current.reading && current.reading !== current.word ? ` (${current.reading})` : ''}
+              </span>
             </span>
           )}
         </div>

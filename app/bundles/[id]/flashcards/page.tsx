@@ -34,6 +34,9 @@ export default async function BundleFlashcardsPage({ params }: BundleFlashcardsP
     .map((item) => ({
       id: item.id,
       sentence: item.sentences.sentence,
+      rubyTokens: item.sentences.ruby_tokens ?? null,
+      reading: item.sentences.reading ?? null,
+      romaji: item.sentences.romaji ?? null,
       translation: (language === 'en' ? item.sentences.translation_en : item.sentences.translation) || item.sentences.translation || '',
       audioUrl: getPublicUrl(item.audio_url || item.sentences.audio_url),
     }));

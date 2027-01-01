@@ -1,23 +1,42 @@
+import { hasJapaneseCharacters, segmentJapaneseScrambleChunks, stripEdgePunctuation } from '@/lib/japanese/text';
+
 /** Deterministic question layout; shuffling and session state belong to the client. */
 export interface AdaptiveScrambleToken {
   id: number;
   text: string;
 }
 
-const EDGE_PUNCTUATION = /^[¡¿"'“”‘’()[\]{}.,!?;:]+|[¡¿"'“”‘’()[\]{}.,!?;:]+$/g;
+export function normalizeScrambleWords(sentence: string, scrambleChunks?: string[] | null) {
+  if (Array.isArray(scrambleChunks)) {
+    const cleaned = scrambleChunks
+      .map((chunk) => (typeof chunk === 'string' ? stripEdgePunctuation(chunk) : ''))
+      .filter(Boolean);
+    if (cleaned.length >= 2) {
+      return cleaned;
+    }
+  }
 
-export function normalizeScrambleWords(sentence: string) {
+  const trimmed = sentence.trim();
+  if (hasJapaneseCharacters(trimmed) && trimmed.split(/\s+/).length < 2) {
+    return segmentJapaneseScrambleChunks(trimmed);
+  }
+
   return sentence.split(/\s+/)
-    .map(word => word.replace(EDGE_PUNCTUATION, '').toLowerCase())
+    .map(word => stripEdgePunctuation(word).toLowerCase())
     .filter(Boolean);
 }
 
-export function isScrambleEligibleSentence(sentence: string) {
-  return normalizeScrambleWords(sentence).length >= 2;
+export function isScrambleEligibleSentence(sentence: string, scrambleChunks?: string[] | null) {
+  return normalizeScrambleWords(sentence, scrambleChunks).length >= 2;
 }
 
-export function buildScrambleQuestion(sentence: string, proficiencyLevel = 0) {
-  const words = normalizeScrambleWords(sentence);
+export function buildScrambleQuestion(
+  sentence: string,
+  proficiencyLevel = 0,
+  scrambleChunks?: string[] | null,
+) {
+  const words = normalizeScrambleWords(sentence, scrambleChunks);
+  const joiner = hasJapaneseCharacters(sentence) ? '' : ' ';
   const beginner = !Number.isFinite(proficiencyLevel) || proficiencyLevel < 2;
   const maxPieces = beginner ? 6 : 8;
   // Keep short sentences (<= 4 words) as individual words and at least 4 pieces when grouping longer sentences.
@@ -27,7 +46,7 @@ export function buildScrambleQuestion(sentence: string, proficiencyLevel = 0) {
   for (let index = 0; index < pieceCount; index++) {
     const from = Math.floor(index * words.length / pieceCount);
     const to = Math.floor((index + 1) * words.length / pieceCount);
-    tokens.push({ id: index, text: words.slice(from, to).join(' ') });
+    tokens.push({ id: index, text: words.slice(from, to).join(joiner) });
   }
   // Only reveal the first piece when enough selectable pieces remain (at least 3 selectable pieces).
   const fixedTokens = beginner && tokens.length >= 4 ? tokens.slice(0, 1) : [];

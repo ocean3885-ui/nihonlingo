@@ -9,32 +9,28 @@ export type BundleLevelDisplay = {
 
 const bundleLevelMap: Record<number, Record<BundleLevelLanguage, Omit<BundleLevelDisplay, 'value'>>> = {
   1: {
-    ko: { code: 'Beginner', label: '입문', shortLabel: 'Beginner' },
+    ko: { code: 'Beginner', label: '입문', shortLabel: '입문' },
     en: { code: 'Beginner', label: 'Beginner', shortLabel: 'Beginner' },
   },
   2: {
-    ko: { code: 'A1', label: 'A1 초급', shortLabel: 'A1' },
-    en: { code: 'A1', label: 'A1 Beginner', shortLabel: 'A1' },
+    ko: { code: 'N5', label: 'N5 초급', shortLabel: 'N5' },
+    en: { code: 'N5', label: 'N5 Beginner', shortLabel: 'N5' },
   },
   3: {
-    ko: { code: 'A2', label: 'A2 초급', shortLabel: 'A2' },
-    en: { code: 'A2', label: 'A2 Elementary', shortLabel: 'A2' },
+    ko: { code: 'N4', label: 'N4 초중급', shortLabel: 'N4' },
+    en: { code: 'N4', label: 'N4 Elementary', shortLabel: 'N4' },
   },
   4: {
-    ko: { code: 'B1', label: 'B1 중급', shortLabel: 'B1' },
-    en: { code: 'B1', label: 'B1 Intermediate', shortLabel: 'B1' },
+    ko: { code: 'N3', label: 'N3 중급', shortLabel: 'N3' },
+    en: { code: 'N3', label: 'N3 Intermediate', shortLabel: 'N3' },
   },
   5: {
-    ko: { code: 'B2', label: 'B2 중상급', shortLabel: 'B2' },
-    en: { code: 'B2', label: 'B2 Upper Intermediate', shortLabel: 'B2' },
+    ko: { code: 'N2', label: 'N2 중상급', shortLabel: 'N2' },
+    en: { code: 'N2', label: 'N2 Upper Intermediate', shortLabel: 'N2' },
   },
   6: {
-    ko: { code: 'C1', label: 'C1 고급', shortLabel: 'C1' },
-    en: { code: 'C1', label: 'C1 Advanced', shortLabel: 'C1' },
-  },
-  7: {
-    ko: { code: 'C2', label: 'C2 최상급', shortLabel: 'C2' },
-    en: { code: 'C2', label: 'C2 Proficient', shortLabel: 'C2' },
+    ko: { code: 'N1', label: 'N1 고급', shortLabel: 'N1' },
+    en: { code: 'N1', label: 'N1 Advanced', shortLabel: 'N1' },
   },
 };
 

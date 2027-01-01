@@ -111,13 +111,13 @@ function formatExistingPosts(posts: BlogPromptContext['posts']) {
 }
 
 function buildBlogPostPrompt(promptContext: BlogPromptContext) {
-  return `HolaLingo의 스페인어 학습 블로그 신규 글 JSON을 생성해줘.
+  return `NihonLingo의 일본어 학습 블로그 신규 글 JSON을 생성해줘.
 
 역할:
 
-* 너는 한국어 사용자를 대상으로 스페인어 학습 콘텐츠를 쓰는 SEO 블로그 에디터야.
+* 너는 한국어 사용자를 대상으로 일본어 학습 콘텐츠를 쓰는 SEO 블로그 에디터야.
 * 글은 초보 학습자가 바로 실행할 수 있는 실용적인 내용이어야 해.
-* 스페인어 예문과 문법 설명은 정확하고 자연스러워야 해.
+* 일본어 예문과 읽기(히라가나/후리가나), 문법 설명은 정확하고 자연스러워야 해.
 
 기존 카테고리:
 
@@ -129,7 +129,7 @@ ${formatExistingPosts(promptContext.posts)}
 
 생성 조건:
 
-* 한국어 독자를 위한 스페인어 학습 글을 작성
+* 한국어 독자를 위한 일본어 학습 글을 작성
 * SEO 검색 유입을 고려한 실용적인 제목과 설명 작성
 * 기존 게시물과 slug, title, 주제가 겹치지 않게 새 글을 기획
 * 기존 게시물과 같은 검색 의도라면 더 구체적인 하위 주제로 차별화
@@ -161,11 +161,10 @@ ${formatExistingPosts(promptContext.posts)}
 * 각 section.body는 정확히 2개 문단 문자열 배열
 * 각 문단은 2~4문장
 * 본문은 얕은 개요가 아니라 실제 예문, 학습 순서, 주의할 점을 포함
-* 스페인어 표현이나 예문을 사용할 때는 가능하면 바로 뒤에 한국어 뜻을 함께 제공
+* 일본어 표현이나 예문을 사용할 때는 가능하면 읽기(히라가나)와 한국어 뜻을 함께 제공
 * 예문은 초보자가 실제로 따라 말할 수 있는 짧고 자연스러운 문장 위주로 작성
-* 스페인어 예문에는 철자와 악센트를 정확히 사용
 * 문법 설명은 초보자에게 이해하기 쉽게 단순화하되, 예외가 많은 경우에는 과도하게 일반화하지 말 것
-* content.cta는 HolaLingo 학습 페이지로 자연스럽게 연결
+* content.cta는 NihonLingo 학습 페이지로 자연스럽게 연결
 * cta.href는 "/learn", "/bundles", "/learn/review/words" 중 하나 사용
 
 출력 규칙:
@@ -177,39 +176,39 @@ ${formatExistingPosts(promptContext.posts)}
 
 스키마:
 {
-    "slug": "spanish-example-post",
-    "title": "스페인어 초보가 매일 익힐 기본 표현",
-    "description": "스페인어 초보자가 매일 반복하기 좋은 기본 표현과 복습 순서를 실전 예시와 함께 정리했습니다.",
+    "slug": "japanese-example-post",
+    "title": "일본어 초보가 매일 익힐 기본 표현",
+    "description": "일본어 초보자가 매일 반복하기 좋은 기본 표현과 복습 순서를 실전 예시와 함께 정리했습니다.",
     "category": {
-        "slug": "spanish-study",
-        "name": "스페인어 공부법",
-        "description": "스페인어 학습 루틴과 독학 전략을 다루는 글"
+        "slug": "japanese-study",
+        "name": "일본어 공부법",
+        "description": "일본어 학습 루틴과 독학 전략을 다루는 글"
     },
     "tags": [
-        { "slug": "spanish-beginner", "name": "스페인어 초보" },
-        { "slug": "spanish-expression", "name": "스페인어 표현" }
+        { "slug": "japanese-beginner", "name": "일본어 초보" },
+        { "slug": "japanese-expression", "name": "일본어 표현" }
     ],
     "imageUrl": "",
     "readingMinutes": 5,
     "status": "published",
-    "seoTitle": "스페인어 초보 기본 표현과 매일 복습 루틴",
-    "seoDescription": "스페인어 초보자가 바로 말할 수 있는 기본 표현과 오래 기억하는 복습 방법을 단계별로 안내합니다.",
+    "seoTitle": "일본어 초보 기본 표현과 매일 복습 루틴",
+    "seoDescription": "일본어 초보자가 바로 말할 수 있는 기본 표현과 오래 기억하는 복습 방법을 단계별로 안내합니다.",
     "ogImageUrl": "",
-    "canonicalUrl": "/blog/spanish-example-post",
+    "canonicalUrl": "/blog/japanese-example-post",
     "content": {
-        "intro": "스페인어를 처음 시작하면 어떤 표현부터 익혀야 할지 막막할 수 있습니다. 매일 쓰는 짧은 표현부터 반복하면 발음과 문장 구조에 자연스럽게 익숙해집니다.",
+        "intro": "일본어를 처음 시작하면 어떤 표현부터 익혀야 할지 막막할 수 있습니다. 매일 쓰는 짧은 표현부터 반복하면 발음과 문장 구조에 자연스럽게 익숙해집니다.",
         "sections": [
             {
                 "heading": "인사 표현을 소리 내어 반복하기",
                 "body": [
-                    "Hola, gracias, mucho gusto처럼 짧고 자주 쓰는 표현부터 시작하세요. 뜻을 아는 것에서 멈추지 말고 실제 대화처럼 소리 내어 반복하는 것이 중요합니다.",
-                    "처음에는 발음이 어색해도 같은 표현을 매일 3분씩 말하면 입이 먼저 기억하기 시작합니다. 짧은 표현은 학습 부담이 작아서 루틴을 만들기에도 좋습니다."
+                    "おはよう(오하요-), ありがとう(아리가토-), はじめまして(하지메마시테)처럼 짧고 자주 쓰는 표현부터 시작하세요. 뜻을 아는 것에서 멈추지 말고 실제 대화처럼 소리 내어 반복하는 것이 중요합니다.",
+                    "처음에는 억양이 어색해도 같은 표현을 매일 3분씩 말하면 입이 먼저 기억하기 시작합니다. 짧은 표현은 학습 부담이 작아서 루틴을 만들기에도 좋습니다."
                 ]
             }
         ],
         "cta": {
-            "title": "오늘 배울 스페인어 표현을 바로 시작해 보세요",
-            "body": "짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.",
+            "title": "오늘 배울 일본어 표현을 바로 시작해 보세요",
+            "body": "짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.",
             "href": "/learn",
             "label": "학습 시작하기"
         }
@@ -466,7 +465,7 @@ export function BlogPostWorkbench({
                   onChange={(event) => setJsonText(event.target.value)}
                   spellCheck={false}
                   className="mt-2 min-h-[300px] w-full resize-y rounded-lg border border-zinc-300 bg-white p-4 font-mono text-xs leading-6 text-zinc-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                  placeholder='{"slug":"spanish-example-post","title":"...","description":"...","content":{"intro":"...","sections":[{"heading":"...","body":["..."]}]}}'
+                  placeholder='{"slug":"japanese-example-post","title":"...","description":"...","content":{"intro":"...","sections":[{"heading":"...","body":["..."]}]}}'
                 />
 
               {error ? (

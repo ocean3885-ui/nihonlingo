@@ -108,6 +108,7 @@ export default function SentencesReviewClient({
   const wordFillItems = useMemo(() => sentenceReviewItems(activeItems, 'wordfill', language).map(item => buildReviewWordFillItem(item, language)), [activeItems, language]);
   const wordFillOptions = useMemo(() => sentenceReviewItems(optionItems, 'wordfill', language).map(item => buildReviewWordFillItem(item, language)), [optionItems, language]);
   const quizItems = useMemo(() => activeItems.map(item => ({ id: item.bundle_item_id, sentence: item.sentence,
+    rubyTokens: item.ruby_tokens ?? null, reading: item.reading ?? null, romaji: item.romaji ?? null,
     translation: (language === 'en' ? item.translation_en : item.translation) || item.translation,
     audioUrl: item.audio_url ? getPublicUrl(item.audio_url) : null,
     mappedWords: extractSentenceMappedWords(item.id, item.word_maps) })), [activeItems, language]);
@@ -263,6 +264,10 @@ export default function SentencesReviewClient({
     const scrambleItems: ScrambleItem[] = activeItems.map((item) => ({
       id: item.bundle_item_id,
       sentence: item.sentence,
+      rubyTokens: item.ruby_tokens ?? null,
+      reading: item.reading ?? null,
+      romaji: item.romaji ?? null,
+      scrambleChunks: item.scramble_chunks ?? null,
       translation: (isEnglish ? item.translation_en : item.translation) || item.translation,
       audioUrl: item.audio_url ? getPublicUrl(item.audio_url) : null,
       proficiencyLevel: item.proficiency_level,
@@ -293,6 +298,9 @@ export default function SentencesReviewClient({
     const flashcardItems: FlashcardItem[] = activeItems.map((item) => ({
       id: item.bundle_item_id,
       sentence: item.sentence,
+      rubyTokens: item.ruby_tokens ?? null,
+      reading: item.reading ?? null,
+      romaji: item.romaji ?? null,
       translation: (isEnglish ? item.translation_en : item.translation) || item.translation,
       audioUrl: item.audio_url ? getPublicUrl(item.audio_url) : null,
     }));
@@ -377,6 +385,7 @@ function buildReviewWordFillItem(item: ReviewSentenceItem, language: 'ko' | 'en'
   const meaning = formatWordMeaning(language === 'en' ? word.meaning_en : word.meaning_ko)
     || formatWordMeaning(word.meaning_ko) || formatWordMeaning(word.meaning_en) || '';
   return { id: item.bundle_item_id, sentence: item.sentence,
+    rubyTokens: item.ruby_tokens ?? null, reading: item.reading ?? null, romaji: item.romaji ?? null,
     translation: (language === 'en' ? item.translation_en : item.translation) || item.translation,
     audioUrl: item.audio_url ? getPublicUrl(item.audio_url) : null,
     targetWord: word.word, targetMeaning: meaning, usedAs: chosen.used_as || word.word, wordId: chosen.word_id,

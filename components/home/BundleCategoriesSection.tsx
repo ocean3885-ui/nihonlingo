@@ -28,7 +28,7 @@ const translations = {
     title: (
       <>
         <span className="inline-block">다양한 <span className="text-[#5B8A61]">번들</span>로</span>{' '}
-        <span className="inline-block">배우는 스페인어</span>
+        <span className="inline-block">배우는 일본어</span>
       </>
     ),
     description: '여행, 일상, 비즈니스까지. 상황에 맞는 번들을 선택하고 체계적으로 학습해보세요.',
@@ -37,14 +37,14 @@ const translations = {
     items: '개 문장',
     moreBundles: {
       title: '더 많은 번들을 만나보세요!',
-      desc: 'HolaLingo는 계속 새로운 번들을 추가하고 있어요.',
+      desc: 'NihonLingo는 계속 새로운 번들을 추가하고 있어요.',
     },
   },
   en: {
     badge: 'Bundle Categories',
     title: (
       <>
-        Learn Spanish with <span className="text-[#5B8A61]">Diverse Bundles</span>
+        Learn Japanese with <span className="text-[#5B8A61]">Diverse Bundles</span>
       </>
     ),
     description: 'From travel to business, choose bundles that fit your situation and learn systematically.',
@@ -53,7 +53,7 @@ const translations = {
     items: 'Items',
     moreBundles: {
       title: 'Discover more bundles!',
-      desc: 'LangBridge is constantly adding new learning content.',
+      desc: 'NihonLingo is constantly adding new learning content.',
     },
   },
 } satisfies Record<Language, Record<string, React.ReactNode | { title: string; desc: string }>>;

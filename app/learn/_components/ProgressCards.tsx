@@ -52,11 +52,11 @@ const previewCopy = {
       ['정답률', '86%'],
     ],
     words: [
-      ['pedir', '주문하다'],
-      ['delicioso', '맛있는'],
-      ['el menu', '메뉴'],
-      ['la cuenta', '계산서'],
-      ['gracias', '고마워요'],
+      ['注文する', '주문하다'],
+      ['おいしい', '맛있는'],
+      ['メニュー', '메뉴'],
+      ['お会計', '계산서'],
+      ['ありがとう', '고마워요'],
     ],
   },
   en: {
@@ -69,11 +69,11 @@ const previewCopy = {
       ['Practice Accuracy', '86%'],
     ],
     words: [
-      ['pedir', 'to order'],
-      ['delicioso', 'delicious'],
-      ['el menu', 'the menu'],
-      ['la cuenta', 'the bill'],
-      ['gracias', 'thank you'],
+      ['注文する', 'to order'],
+      ['おいしい', 'delicious'],
+      ['メニュー', 'the menu'],
+      ['お会計', 'the bill'],
+      ['ありがとう', 'thank you'],
     ],
   },
 };

@@ -12,18 +12,18 @@ type DisplayLanguage = 'ko' | 'en';
 const anonymousCopy = {
   ko: {
     hero: {
-      eyebrow: 'HolaLingo와 함께 학습하기',
+      eyebrow: 'NihonLingo와 함께 학습하기',
       title: (
         <>
-          Learn Spanish,
+          Learn Japanese,
           <br />
           the natural and cozy way.
         </>
       ),
-      description: '짧은 레슨, 실제 대화, 스마트 복습으로 스페인어를 자연스럽게 익혀보세요.',
+      description: '짧은 레슨, 실제 대화, 스마트 복습으로 일본어를 자연스럽게 익혀보세요.',
       cta: '번들 둘러보기',
       lovedBy: '10,000명 이상의 학습자가 함께해요',
-      imageAlt: '햇살이 드는 창가에서 스페인어를 공부하는 학습자',
+      imageAlt: '햇살이 드는 창가에서 일본어를 공부하는 학습자',
       phraseMeaning: '좋은 아침!',
     },
     lesson: {
@@ -36,17 +36,17 @@ const anonymousCopy = {
         </>
       ),
       prompt: '빈칸 채우기',
-      translation: 'Maria가 커피를 주문합니다.',
+      translation: '마리아가 커피를 주문합니다.',
       options: [
-        ['libro', '책'],
-        ['cafe', '커피'],
-        ['casa', '집'],
+        ['本', '책'],
+        ['コーヒー', '커피'],
+        ['家', '집'],
       ],
-      correct: '정답이에요!',
+      correct: '正解！',
       feedback: '잘했어요!',
     },
     cycle: {
-      title: 'HolaLingo로 학습하는 방법',
+      title: 'NihonLingo로 학습하는 방법',
       description: '학습, 연습, 복습이 자연스럽게 이어지는 간단한 흐름입니다.',
       steps: [
         { title: '1. 읽고 듣기', desc: '실제 대화와 이야기를 맥락 속에서 익혀요.' },
@@ -76,7 +76,7 @@ const anonymousCopy = {
         <>
           Start your first
           <br />
-          Spanish bundle today.
+          Japanese bundle today.
         </>
       ),
       description: '짧은 레슨, 스마트 복습, 그리고 실제 성장을 경험해보세요. 첫 걸음부터 함께할게요.',
@@ -84,15 +84,15 @@ const anonymousCopy = {
       secondary: '로그인',
       note: '계정을 만들면 학습 진행이 자동으로 저장됩니다.',
       benefits: ['무료로 시작', '언제든 연습', '몇 분 만에 시작'],
-      imageAlt: '스페인어 학습을 시작하라고 안내하는 HolaLingo 캐릭터',
+      imageAlt: '일본어 학습을 시작하라고 안내하는 NihonLingo 캐릭터',
     },
   },
   en: {
     hero: {
-      eyebrow: 'Learn with HolaLingo',
+      eyebrow: 'Learn with NihonLingo',
       title: (
         <>
-          Learn Spanish,
+          Learn Japanese,
           <br />
           the natural and cozy way.
         </>
@@ -100,7 +100,7 @@ const anonymousCopy = {
       description: 'Short lessons, real conversations, and smart review help you learn and remember.',
       cta: 'Explore Bundles',
       lovedBy: 'Loved by 10,000+ learners',
-      imageAlt: 'Spanish learner studying near a sunny window',
+      imageAlt: 'Japanese learner studying near a sunny window',
       phraseMeaning: 'Good morning!',
     },
     lesson: {
@@ -115,15 +115,15 @@ const anonymousCopy = {
       prompt: 'Fill in the blank',
       translation: 'Maria orders a coffee.',
       options: [
-        ['libro', 'book'],
-        ['cafe', 'coffee'],
-        ['casa', 'house'],
+        ['本', 'book'],
+        ['コーヒー', 'coffee'],
+        ['家', 'house'],
       ],
-      correct: '¡Correcto!',
+      correct: '正解！',
       feedback: 'Great job!',
     },
     cycle: {
-      title: 'How You Learn with HolaLingo',
+      title: 'How You Learn with NihonLingo',
       description: 'Learn, practice, and review in a simple cycle that sticks.',
       steps: learningCycleSteps.map((step) => ({ title: step.title, desc: step.desc })),
     },
@@ -148,7 +148,7 @@ const anonymousCopy = {
         <>
           Start your first
           <br />
-          Spanish lesson today.
+          Japanese lesson today.
         </>
       ),
       description: "Short lessons, smart review, and real progress. We'll be with you every step of the way.",
@@ -156,7 +156,7 @@ const anonymousCopy = {
       secondary: 'Log in',
       note: 'Create your account and keep your progress synced.',
       benefits: ['Free to start', 'Practice anytime', 'Start in minutes'],
-      imageAlt: 'HolaLingo character inviting learners to start Spanish lessons',
+      imageAlt: 'NihonLingo character inviting learners to start Japanese lessons',
     },
   },
 };
@@ -214,7 +214,7 @@ function AnonymousHeroSection({ language }: { language: DisplayLanguage }) {
         <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#fffdfa] to-transparent dark:from-zinc-900" />
         <div className="absolute left-8 top-16 w-56 rounded-xl border border-white/70 bg-white/90 p-5 shadow-xl backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90">
           <div className="mb-3 flex items-center justify-between">
-            <strong className="font-serif text-lg">¡Buenos dias!</strong>
+            <strong className="font-serif text-lg">おはようございます！</strong>
             <Volume2 className="h-4 w-4 text-zinc-500 dark:text-zinc-400" />
           </div>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.phraseMeaning}</p>
@@ -248,7 +248,7 @@ function LessonPreviewSection({ language }: { language: DisplayLanguage }) {
       </div>
       <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/20">
         <p className="mb-5 text-xs text-zinc-500 dark:text-zinc-400">{t.prompt}</p>
-        <p className="font-serif text-2xl">Maria pide un ________.</p>
+        <p className="font-serif text-2xl">マリアさんは ____ を注文します。</p>
         <p className="mt-2 text-zinc-500 dark:text-zinc-400">{t.translation}</p>
         <div className="mt-7 grid gap-3 sm:grid-cols-3">
           {t.options.map(([word, meaning], index) => (

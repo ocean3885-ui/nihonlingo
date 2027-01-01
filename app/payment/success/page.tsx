@@ -223,7 +223,7 @@ function SuccessContent() {
           {isKorean ? '결제가 완료되었습니다!' : 'Payment complete!'}
         </h2>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-          {isKorean ? '홀라링고 프리미엄 구독이 활성화되었습니다.' : 'Your HolaLingo Premium subscription is active.'}
+          {isKorean ? '니혼링고 프리미엄 구독이 활성화되었습니다.' : 'Your NihonLingo Premium subscription is active.'}
         </p>
 
         {paymentData?.provider === 'paddle' ? (
@@ -272,7 +272,7 @@ function SuccessContent() {
             className="flex w-full h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 px-6 text-sm font-bold text-white shadow-md transition-all duration-300 hover:shadow-lg hover:shadow-emerald-700/20"
           >
             <BookOpen className="h-4 w-4" />
-            {isKorean ? '스페인어 학습하러 가기' : 'Start learning Spanish'}
+            {isKorean ? '일본어 학습하러 가기' : 'Start learning Japanese'}
           </Link>
         </motion.div>
       </motion.div>

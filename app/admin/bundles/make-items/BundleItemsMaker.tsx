@@ -197,12 +197,17 @@ function buildSourceJson(
 function buildPrompt(
   category: Category | undefined
 ) {
-  return `You are creating Spanish learning bundles for the category "${category?.name_en || category?.name || ''}".
+  return `You are creating Japanese learning bundles for the category "${category?.name_en || category?.name || ''}".
 
 Review the attached reference file containing bundles that are already registered or waiting for registration.
-Using that file as context, create new bundles with distinct topics, English titles, English descriptions, and Spanish sentences.
+Using that file as context, create new bundles with distinct topics, English titles, English descriptions, and natural Japanese sentences.
 Do not repeat existing bundle topics, titles, or exact sentences from the attached file.
-Include Korean and English translations for the bundle title, description, and every Spanish sentence.
+Include Korean and English translations for the bundle title, description, and every Japanese sentence.
+For every Japanese sentence, also include:
+- "reading": full hiragana reading
+- "romaji": natural romanized pronunciation
+- "ruby_tokens": ordered furigana segments (e.g. [{"surface":"今日","reading":"きょう"},{"surface":"は"}]) whose concatenated "surface" values equal "sentence"
+- "scramble_chunks": ordered bunsetsu phrase array for sentence scramble exercises
 Each generated bundle must use one of the two payload shapes below.
 
 Standard bundle:
@@ -213,7 +218,18 @@ Standard bundle:
   "description_en": "English description",
   "items": [
     {
-      "sentence": "Spanish sentence",
+      "sentence": "私は朝にコーヒーを飲みます。",
+      "reading": "わたしはあさにコーヒーをのみます。",
+      "romaji": "watashi wa asa ni koohii o nomimasu.",
+      "ruby_tokens": [
+        { "surface": "私", "reading": "わたし" },
+        { "surface": "は" },
+        { "surface": "朝", "reading": "あさ" },
+        { "surface": "にコーヒーを" },
+        { "surface": "飲", "reading": "の" },
+        { "surface": "みます。" }
+      ],
+      "scramble_chunks": ["私は", "朝に", "コーヒーを", "飲みます。"],
       "translation": "한국어 문장 번역",
       "translation_en": "English sentence translation"
     }
@@ -228,13 +244,19 @@ Conversation bundle:
   "description_en": "English description",
   "type": "conversation",
   "speakers": [
-    { "key": "a", "name": "María", "role": "guest" },
-    { "key": "b", "name": "Carlos", "role": "host" }
+    { "key": "a", "name": "ユキ", "role": "guest" },
+    { "key": "b", "name": "ケンジ", "role": "host" }
   ],
   "items": [
     {
       "speaker": "a",
-      "sentence": "Spanish sentence",
+      "sentence": "Japanese sentence",
+      "reading": "Full hiragana reading",
+      "romaji": "Romanized pronunciation",
+      "ruby_tokens": [
+        { "surface": "漢字", "reading": "かんじ" }
+      ],
+      "scramble_chunks": ["文節1", "文節2"],
       "translation": "한국어 문장 번역",
       "translation_en": "English sentence translation"
     }
@@ -692,7 +714,7 @@ export default function BundleItemsMaker({
         <section className="space-y-4">
           <div>
             <h2 className="text-lg font-extrabold text-gray-900 dark:text-white">기존 등록 번들</h2>
-            <p className="text-xs text-gray-500">화면에는 요약만 표시하며, 복사 자료에는 전체 스페인어 문장이 포함됩니다.</p>
+            <p className="text-xs text-gray-500">화면에는 요약만 표시하며, 복사 자료에는 전체 일본어 문장이 포함됩니다.</p>
           </div>
           {isLoading ? (
             <LoadingPanel />

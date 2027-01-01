@@ -654,19 +654,19 @@ export default function BundleDetail({
     const bundleImageUrl = bundle.image_url || bundle.thumbnail_url || '';
     const fixedBlogTitle = `${bundle.title} — 문장·문법 해설`;
 
-    const promptText = `HolaLingo 스페인어 학습 번들 「${bundle.title}」의 문장·문법 상세 해설 블로그 신규 글 JSON을 생성해줘.
+    const promptText = `NihonLingo 일본어 학습 번들 「${bundle.title}」의 문장·문법 상세 해설 블로그 신규 글 JSON을 생성해줘.
 
 역할:
 
-* 너는 한국어 사용자를 대상으로 스페인어 학습 콘텐츠를 쓰는 에디터야.
+* 너는 한국어 사용자를 대상으로 일본어 학습 콘텐츠를 쓰는 에디터야.
 * 초보 학습자가 모바일에서도 빠르게 읽고 각 문장의 어순·문법 핵심만 직관적으로 이해할 수 있도록 군더더기 없이 콤팩트하게 작성해야 해.
-* 스페인어 예문과 문법 설명은 철자와 악센트(á, é, í, ó, ú, ñ, ¿, ¡)까지 정확하고 자연스러워야 해.
+* 일본어 예문, 한자 읽기(히라가나), 문법 설명은 정확하고 자연스러워야 해.
 
 대상 번들 정보:
 
 * 번들 ID (bundleId): ${bundle.id}
 * 번들 제목: ${bundle.title}${bundle.title_en ? ` (${bundle.title_en})` : ''}
-* 번들 설명: ${bundle.description || '스페인어 회화 표현 묶음'}
+* 번들 설명: ${bundle.description || '일본어 회화 표현 묶음'}
 * 카테고리: ${bundle.bundle_category?.name || '일반 회화'}
 * 난이도: ${levelInfo.label} (${levelInfo.shortLabel})
 * 번들 대표 이미지 URL: ${bundleImageUrl}
@@ -679,13 +679,13 @@ ${sentenceLines}
 
 * bundleId는 반드시 "${bundle.id}"로 고정 (블로그 글 생성 시 해당 번들과 자동 연결됨)
 * title은 번들 제목과 일치하도록 반드시 "${fixedBlogTitle}"로 고정
-* category는 반드시 아래 스키마와 동일하게 { "slug": "bundle-guide", "name": "번들문장해설", "description": "HolaLingo 학습 번들의 문장 구조와 핵심 문법을 콤팩트하게 풀이한 해설" }로 고정
+* category는 반드시 아래 스키마와 동일하게 { "slug": "bundle-guide", "name": "번들문장해설", "description": "NihonLingo 학습 번들의 문장 구조와 핵심 문법을 콤팩트하게 풀이한 해설" }로 고정
 * slug는 영문 소문자 kebab-case로 작성하고, 영문 소문자, 숫자, 하이픈만 사용
 * canonicalUrl은 반드시 "/blog/{slug}" 형식
 * status는 "published"
 * imageUrl과 ogImageUrl은 번들 대표 이미지 URL인 "${bundleImageUrl}"을 그대로 사용
 * description은 블로그 카드와 상세 상단에 보이는 독자 친화 요약으로 작성 (80~140자 권장)
-* seoTitle은 검색 유입을 고려해 핵심 스페인어 표현/문법 키워드가 드러나도록 25~55자로 작성 (title과 다르게 검색 친화적으로 작성)
+* seoTitle은 검색 유입을 고려해 핵심 일본어 표현/문법 키워드가 드러나도록 25~55자로 작성 (title과 다르게 검색 친화적으로 작성)
 * seoDescription은 검색 결과 노출을 고려한 메타 설명으로 작성 (80~140자 권장)
 * tags는 4~6개 (번들 주제/카테고리 관련 태그 포함, 각 tag.slug는 영문 소문자 kebab-case, tag.name은 한국어 태그명)
 * readingMinutes는 3~6 사이의 정수
@@ -697,11 +697,11 @@ ${sentenceLines}
 * 글 제목과 동일한 # H1 제목은 생략하고, ## 대제목과 ### 문장 소제목으로만 구성할 것
 * 본문 구성은 아래 2단계로 간결하고 콤팩트하게 작성할 것:
   1. **핵심 문법·어순 포인트 요약 (##)**: 이 번들 문장들을 이해하는 데 꼭 필요한 핵심 패턴 1~2가지를 인용구(> )와 짧은 설명(2~3문장)으로 요약
-  2. **문장별 콤팩트 해설 (##)**: 수록된 모든 문장을 순서대로 다루되, 각 문장(### 번호. 스페인어 문장)마다 아래 2~3줄 불릿으로만 짧고 명확하게 정리 (장황한 줄글 금지)
+  2. **문장별 콤팩트 해설 (##)**: 수록된 모든 문장을 순서대로 다루되, 각 문장(### 번호. 일본어 문장)마다 아래 2~3줄 불릿으로만 짧고 명확하게 정리 (장황한 줄글 금지)
      - **뜻**: 자연스러운 한국어 의미
      - **어순·구조**: \`어절 단위로 쪼개어\` 의미 연결
-     - **핵심 포인트**: 동사 변화·전치사·대명사 등 퀴즈/어순 배열에서 헷갈리기 쉬운 핵심 1줄 팁
-* 스페인어 핵심 단어나 어절은 인라인 코드(\`표현\`)로 감싸 강조하고, 중요 키워드는 굵게(**강조**) 표시
+     - **핵심 포인트**: 조사·활용·경어 등 퀴즈/어순 배열에서 헷갈리기 쉬운 핵심 1줄 팁
+* 일본어 핵심 단어나 어절은 인라인 코드(\`표현\`)로 감싸 강조하고, 중요 키워드는 굵게(**강조**) 표시
 * JSON 문자열 내부이므로 content.body의 줄바꿈은 반드시 \\n으로 이스케이프하고, 내부 큰따옴표는 \\"로 이스케이프할 것
 
 출력 규칙:
@@ -714,30 +714,30 @@ ${sentenceLines}
 스키마:
 {
     "bundleId": "${bundle.id}",
-    "slug": "spanish-bundle-grammar-guide-example",
+    "slug": "japanese-bundle-grammar-guide-example",
     "title": "${fixedBlogTitle}",
-    "description": "이 번들에 수록된 스페인어 회화 표현들의 어순 구조와 핵심 문법 포인트를 문장별로 간결하게 정리했습니다.",
+    "description": "이 번들에 수록된 일본어 회화 표현들의 어순 구조와 핵심 문법 포인트를 문장별로 간결하게 정리했습니다.",
     "category": {
         "slug": "bundle-guide",
         "name": "번들문장해설",
-        "description": "HolaLingo 학습 번들의 문장 구조와 핵심 문법을 콤팩트하게 풀이한 해설"
+        "description": "NihonLingo 학습 번들의 문장 구조와 핵심 문법을 콤팩트하게 풀이한 해설"
     },
     "tags": [
-        { "slug": "spanish-beginner", "name": "스페인어 초보" },
-        { "slug": "spanish-conversation", "name": "스페인어 회화" },
-        { "slug": "spanish-grammar", "name": "스페인어 문법" },
-        { "slug": "spanish-word-order", "name": "스페인어 어순" }
+        { "slug": "japanese-beginner", "name": "일본어 초보" },
+        { "slug": "japanese-conversation", "name": "일본어 회화" },
+        { "slug": "japanese-grammar", "name": "일본어 문법" },
+        { "slug": "japanese-word-order", "name": "일본어 어순" }
     ],
     "imageUrl": "${bundleImageUrl}",
     "readingMinutes": 4,
     "status": "published",
-    "seoTitle": "스페인어 필수 회화 문장 문법·어순 핵심 해설",
-    "seoDescription": "실전 스페인어 회화 문장의 동사 변화, 대명사 위치, 어순 규칙을 문장별 콤팩트 해설로 빠르게 익혀 보세요.",
+    "seoTitle": "일본어 필수 회화 문장 문법·어순 핵심 해설",
+    "seoDescription": "실전 일본어 회화 문장의 조사, 활용형, 어순 규칙을 문장별 콤팩트 해설로 빠르게 익혀 보세요.",
     "ogImageUrl": "${bundleImageUrl}",
-    "canonicalUrl": "/blog/spanish-bundle-grammar-guide-example",
+    "canonicalUrl": "/blog/japanese-bundle-grammar-guide-example",
     "content": {
         "format": "markdown",
-        "body": "이번 번들의 문장들이 어떤 어순과 문법 규칙으로 만들어졌는지 핵심만 빠르게 짚어봅니다. 구조를 이해하면 **단어 배열**과 **빈칸 채우기** 연습이 훨씬 쉬워집니다.\\n\\n## 핵심 문법 포인트\\n\\n> 목적격 대명사(\`me\`, \`te\`, \`lo\`)는 활용된 동사 바로 앞에 위치합니다.\\n\\n스페인어 요청문은 **누구에게(대명사) + 동사 + 무엇을(목적어)** 순서로 이어지는 경우가 많습니다. 전치사 \`para\` 뒤에 동사원형을 붙이면 '~하기 위해'라는 목적을 간단히 표현할 수 있습니다.\\n\\n---\\n\\n## 문장별 핵심 해설\\n\\n### 1. ¿Me pone un café con leche, por favor?\\n\\n- **뜻:** 카페콘레체 한 잔 주시겠어요?\\n- **어순·구조:** \`¿Me\` (저에게) + \`pone\` (내어 주다) + \`un café con leche\` (우유 넣은 커피 한 잔을) + \`por favor?\` (부탁합니다)\\n- **핵심 포인트:** \`poner\`(놓다·내어 주다)의 정중한 3인칭 단수형 \`pone\` 앞에 간접목적격 대명사 \`me\`를 붙여 주문할 때 가장 자연스럽게 쓰는 표현입니다.\\n\\n### 2. ¿Para tomar aquí o para llevar?\\n\\n- **뜻:** 드시고 가시나요, 포장하시나요?\\n- **어순·구조:** \`¿Para tomar aquí\` (여기서 마시기 위해) + \`o\` (또는) + \`para llevar?\` (가져가기 위해)\\n- **핵심 포인트:** 전치사 \`para\` 뒤에는 변형하지 않은 **동사원형**(\`tomar\`, \`llevar\`)이 바로 옵니다."
+        "body": "이번 번들의 문장들이 어떤 어순과 문법 규칙으로 만들어졌는지 핵심만 빠르게 짚어봅니다. 구조를 이해하면 **단어 배열**과 **빈칸 채우기** 연습이 훨씬 쉬워집니다.\\n\\n## 핵심 문법 포인트\\n\\n> 일본어는 한국어와 어순이 매우 비슷하며, 명사 뒤의 조사(\`は\`, \`を\`, \`に\`)가 문장 속 역할을 결정합니다.\\n\\n주문이나 요청 문장에서는 \`〜をお願いします\`(〜을/를 부탁합니다) 패턴을 쓰면 정중하고 자연스럽게 의사를 전달할 수 있습니다.\\n\\n---\\n\\n## 문장별 핵심 해설\\n\\n### 1. カフェラテを一つお願いします。\\n\\n- **뜻:** 카페라테 한 잔 부탁드립니다.\\n- **어순·구조:** \`カフェラテを\` (카페라테를) + \`一つ\` (하나) + \`お願いします。\` (부탁드립니다)\\n- **핵심 포인트:** 목적어 조사 \`を\` 뒤에 수량사 \`一つ\`(ひとつ)를 바로 붙여 주문할 때 가장 자주 쓰는 패턴입니다."
     }
 }`;
 
@@ -1078,7 +1078,7 @@ ${sentenceLines}
                       type="text"
                       value={editForm.blog_post_slug || ''}
                       onChange={(e) => setEditForm({ ...editForm, blog_post_slug: e.target.value })}
-                      placeholder="또는 블로그 slug 직접 입력 (예: spanish-cafe-order-grammar)"
+                      placeholder="또는 블로그 slug 직접 입력 (예: japanese-cafe-order-grammar)"
                       className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 focus:border-blue-400 dark:focus:border-blue-500 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
                     />
                   </div>
@@ -1260,7 +1260,7 @@ ${sentenceLines}
                   </div>
                   <div className="flex flex-col">
                     <span className="text-gray-400 dark:text-gray-500 font-bold mb-1 uppercase tracking-widest text-[10px]">언어</span>
-                    <span className="font-bold text-gray-900 dark:text-gray-100">Spanish</span>
+                    <span className="font-bold text-gray-900 dark:text-gray-100">Japanese</span>
                   </div>
                 </div>
                 <div className="mt-6 pt-6 border-t border-gray-50 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

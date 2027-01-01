@@ -59,7 +59,8 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "var(--font-noto)", "ui-sans-serif", "system-ui"],
+        sans: ["var(--font-inter)", "var(--font-noto)", "var(--font-noto-jp)", "ui-sans-serif", "system-ui"],
+        jp: ["var(--font-noto-jp)", "var(--font-noto)", "ui-sans-serif", "system-ui"],
       },
     },
   },

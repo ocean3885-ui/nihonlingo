@@ -40,7 +40,7 @@ export default async function RefundPolicyPage() {
 
   return (
     <article className="mx-auto max-w-3xl py-8 sm:py-12">
-      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">HolaLingo</p>
+      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">NihonLingo</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">{t.title}</h1>
       <p className="mt-2 text-xs text-zinc-400">{t.updated}</p>
       <p className="mt-7 text-sm leading-7 text-zinc-600 dark:text-zinc-300">{t.intro}</p>

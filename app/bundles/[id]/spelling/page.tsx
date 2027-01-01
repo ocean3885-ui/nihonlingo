@@ -19,6 +19,9 @@ interface BundleSpellingItem {
   bundleItemId: string;
   wordId: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlptLevel?: string | null;
   meaning: string;
   langCode: string;
   audioUrl?: string | null;
@@ -51,7 +54,8 @@ export default async function BundleSpellingPage({ params, searchParams }: Bundl
 
   const spellingItems: BundleSpellingItem[] = getPracticeWordTargets(items, 'spelling', language, studyWordIds).map(({ word, bundleItemId, meaning, audioUrl }) => ({
     id: String(word.id), progressId: String(word.id), bundleItemId, wordId: Number(word.id),
-    word: word.word, meaning, langCode: word.lang_code || 'es', audioUrl: getPublicUrl(audioUrl),
+    word: word.word, reading: word.reading ?? null, romaji: word.romaji ?? null, jlptLevel: word.jlpt_level ?? null,
+    meaning, langCode: word.lang_code || 'ja', audioUrl: getPublicUrl(audioUrl),
   }));
   const [progress, wordInteractions] = await Promise.all([
     getBundleProgressSummary(user?.id, bundle.id, items.length),

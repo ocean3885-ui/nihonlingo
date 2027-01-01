@@ -11,7 +11,7 @@ interface Props {
 
 const translations = {
   ko: {
-    tagline: '가장 아늑한 스페인어 학습.',
+    tagline: '가장 아늑한 일본어 학습.',
     description: '짧은 레슨, 따뜻한 이야기, 생생한 표현.',
     learn: 'LEARN',
     learnHome: 'Learn Home',
@@ -30,7 +30,7 @@ const translations = {
     feedback: 'Feedback',
     contact: 'Contact',
     about: 'ABOUT',
-    aboutHolaLingo: 'About HolaLingo',
+    aboutNihonLingo: 'About NihonLingo',
     ourStory: 'Our Story',
     blog: 'Blog',
     terms: 'Terms',
@@ -45,7 +45,7 @@ const translations = {
     address: '39 Samdeok-ro, Sasang-gu, Republic of Korea',
   },
   en: {
-    tagline: 'Learn Spanish, the cozy way.',
+    tagline: 'Learn Japanese, the cozy way.',
     description: 'Small lessons, warm stories, real expressions.',
     learn: 'LEARN',
     learnHome: 'Learn Home',
@@ -64,7 +64,7 @@ const translations = {
     feedback: 'Feedback',
     contact: 'Contact',
     about: 'ABOUT',
-    aboutHolaLingo: 'About HolaLingo',
+    aboutNihonLingo: 'About NihonLingo',
     ourStory: 'Our Story',
     blog: 'Blog',
     terms: 'Terms',
@@ -105,14 +105,14 @@ export default function Footer({ language = 'ko' }: Props) {
                 <div className="relative h-8 w-9 overflow-hidden rounded-sm shadow-sm">
                   <Image
                     src="/images/logo_bg.png"
-                    alt="HolaLingo Logo"
+                    alt="NihonLingo Logo"
                     fill
                     className="object-cover"
                     sizes="36px"
                   />
                 </div>
                 <span className="text-2xl font-bold tracking-tight text-white group-hover:text-emerald-300 transition-colors">
-                  HolaLingo
+                  NihonLingo
                 </span>
               </Link>
 
@@ -202,7 +202,7 @@ export default function Footer({ language = 'ko' }: Props) {
                 {t.about}
               </h3>
               <ul className="space-y-2 text-sm text-[#eae6df]/85">
-                <li><Link href="/about" className="hover:text-white hover:underline transition-colors">{t.aboutHolaLingo}</Link></li>
+                <li><Link href="/about" className="hover:text-white hover:underline transition-colors">{t.aboutNihonLingo}</Link></li>
                 <li><Link href="/about#mission" className="hover:text-white hover:underline transition-colors">{t.ourStory}</Link></li>
                 <li><Link href="/blog" className="hover:text-white hover:underline transition-colors">{t.blog}</Link></li>
               </ul>
@@ -215,7 +215,7 @@ export default function Footer({ language = 'ko' }: Props) {
         {/* 하단 바 */}
         <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row gap-4 justify-between items-center text-xs text-[#eae6df]/75">
           <div className="flex flex-col items-center sm:items-start gap-1.5">
-            <p>&copy; {year} HolaLingo. All rights reserved.</p>
+            <p>&copy; {year} NihonLingo. All rights reserved.</p>
             <div className="flex flex-col items-center sm:items-start md:flex-row md:flex-wrap md:items-center gap-x-2 gap-y-1 text-[#eae6df]/60">
               <span>{t.company}</span>
               <span className="hidden md:inline text-[#eae6df]/25" aria-hidden="true">&middot;</span>

@@ -82,6 +82,9 @@ export default async function BundleWordFillPage({ params, searchParams }: Bundl
       return {
         id: item.id,
         sentence: sentence.sentence,
+        rubyTokens: sentence.ruby_tokens ?? null,
+        reading: sentence.reading ?? null,
+        romaji: sentence.romaji ?? null,
         translation: (language === 'en' ? sentence.translation_en : sentence.translation) || sentence.translation || '',
         audioUrl: item.audio_url || sentence.audio_url || null,
         targetWord,

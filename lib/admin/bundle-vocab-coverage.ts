@@ -13,12 +13,20 @@ export const DEFAULT_OVERUSED_LIMIT = 300;
 
 export const VOCAB_LEVEL_BAND_OPTIONS: { value: VocabLevelBand; label: string }[] = [
   { value: 'all', label: '전체 난이도' },
-  { value: 'beginner_a1', label: '입문~A1' },
-  { value: 'a2_b1', label: 'A2~B1' },
-  { value: 'b2_plus', label: 'B2+' },
+  { value: 'beginner_a1', label: '입문~N5' },
+  { value: 'a2_b1', label: 'N4~N3' },
+  { value: 'b2_plus', label: 'N2~N1' },
 ];
 
 export const FUNCTION_ONLY_POS = new Set(['det', 'prep', 'conj', 'pron']);
+
+const JAPANESE_CHAR_REGEX = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF々ヶ]/;
+const JAPANESE_STOPWORDS = new Set([
+  'は', 'が', 'を', 'に', 'へ', 'で', 'と', 'も', 'の', 'か', 'ね', 'よ', 'な', 'わ', 'や',
+  'から', 'まで', 'より', 'けど', 'ので', 'のに', 'です', 'ます', 'でした', 'ました',
+  'ません', 'ない', 'たい', 'てる', 'ている', 'これ', 'それ', 'あれ', 'この', 'その', 'あの',
+  'ここ', 'そこ', 'あそこ', '私', 'わたし', 'あなた', '彼', '彼女', 'ください', 'する', 'いる', 'ある',
+]);
 
 const SPANISH_STOPWORDS = new Set([
   'para', 'como', 'pero', 'más', 'este', 'esta', 'estos', 'estas', 'esto',
@@ -147,7 +155,7 @@ export function buildVocabularyGuidanceSuffix(options: {
 
   if (options.includeUnderused && options.underusedCount > 0) {
     rules.push(
-      '- 첨부 JSON에 "underusedWords"가 있으면, 이번 번들 주제와 자연스럽게 어울리는 단어를 골라 문장에 녹여 주세요(가능하면 3~8개, 어울리는 단어가 적으면 더 적어도 되며 억지 문장은 절대 만들지 마세요). 시제·인칭·성수 등 자연스러운 스페인어 활용형으로 사용하면 됩니다.'
+      '- 첨부 JSON에 "underusedWords"가 있으면, 이번 번들 주제와 자연스럽게 어울리는 단어를 골라 문장에 녹여 주세요(가능하면 3~8개, 어울리는 단어가 적으면 더 적어도 되며 억지 문장은 절대 만들지 마세요). ます형·て형·た형 등 자연스러운 일본어 활용형으로 사용하면 됩니다.'
     );
   }
 
@@ -162,7 +170,7 @@ export function buildVocabularyGuidanceSuffix(options: {
   }
 
   rules.push(
-    '- 번들 난이도와 주제에 맞는 구체적이고 신선한 스페인어 표현·신규 어휘를 적극 활용해 주세요.'
+    '- 번들 난이도와 주제에 맞는 구체적이고 신선한 일본어 표현·신규 어휘를 적극 활용해 주세요.'
   );
 
   return `어휘 구성 가이드:\n${rules.join('\n')}`;
@@ -204,7 +212,50 @@ export function analyzeDraftVocabularyCoverage(
   matchedUnderusedWords: string[];
   estimatedNewTokens: string[];
 } {
-  const normalizedText = sentences.join(' ').toLowerCase();
+  const joinedText = sentences.join(' ');
+  const isJapanese = JAPANESE_CHAR_REGEX.test(joinedText);
+
+  if (isJapanese) {
+    const segmenter = new Intl.Segmenter('ja', { granularity: 'word' });
+    const tokenSet = new Set<string>();
+    for (const part of segmenter.segment(joinedText)) {
+      if (!part.isWordLike) continue;
+      const token = part.segment.trim();
+      if (token && JAPANESE_CHAR_REGEX.test(token)) {
+        tokenSet.add(token);
+      }
+    }
+
+    const existingWordSet = new Set<string>();
+    const matchedUnderusedSet = new Set<string>();
+
+    for (const entry of words) {
+      const normalizedWord = entry.word.trim();
+      if (!normalizedWord) continue;
+      existingWordSet.add(normalizedWord);
+
+      const functionOnly = Array.isArray(entry.pos) && isFunctionOnlyWord(entry.pos);
+      if (entry.sentenceCount >= 1 && entry.sentenceCount <= 2 && !functionOnly) {
+        if (joinedText.includes(normalizedWord)) {
+          matchedUnderusedSet.add(normalizedWord);
+        }
+      }
+    }
+
+    const estimatedNewSet = new Set<string>();
+    for (const token of tokenSet) {
+      if (token.length < 2) continue;
+      if (existingWordSet.has(token) || JAPANESE_STOPWORDS.has(token)) continue;
+      estimatedNewSet.add(token);
+    }
+
+    return {
+      matchedUnderusedWords: Array.from(matchedUnderusedSet).sort((a, b) => a.localeCompare(b, 'ja')),
+      estimatedNewTokens: Array.from(estimatedNewSet).sort((a, b) => a.localeCompare(b, 'ja')),
+    };
+  }
+
+  const normalizedText = joinedText.toLowerCase();
   const tokens = normalizedText.match(/[a-záéíóúüñ]+/g) || [];
   const tokenSet = new Set(tokens);
 

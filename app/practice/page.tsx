@@ -29,7 +29,7 @@ const practiceCopy = {
       </>
     ),
     heroDescription:
-      'HolaLingo의 연습 모드는 번들 학습 후 바로 이어집니다. 카드를 넘기고, 뜻을 고르고, 문장을 배열하고, 빈칸과 철자를 채우며 배운 표현을 오래 기억하게 도와줘요.',
+      'NihonLingo의 연습 모드는 번들 학습 후 바로 이어집니다. 카드를 넘기고, 뜻을 고르고, 문장을 배열하고, 빈칸과 철자를 채우며 배운 표현을 오래 기억하게 도와줘요.',
     primaryCta: '번들 선택하기',
     secondaryCta: '학습 홈으로',
     previewLabel: '오늘의 연습 흐름',
@@ -45,19 +45,19 @@ const practiceCopy = {
       flashcards: {
         label: 'Flashcards',
         title: '문장을 보고, 듣고, 뜻 떠올리기',
-        description: '스페인어 문장 카드를 넘기며 소리를 듣고, 카드를 뒤집어 뜻을 확인합니다.',
+        description: '일본어 문장 카드를 넘기며 소리를 듣고, 카드를 뒤집어 뜻을 확인합니다.',
         bestFor: '첫 복습, 빠른 워밍업',
       },
       quiz: {
         label: 'Sentence Quiz',
         title: '정답을 고르며 이해도 확인',
-        description: '스페인어 문장을 보고 자연스러운 해석이나 의미를 빠르게 선택합니다.',
+        description: '일본어 문장을 보고 자연스러운 해석이나 의미를 빠르게 선택합니다.',
         bestFor: '의미 확인, 짧은 테스트',
       },
       scramble: {
         label: 'Word Scramble',
         title: '문장 구조를 손으로 맞추기',
-        description: '흩어진 스페인어 단어를 올바른 순서로 배열하며 어순과 표현 패턴을 익힙니다.',
+        description: '흩어진 일본어 어절을 올바른 순서로 배열하며 어순과 표현 패턴을 익힙니다.',
         bestFor: '어순 연습, 문장 감각',
       },
       wordfill: {
@@ -84,7 +84,7 @@ const practiceCopy = {
       </>
     ),
     heroDescription:
-      'HolaLingo practice modes continue naturally after each bundle. Flip cards, choose meanings, arrange words, fill blanks, and spell what you learned.',
+      'NihonLingo practice modes continue naturally after each bundle. Flip cards, choose meanings, arrange words, fill blanks, and spell what you learned.',
     primaryCta: 'Choose a Bundle',
     secondaryCta: 'Learn Home',
     previewLabel: 'Today\'s practice flow',
@@ -100,19 +100,19 @@ const practiceCopy = {
       flashcards: {
         label: 'Flashcards',
         title: 'Read, listen, and recall meaning',
-        description: 'Flip sentence cards to hear Spanish first, then reveal the meaning when you are ready.',
+        description: 'Flip sentence cards to hear Japanese first, then reveal the meaning when you are ready.',
         bestFor: 'Warm-ups, quick review',
       },
       quiz: {
         label: 'Sentence Quiz',
         title: 'Check meaning fast',
-        description: 'Read a Spanish sentence and choose the natural translation or meaning.',
+        description: 'Read a Japanese sentence and choose the natural translation or meaning.',
         bestFor: 'Comprehension checks',
       },
       scramble: {
         label: 'Word Scramble',
         title: 'Build sentence order by hand',
-        description: 'Arrange shuffled Spanish words into the correct sentence and build a feel for structure.',
+        description: 'Arrange shuffled Japanese phrases into the correct sentence and build a feel for structure.',
         bestFor: 'Word order, sentence rhythm',
       },
       wordfill: {
@@ -124,7 +124,7 @@ const practiceCopy = {
       spelling: {
         label: 'Spelling',
         title: 'Assemble spelling from word pieces',
-        description: 'Use meaning and first-letter hints to choose chunks and complete the Spanish word.',
+        description: 'Use meaning and first-kana hints to choose tiles and complete the Japanese word.',
         bestFor: 'Vocabulary accuracy',
       },
     },
@@ -287,7 +287,7 @@ function PracticeFlowPreview({ language }: { language: DisplayLanguage }) {
       </div>
       <div className="mt-5 rounded-xl bg-white p-4 dark:bg-zinc-900">
         <div className="mb-3 flex items-center justify-between">
-          <strong className="font-serif text-lg">Tengo una pregunta.</strong>
+          <strong className="font-serif text-lg">質問があります。</strong>
           <Volume2 className="h-4 w-4 text-zinc-500" />
         </div>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -341,7 +341,7 @@ function PracticeModePreview({ mode, language }: { mode: PracticeModeId; languag
           <span className="text-[10px] font-black uppercase text-sky-600 dark:text-sky-300">Sentence</span>
           <Volume2 className="h-3.5 w-3.5 text-sky-500" />
         </div>
-        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">¿Como estas?</p>
+        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">お元気ですか？</p>
         <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
           {language === 'ko' ? '카드를 뒤집어 뜻 확인' : 'Flip to reveal meaning'}
         </p>
@@ -352,7 +352,7 @@ function PracticeModePreview({ mode, language }: { mode: PracticeModeId; languag
   if (mode === 'quiz') {
     return (
       <div className="mt-5 space-y-2 rounded-xl border border-violet-100 bg-violet-50/40 p-3 dark:border-violet-900/50 dark:bg-violet-950/20">
-        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">Necesito ayuda.</p>
+        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">助けが必要です。</p>
         <div className="rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#3f7d42] dark:bg-zinc-900 dark:text-emerald-300">
           {language === 'ko' ? '나는 도움이 필요해요.' : 'I need help.'}
         </div>
@@ -364,7 +364,7 @@ function PracticeModePreview({ mode, language }: { mode: PracticeModeId; languag
     return (
       <div className="mt-5 rounded-xl border border-orange-100 bg-orange-50/40 p-3 dark:border-orange-900/50 dark:bg-orange-950/20">
         <div className="flex flex-wrap gap-1.5">
-          {['Yo', 'quiero', 'practicar'].map((word) => (
+          {['私は', '練習', 'したいです'].map((word) => (
             <span key={word} className="rounded-md bg-white px-2 py-1 text-xs font-bold text-orange-700 dark:bg-zinc-900 dark:text-orange-200">
               {word}
             </span>
@@ -377,9 +377,9 @@ function PracticeModePreview({ mode, language }: { mode: PracticeModeId; languag
   if (mode === 'wordfill') {
     return (
       <div className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/40 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
-        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">Yo _____ cafe.</p>
+        <p className="font-serif text-base text-zinc-900 dark:text-zinc-50">コーヒーを _____ 。</p>
         <div className="mt-2 flex gap-1.5">
-          {['tomo', 'hablo'].map((word, index) => (
+          {['飲みます', '話します'].map((word, index) => (
             <span key={word} className={`rounded-md px-2 py-1 text-xs font-bold ${index === 0 ? 'bg-[#57985a] text-white' : 'bg-white text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'}`}>
               {word}
             </span>
@@ -395,7 +395,7 @@ function PracticeModePreview({ mode, language }: { mode: PracticeModeId; languag
         {language === 'ko' ? '뜻: 여행' : 'Meaning: trip'}
       </p>
       <div className="mt-2 flex gap-1.5">
-        {['via', 'je'].map((chunk) => (
+        {['りょ', 'こ', 'う'].map((chunk) => (
           <span key={chunk} className="rounded-md bg-white px-2 py-1 text-xs font-bold text-rose-700 dark:bg-zinc-900 dark:text-rose-200">
             {chunk}
           </span>
@@ -413,7 +413,7 @@ function MiniPracticePanel({ mode, language }: { mode: 'quiz' | 'scramble'; lang
           <HelpCircle className="h-4 w-4" />
           Sentence Quiz
         </div>
-        <p className="font-serif text-xl">Necesito ayuda.</p>
+        <p className="font-serif text-xl">助けが必要です。</p>
         <div className="mt-5 grid gap-2">
           {[
             language === 'ko' ? '나는 도움이 필요해요.' : 'I need help.',
@@ -442,7 +442,7 @@ function MiniPracticePanel({ mode, language }: { mode: 'quiz' | 'scramble'; lang
         {language === 'ko' ? '단어를 눌러 문장을 완성하세요.' : 'Tap words to build the sentence.'}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        {['Yo', 'quiero', 'practicar', 'espanol'].map((word, index) => (
+        {['私は', '日本語を', '練習', 'したいです'].map((word, index) => (
           <span
             key={word}
             className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-sm font-bold ${index < 2 ? 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-200' : 'border-zinc-200 bg-white text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-300'}`}

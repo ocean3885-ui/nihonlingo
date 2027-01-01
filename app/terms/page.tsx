@@ -5,7 +5,7 @@ const content = {
   ko: {
     title: '이용약관',
     updated: '시행일: 2026년 6월 23일',
-    intro: '본 약관은 랭브릿지가 제공하는 HolaLingo 서비스의 이용 조건을 정합니다.',
+    intro: '본 약관은 랭브릿지가 제공하는 NihonLingo 서비스의 이용 조건을 정합니다.',
     sections: [
       ['1. 서비스 이용', '회원은 계정 정보를 정확하게 관리해야 하며, 서비스를 관련 법령과 본 약관에 따라 이용해야 합니다. 계정 공유, 서비스의 무단 복제·배포, 비정상적인 접근은 제한될 수 있습니다.'],
       ['2. 프리미엄 구독', '프리미엄은 월간 또는 연간 단위로 제공되는 정기구독 상품입니다. 최초 결제가 승인되면 프리미엄 이용이 시작되며, 회원이 해지할 때까지 선택한 결제 주기에 따라 자동으로 갱신됩니다.'],
@@ -21,7 +21,7 @@ const content = {
   en: {
     title: 'Terms of Use',
     updated: 'Effective: June 23, 2026',
-    intro: 'These terms govern the use of the HolaLingo service provided by Langbridge.',
+    intro: 'These terms govern the use of the NihonLingo service provided by Langbridge.',
     sections: [
       ['1. Use of the service', 'Users must keep account information accurate and use the service in accordance with applicable law and these terms. Account sharing, unauthorized copying or distribution, and abusive access may be restricted.'],
       ['2. Premium subscription', 'Premium is a recurring subscription offered on a monthly or yearly basis. Premium access begins when the initial payment is approved and renews automatically at the selected interval until canceled.'],
@@ -42,7 +42,7 @@ export default async function TermsPage() {
 
   return (
     <article className="mx-auto max-w-3xl py-8 sm:py-12">
-      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">HolaLingo</p>
+      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">NihonLingo</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">{t.title}</h1>
       <p className="mt-2 text-xs text-zinc-400">{t.updated}</p>
       <p className="mt-7 text-sm leading-7 text-zinc-600 dark:text-zinc-300">{t.intro}</p>

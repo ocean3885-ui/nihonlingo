@@ -57,6 +57,10 @@ export async function PUT(request: NextRequest) {
     const {
       id,
       word,
+      reading,
+      romaji,
+      jlpt_level,
+      kanji_info,
       lang_code,
       pos,
       meaning_ko,
@@ -83,6 +87,10 @@ export async function PUT(request: NextRequest) {
 
     await updateWord(Number(id), {
       word: word !== undefined ? String(word).trim() : undefined,
+      reading: reading !== undefined ? (reading ? String(reading).trim() : null) : undefined,
+      romaji: romaji !== undefined ? (romaji ? String(romaji).trim() : null) : undefined,
+      jlptLevel: jlpt_level !== undefined ? (jlpt_level ? String(jlpt_level).trim().toUpperCase() : null) : undefined,
+      kanjiInfo: kanji_info !== undefined ? kanji_info : undefined,
       langCode: lang_code !== undefined ? String(lang_code).trim() : undefined,
       pos: pos !== undefined ? pos : undefined,
       meaning_ko: meaning_ko !== undefined ? meaning_ko : undefined,

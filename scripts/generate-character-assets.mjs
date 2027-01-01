@@ -173,7 +173,7 @@ const secretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVIC
 const bucket =
   process.env.SUPABASE_STORAGE_BUCKET ||
   process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET ||
-  'holalingo';
+  'nihonlingo';
 
 if (!supabaseUrl || !secretKey) {
   throw new Error(

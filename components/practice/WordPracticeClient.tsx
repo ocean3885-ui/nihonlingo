@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, ChevronRight, Volume2, RotateCcw } from 'lucide-react';
 import { CharacterAsset } from '@/components/assets/CharacterAsset';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
 import { MultipleChoiceQuestion } from '@/components/practice/MultipleChoiceQuestion';
 import { PracticeCountSelector, type PracticeCountValue } from '@/components/practice/PracticeCountSelector';
 import { PracticeCompletionActions } from '@/components/practice/PracticeCompletionActions';
@@ -204,7 +206,8 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
   const showAllCountOption = availableReviewCount <= initialItems.length;
 
   const currentItem = activeItems[currentIndex];
-  const spelling = useSpellingScramble(currentItem?.word || '');
+  const spellingTarget = currentItem?.reading?.trim() || currentItem?.word || '';
+  const spelling = useSpellingScramble(spellingTarget);
   const currentWordDetail = currentItem ? wordUsageDetails.find((detail) => detail.word_id === currentItem.id) : null;
   const progress = activeItems.length > 0 ? Math.round((currentIndex / activeItems.length) * 100) : 0;
 
@@ -577,7 +580,11 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
   const correctMeaning = (isEnglish ? currentItem?.meaning_en : currentItem?.meaning_ko) || currentItem?.meaning_ko || '';
   const posLabel = formatPos(currentItem.pos);
   const meaningWithPos = `${correctMeaning} ${posLabel}`.trim();
-  const wrongAnswer = currentItemMode === 'quiz' ? meaningWithPos : currentItem.word;
+  const wrongAnswer = currentItemMode === 'quiz'
+    ? meaningWithPos
+    : currentItem.reading && currentItem.reading !== currentItem.word
+      ? `${currentItem.word} (${currentItem.reading})`
+      : currentItem.word;
   const answeredCount = currentIndex + (isAnswered ? 1 : 0);
   const incorrectCount = Math.max(0, answeredCount - score);
 
@@ -586,10 +593,13 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
       {/* Audio element */}
       {audioSrc && <audio ref={audioRef} src={audioSrc} />}
 
-      <header className="mb-6 flex items-center justify-between">
+      <header className="mb-6 flex items-center justify-between gap-2">
         {bundleSession ? <Link href={returnHref} aria-label={returnLabel} className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ArrowLeft className="h-5 w-5" /></Link> : <button onClick={restart} className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><ArrowLeft className="h-5 w-5" /></button>}
         <span className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">{currentIndex + 1} / {activeItems.length}</span>
-        <PracticeScorePills correct={score} incorrect={incorrectCount} />
+        <div className="flex items-center gap-2">
+          <JapaneseDisplayToggle language={language} variant="compact" />
+          <PracticeScorePills correct={score} incorrect={incorrectCount} />
+        </div>
       </header>
 
       {bundleSession && <p className="mb-4 text-sm font-semibold">{bundleSession.title}</p>}
@@ -606,7 +616,9 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
             eyebrow={t.modeQuiz}
             question={
               <div className="flex flex-wrap items-baseline gap-2">
-                <h2 className="text-3xl font-bold leading-relaxed dark:text-zinc-50">{currentItem.word}</h2>
+                <h2 className="text-3xl font-bold leading-relaxed dark:text-zinc-50">
+                  <JapaneseText text={currentItem.word} reading={currentItem.reading} romaji={currentItem.romaji} />
+                </h2>
                 <span className="text-xs text-zinc-400 dark:text-zinc-500">{formatPos(currentItem.pos)}</span>
               </div>
             }
@@ -629,7 +641,7 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
             <SpellingScrambleQuestion
               eyebrow={t.modeSpelling}
               prompt={t.spellingPrompt}
-              answerPattern={currentItem.word}
+              answerPattern={spellingTarget}
               question={
                 <div className="flex flex-wrap items-baseline gap-2">
                   <h2 className="text-3xl font-bold leading-relaxed dark:text-zinc-50">{correctMeaning}</h2>
@@ -684,8 +696,12 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
               >
                 {!isFlipped ? (
                   <>
-                    <h2 className="text-4xl font-bold dark:text-zinc-50">{currentItem.word}</h2>
-                    <p className="mt-4 text-xs font-semibold text-[#3f8d54] dark:text-emerald-400 uppercase tracking-widest">{currentItem.lang_code}</p>
+                    <h2 className="text-4xl font-bold dark:text-zinc-50">
+                      <JapaneseText text={currentItem.word} reading={currentItem.reading} romaji={currentItem.romaji} />
+                    </h2>
+                    <p className="mt-4 text-xs font-semibold text-[#3f8d54] dark:text-emerald-400 uppercase tracking-widest">
+                      {currentItem.jlpt_level ? `JLPT ${currentItem.jlpt_level}` : currentItem.lang_code}
+                    </p>
                     <p className="mt-8 text-xs text-zinc-400 dark:text-zinc-500">{t.flipCardPrompt}</p>
                   </>
                 ) : (
@@ -735,7 +751,9 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
               <h3 className="text-lg font-bold">{isCorrect ? t.correct : t.wrong}</h3>
               {isCorrect ? (
                 <>
-                  <p className="mt-1 text-base font-bold select-all">{currentItem.word}</p>
+                  <p className="mt-1 text-base font-bold select-all">
+                    <JapaneseText text={currentItem.word} reading={currentItem.reading} romaji={currentItem.romaji} />
+                  </p>
                   <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{meaningWithPos}</p>
                 </>
               ) : (

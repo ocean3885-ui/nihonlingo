@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { formatWordMeaning, formatWordMeaningByPos } from '@/lib/word-meaning';
+import { normalizeRubyTokens, type RubyToken } from '@/lib/japanese/text';
 
 export type SupabaseWordSentenceMap = {
   id: number;
@@ -14,6 +15,9 @@ export type SentenceMappedWord = {
   word_id: number;
   used_as: string | null;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
   meaning_ko: string | null;
   meaning_en: string | null;
   pos: string[];
@@ -23,6 +27,9 @@ export type WordUsageSentence = {
   sentence_id: number;
   used_as: string | null;
   sentence: string;
+  ruby_tokens?: RubyToken[];
+  reading?: string | null;
+  romaji?: string | null;
   translation: string | null;
   translation_en: string | null;
   audio_url: string | null;
@@ -31,6 +38,11 @@ export type WordUsageSentence = {
 export type WordUsageDetail = {
   word_id: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
+  kanji_info?: unknown;
+  conjugations?: unknown;
   audio_url: string | null;
   meaning_ko: string | null;
   meaning_en: string | null;
@@ -50,7 +62,7 @@ export async function listWordsForSentences(sentenceIds: number[]): Promise<Sent
       sentence_id,
       word_id,
       used_as,
-      words:words(word, meaning_ko, meaning_en, pos)
+      words:words(word, reading, romaji, jlpt_level, meaning_ko, meaning_en, pos)
     `)
     .in('sentence_id', sentenceIds)
     .order('id', { ascending: true });
@@ -70,6 +82,9 @@ export async function listWordsForSentences(sentenceIds: number[]): Promise<Sent
       word_id: mapping.word_id,
       used_as: mapping.used_as,
       word: word.word,
+      reading: word.reading ?? null,
+      romaji: word.romaji ?? null,
+      jlpt_level: word.jlpt_level ?? null,
       meaning_ko: formatWordMeaningByPos(word.meaning_ko, pos),
       meaning_en: formatWordMeaningByPos(word.meaning_en, pos),
       pos,
@@ -87,6 +102,11 @@ export async function listWordUsageDetails(wordIds: number[]): Promise<WordUsage
     .select(`
       id,
       word,
+      reading,
+      romaji,
+      jlpt_level,
+      kanji_info,
+      conjugations,
       audio_url,
       meaning_ko,
       meaning_en,
@@ -99,6 +119,9 @@ export async function listWordUsageDetails(wordIds: number[]): Promise<WordUsage
         sentences (
           id,
           sentence,
+          ruby_tokens,
+          reading,
+          romaji,
           translation,
           translation_en,
           audio_url
@@ -116,6 +139,11 @@ export async function listWordUsageDetails(wordIds: number[]): Promise<WordUsage
   return (data || []).map((word) => ({
     word_id: word.id,
     word: word.word,
+    reading: word.reading ?? null,
+    romaji: word.romaji ?? null,
+    jlpt_level: word.jlpt_level ?? null,
+    kanji_info: word.kanji_info ?? null,
+    conjugations: word.conjugations ?? null,
     audio_url: word.audio_url ?? null,
     meaning_ko: formatWordMeaning(word.meaning_ko),
     meaning_en: formatWordMeaning(word.meaning_en),
@@ -130,6 +158,9 @@ export async function listWordUsageDetails(wordIds: number[]): Promise<WordUsage
         sentence_id: mapping.sentence_id,
         used_as: mapping.used_as,
         sentence: sentence.sentence,
+        ruby_tokens: normalizeRubyTokens(sentence.ruby_tokens),
+        reading: sentence.reading ?? null,
+        romaji: sentence.romaji ?? null,
         translation: sentence.translation ?? null,
         translation_en: sentence.translation_en ?? null,
         audio_url: sentence.audio_url ?? null,

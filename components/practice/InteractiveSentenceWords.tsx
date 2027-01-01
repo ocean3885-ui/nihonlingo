@@ -1,6 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
+import { useJapaneseDisplay } from '@/lib/hooks/use-japanese-display';
+import { normalizeRubyTokens, type RubyToken } from '@/lib/japanese/text';
 import { tokenizeInteractiveSentence } from '@/lib/practice/interactive-sentence';
 import type { SentenceMappedWord, WordUsageDetail } from '@/lib/supabase/services/word-sentence-map';
 import { WordInfoSheet, type DisplayLanguage, type WordUsageCopy } from '@/components/words/WordInfoSheet';
@@ -93,6 +96,9 @@ export function useWordDetailSheet(initialDetails?: WordUsageDetail[]) {
     return {
       word_id: selectedMapping.word_id,
       word: selectedMapping.word,
+      reading: selectedMapping.reading ?? null,
+      romaji: selectedMapping.romaji ?? null,
+      jlpt_level: selectedMapping.jlpt_level ?? null,
       audio_url: null,
       meaning_ko: selectedMapping.meaning_ko,
       meaning_en: selectedMapping.meaning_en,
@@ -112,47 +118,154 @@ export function useWordDetailSheet(initialDetails?: WordUsageDetail[]) {
   };
 }
 
+type RubySpan = {
+  start: number;
+  end: number;
+  surface: string;
+  reading?: string;
+};
+
+function buildRubySpans(sentence: string, rubyTokens: RubyToken[]): RubySpan[] | null {
+  if (!rubyTokens.length) return null;
+  if (rubyTokens.map((token) => token.surface).join('') !== sentence) return null;
+
+  const spans: RubySpan[] = [];
+  let cursor = 0;
+  for (const token of rubyTokens) {
+    const start = cursor;
+    const end = start + token.surface.length;
+    spans.push({ start, end, surface: token.surface, reading: token.reading || undefined });
+    cursor = end;
+  }
+  return spans;
+}
+
+function renderTextRangeWithRuby(
+  sentence: string,
+  start: number,
+  end: number,
+  rubySpans: RubySpan[] | null,
+  showFurigana: boolean,
+  keyPrefix: string,
+): React.ReactNode {
+  if (!showFurigana || !rubySpans) {
+    return sentence.slice(start, end);
+  }
+
+  const nodes: React.ReactNode[] = [];
+  let cursor = start;
+
+  for (let i = 0; i < rubySpans.length; i += 1) {
+    const span = rubySpans[i];
+    if (span.end <= start) continue;
+    if (span.start >= end) break;
+
+    if (span.start >= start && span.end <= end) {
+      if (span.start > cursor) {
+        nodes.push(<span key={`${keyPrefix}-pre-${i}`}>{sentence.slice(cursor, span.start)}</span>);
+      }
+      if (span.reading && span.reading !== span.surface) {
+        nodes.push(
+          <ruby key={`${keyPrefix}-r-${i}`} className="ruby-align-center">
+            {span.surface}
+            <rt className="text-[0.55em] font-medium leading-none tracking-normal text-current opacity-80">{span.reading}</rt>
+          </ruby>,
+        );
+      } else {
+        nodes.push(<span key={`${keyPrefix}-s-${i}`}>{span.surface}</span>);
+      }
+      cursor = span.end;
+    } else {
+      const sliceStart = Math.max(cursor, span.start);
+      const sliceEnd = Math.min(end, span.end);
+      if (sliceEnd > sliceStart) {
+        nodes.push(<span key={`${keyPrefix}-p-${i}`}>{sentence.slice(sliceStart, sliceEnd)}</span>);
+        cursor = sliceEnd;
+      }
+    }
+  }
+
+  if (cursor < end) {
+    nodes.push(<span key={`${keyPrefix}-tail`}>{sentence.slice(cursor, end)}</span>);
+  }
+
+  return nodes;
+}
+
 export function InteractiveSentenceText({
   sentence,
   words,
   interactive,
   onSelectWord,
+  rubyTokens,
+  reading,
+  romaji,
 }: {
   sentence: string;
   words?: SentenceMappedWord[];
   interactive: boolean;
   onSelectWord: (mapping: SentenceMappedWord) => void;
+  rubyTokens?: RubyToken[] | unknown;
+  reading?: string | null;
+  romaji?: string | null;
 }) {
+  const { showFurigana, showRomaji } = useJapaneseDisplay();
+  const normalizedRubyTokens = useMemo(() => normalizeRubyTokens(rubyTokens), [rubyTokens]);
+  const rubySpans = useMemo(() => buildRubySpans(sentence, normalizedRubyTokens), [sentence, normalizedRubyTokens]);
   const { segments } = useMemo(
     () => tokenizeInteractiveSentence(sentence, interactive && words ? words : []),
     [sentence, words, interactive],
   );
+  const trimmedRomaji = romaji?.trim() || '';
 
   if (!interactive || !words?.length) {
-    return <>{sentence}</>;
+    return (
+      <JapaneseText
+        text={sentence}
+        rubyTokens={normalizedRubyTokens}
+        reading={reading}
+        romaji={romaji}
+      />
+    );
   }
 
-  return (
-    <>
-      {segments.map((segment, idx) => {
-        if (segment.type === 'text') {
-          return <span key={`t-${idx}`}>{segment.text}</span>;
-        }
+  let cursor = 0;
+  const content = segments.map((segment, idx) => {
+    const start = cursor;
+    const end = start + segment.text.length;
+    cursor = end;
 
-        return (
-          <button
-            key={`w-${idx}-${segment.mapping.word_id}`}
-            type="button"
-            data-enter-ignore="true"
-            onClick={() => onSelectWord(segment.mapping)}
-            className="-mx-0.5 inline cursor-pointer rounded-md px-0.5 text-left underline decoration-[#3f8d54]/65 decoration-dashed decoration-2 underline-offset-4 transition hover:bg-emerald-50 hover:text-[#2f7d4a] hover:decoration-solid focus:outline-none focus:ring-2 focus:ring-emerald-400/60 dark:decoration-emerald-400/65 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
-          >
-            {segment.text}
-          </button>
-        );
-      })}
-    </>
-  );
+    if (segment.type === 'text') {
+      return (
+        <span key={`t-${idx}`}>
+          {renderTextRangeWithRuby(sentence, start, end, rubySpans, showFurigana, `t-${idx}`)}
+        </span>
+      );
+    }
+
+    return (
+      <button
+        key={`w-${idx}-${segment.mapping.word_id}`}
+        type="button"
+        data-enter-ignore="true"
+        onClick={() => onSelectWord(segment.mapping)}
+        className="-mx-0.5 inline cursor-pointer rounded-md px-0.5 text-left underline decoration-[#3f8d54]/65 decoration-dashed decoration-2 underline-offset-4 transition hover:bg-emerald-50 hover:text-[#2f7d4a] hover:decoration-solid focus:outline-none focus:ring-2 focus:ring-emerald-400/60 dark:decoration-emerald-400/65 dark:hover:bg-emerald-950/60 dark:hover:text-emerald-300"
+      >
+        {renderTextRangeWithRuby(sentence, start, end, rubySpans, showFurigana, `w-${idx}`)}
+      </button>
+    );
+  });
+
+  if (showRomaji && trimmedRomaji) {
+    return (
+      <span className="inline-flex flex-col">
+        <span className="font-jp">{content}</span>
+        <span className="mt-1 text-[0.7em] font-normal tracking-normal opacity-75">{trimmedRomaji}</span>
+      </span>
+    );
+  }
+
+  return <span className="font-jp">{content}</span>;
 }
 
 export function InteractiveSentenceExtras({

@@ -12,7 +12,7 @@ import type { BundleCopy, Language } from './types';
 export const translations: Record<Language, BundleCopy> = {
   ko: {
     title: 'Explore Bundles',
-    description: 'Choose from six learning paths designed to help you build Spanish naturally, one bundle at a time.',
+    description: 'Choose from six learning paths designed to help you build Japanese naturally, one bundle at a time.',
     search: 'Search bundles, topics, or situations...',
     categories: 'Bundle Categories',
     featured: 'Featured this week',
@@ -25,12 +25,12 @@ export const translations: Record<Language, BundleCopy> = {
     items: '문장',
     minutes: 'min',
     beginner: 'Beginner',
-    journey: 'Start your Spanish journey',
+    journey: 'Start your Japanese journey',
     journeySub: 'Step by step, in your way.',
   },
   en: {
     title: 'Explore Bundles',
-    description: 'Choose from six learning paths designed to help you build Spanish naturally, one bundle at a time.',
+    description: 'Choose from six learning paths designed to help you build Japanese naturally, one bundle at a time.',
     search: 'Search bundles, topics, or situations...',
     categories: 'Bundle Categories',
     featured: 'Featured this week',
@@ -43,7 +43,7 @@ export const translations: Record<Language, BundleCopy> = {
     items: 'items',
     minutes: 'min',
     beginner: 'Beginner',
-    journey: 'Start your Spanish journey',
+    journey: 'Start your Japanese journey',
     journeySub: 'Step by step, in your way.',
   },
 };

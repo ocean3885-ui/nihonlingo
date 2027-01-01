@@ -15,6 +15,7 @@ import WordExtractor from './WordExtractor';
 import JSONWordImporter from './JSONWordImporter';
 import TTSRegenerator from '@/components/admin/TTSRegenerator';
 import { ACTIVE_LANGUAGE, formatDate, getPublicUrl } from '@/lib/utils';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
 
 const POS_MAP: Record<string, string> = {
   'noun': '명사', 'verb': '동사', 'adjective': '형용사', 'adverb': '부사',
@@ -68,6 +69,12 @@ export default function SentenceDetailContent({
   
   const [editForm, setEditForm] = useState({
     sentence: initialSentence.sentence,
+    reading: initialSentence.reading || '',
+    romaji: initialSentence.romaji || '',
+    scramble_chunks_text: Array.isArray(initialSentence.scramble_chunks) ? initialSentence.scramble_chunks.join(', ') : '',
+    ruby_tokens_text: Array.isArray(initialSentence.ruby_tokens) && initialSentence.ruby_tokens.length > 0
+      ? JSON.stringify(initialSentence.ruby_tokens, null, 2)
+      : '',
     translation: initialSentence.translation,
     translation_en: initialSentence.translation_en || ''
   });
@@ -75,8 +82,30 @@ export default function SentenceDetailContent({
   const handleUpdate = async () => {
     setIsLoading(true);
     try {
-      await updateSentence(sentence.id, editForm);
-      setSentence({ ...sentence, ...editForm });
+      let parsedRubyTokens: unknown = [];
+      if (editForm.ruby_tokens_text.trim()) {
+        const parsed = JSON.parse(editForm.ruby_tokens_text.trim());
+        if (!Array.isArray(parsed)) {
+          throw new Error('ruby_tokens는 JSON 배열이어야 합니다.');
+        }
+        parsedRubyTokens = parsed;
+      }
+      const scrambleChunks = editForm.scramble_chunks_text
+        .split(',')
+        .map((chunk: string) => chunk.trim())
+        .filter(Boolean);
+
+      const payload = {
+        sentence: editForm.sentence,
+        reading: editForm.reading.trim() || null,
+        romaji: editForm.romaji.trim() || null,
+        scramble_chunks: scrambleChunks,
+        ruby_tokens: parsedRubyTokens,
+        translation: editForm.translation,
+        translation_en: editForm.translation_en,
+      };
+      await updateSentence(sentence.id, payload);
+      setSentence({ ...sentence, ...payload });
       setIsEditing(false);
       router.refresh();
     } catch (err: any) {
@@ -198,12 +227,52 @@ export default function SentenceDetailContent({
             {isEditing ? (
               <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">스페인어 문장</label>
+                  <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">일본어 문장</label>
                   <input 
                     type="text"
                     value={editForm.sentence}
                     onChange={(e) => setEditForm({...editForm, sentence: e.target.value})}
-                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all font-bold text-xl text-gray-900 dark:text-white"
+                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all font-bold font-jp text-xl text-gray-900 dark:text-white"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">읽기 (히라가나)</label>
+                    <input
+                      type="text"
+                      value={editForm.reading}
+                      onChange={(e) => setEditForm({ ...editForm, reading: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all font-jp text-gray-900 dark:text-gray-100"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">로마자</label>
+                    <input
+                      type="text"
+                      value={editForm.romaji}
+                      onChange={(e) => setEditForm({ ...editForm, romaji: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all text-gray-900 dark:text-gray-100"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">스크램블 문절 (쉼표 구분)</label>
+                  <input
+                    type="text"
+                    value={editForm.scramble_chunks_text}
+                    onChange={(e) => setEditForm({ ...editForm, scramble_chunks_text: e.target.value })}
+                    placeholder="私は, 朝に, コーヒーを, 飲みます。"
+                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all font-jp text-gray-900 dark:text-gray-100"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-400 uppercase tracking-widest ml-1">후리가나 토큰 (ruby_tokens JSON)</label>
+                  <textarea
+                    rows={4}
+                    value={editForm.ruby_tokens_text}
+                    onChange={(e) => setEditForm({ ...editForm, ruby_tokens_text: e.target.value })}
+                    placeholder='[{"surface":"今日","reading":"きょう"},{"surface":"は"}]'
+                    className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-2xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none transition-all font-mono text-xs text-gray-900 dark:text-gray-100"
                   />
                 </div>
                 <div className="space-y-2">
@@ -251,10 +320,28 @@ export default function SentenceDetailContent({
             ) : (
               <div className="space-y-4">
                 <div>
-                  <h1 className="text-4xl font-black text-gray-900 dark:text-white mb-2 leading-tight">{sentence.sentence}</h1>
+                  <h1 className="text-4xl font-black text-gray-900 dark:text-white mb-2 leading-tight">
+                    <JapaneseText
+                      text={sentence.sentence}
+                      reading={sentence.reading}
+                      romaji={sentence.romaji}
+                      rubyTokens={sentence.ruby_tokens}
+                      showFuriganaOverride={true}
+                      showRomajiOverride={Boolean(sentence.romaji)}
+                    />
+                  </h1>
                   <p className="text-xl text-gray-600 dark:text-gray-400 font-medium mb-1">{sentence.translation}</p>
                   {sentence.translation_en && (
                     <p className="text-lg text-blue-500/60 dark:text-blue-400/60 font-medium italic">{sentence.translation_en}</p>
+                  )}
+                  {Array.isArray(sentence.scramble_chunks) && sentence.scramble_chunks.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {sentence.scramble_chunks.map((chunk: string, idx: number) => (
+                        <span key={`${chunk}-${idx}`} className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 font-jp dark:bg-emerald-950/40 dark:text-emerald-300">
+                          {chunk}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>

@@ -49,7 +49,7 @@ export function BundlesHero({
         </div>
       </div>
 
-      {/* Start your Spanish journey Card */}
+      {/* Start your Japanese journey Card */}
       <div className="hidden rounded-2xl border border-[#f5ead2] bg-[#fffcf5] p-7 shadow-sm dark:border-zinc-800 dark:bg-zinc-900/50 lg:block">
         <p className={`${getDisplayFontClass(copy.journey)} text-center text-lg font-bold text-zinc-800 dark:text-zinc-200`}>
           {copy.journey}
@@ -61,7 +61,7 @@ export function BundlesHero({
         {/* 3 Step columns without arrows */}
         <div className="mt-8 grid grid-cols-3 gap-4 text-center">
           {[
-            { title: 'Hola Start', icon: Waves },
+            { title: 'First Steps', icon: Waves },
             { title: 'Phrase Master', icon: MessageCircle },
             { title: 'Scenario Talk', icon: Users },
           ].map((item) => (

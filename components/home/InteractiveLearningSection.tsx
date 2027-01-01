@@ -29,7 +29,7 @@ const translations = {
             <>
                 읽고 넘어가는 것이 아니라, 직접 풀고 맞히며
                 <br className="hidden sm:block" />
-                스페인어를 내 것으로 만듭니다.
+                일본어를 내 것으로 만듭니다.
             </>
         ),
         card1: {
@@ -65,11 +65,11 @@ const translations = {
         previews: {
             quizPrompt: "저는 아침에 회의가 있어요.",
             quizInstruction: "단어를 선택하여 문장을 완성하세요",
-            blankFeedback: "✓ 정답이에요! café",
-            blankTip: "Tip: Tomar는 '마시다'라는 뜻으로도 자주 쓰여요.",
+            blankFeedback: "✓ 정답이에요! コーヒー",
+            blankTip: "Tip: 飲む(のむ)는 '마시다'라는 뜻으로 자주 쓰여요.",
             flashHint: "카드를 눌러 뒤집어 보세요",
             flashMeaning: "여행",
-            flashExample: "¡Buen viaje! (즐거운 여행 되세요!)",
+            flashExample: "よい旅行を！(즐거운 여행 되세요!)",
             flashKnow: "알고 있어요",
             flashUnknown: "아직 헷갈려요",
         },
@@ -78,7 +78,7 @@ const translations = {
         badge: "Interactive Learning",
         title: (
             <>
-                Master Spanish with
+                Master Japanese with
                 <br />
                 <span className="text-[#6C9B6E]">Interactive Exercises</span>
             </>
@@ -123,11 +123,11 @@ const translations = {
         previews: {
             quizPrompt: "I have a meeting in the morning.",
             quizInstruction: "Tap the words to complete the sentence",
-            blankFeedback: "✓ Correct! café",
-            blankTip: "Tip: 'Tomar' is commonly used for 'to drink' in Spanish.",
+            blankFeedback: "✓ Correct! コーヒー",
+            blankTip: "Tip: '飲む(のむ)' means 'to drink' in Japanese.",
             flashHint: "Tap the card to flip it over",
             flashMeaning: "Trip / Journey",
-            flashExample: "¡Buen viaje! (Have a nice trip!)",
+            flashExample: "よい旅行を！ (Have a nice trip!)",
             flashKnow: "I know it",
             flashUnknown: "Learning",
         },
@@ -321,7 +321,7 @@ function SentenceArrangementPreview({ lang }: { lang: "ko" | "en" }) {
             {/* Answer Area (Slots) */}
             <div className="mt-3 min-h-[52px] rounded-xl border-2 border-dashed border-[#f5d7c8] dark:border-orange-500/40 bg-[#fffaf8] dark:bg-zinc-950/50 p-2">
                 <div className="flex flex-wrap gap-1.5">
-                    {["Tengo", "una", "reunión"].map((word, i) => (
+                    {["私は", "朝に", "会議が"].map((word, i) => (
                         <div
                             key={i}
                             className="rounded-lg bg-[#f07f53] px-2.5 py-1 text-xs font-bold text-white shadow-sm animate-in fade-in slide-in-from-bottom-1 duration-300"
@@ -339,7 +339,7 @@ function SentenceArrangementPreview({ lang }: { lang: "ko" | "en" }) {
             <div className="mt-4">
                 <p className="text-[10px] font-bold text-[#aaa] mb-2">{t.quizInstruction}</p>
                 <div className="flex flex-wrap gap-1.5">
-                    {["mañana", "en"].map((word) => (
+                    {["あります", "。"].map((word) => (
                         <button
                             key={word}
                             className="rounded-lg border-2 border-[#f0f0f0] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-[#444] dark:text-zinc-200 shadow-sm transition-all hover:border-[#f07f53] hover:text-[#f07f53] active:scale-95"
@@ -348,7 +348,7 @@ function SentenceArrangementPreview({ lang }: { lang: "ko" | "en" }) {
                         </button>
                     ))}
                     {/* Already selected (dimmed) */}
-                    {["Tengo", "una", "reunión"].map((word) => (
+                    {["私は", "朝に", "会議が"].map((word) => (
                         <div
                             key={word}
                             className="rounded-lg bg-[#f5f5f5] dark:bg-zinc-950 px-3 py-1.5 text-xs font-bold text-[#ccc] dark:text-zinc-700 cursor-default"
@@ -374,20 +374,20 @@ function FillBlankPreview({ lang }: { lang: "ko" | "en" }) {
             </div>
 
             <p className="mt-4 text-lg font-medium text-[#222] dark:text-zinc-200">
-                Me gusta tomar ____ por la mañana.
+                朝に ____ を飲むのが好きです。
             </p>
 
             <div className="mt-5 grid grid-cols-3 gap-2">
                 <button className="rounded-xl border border-[#93d29a] dark:border-emerald-500/50 bg-[#e8f8ea] dark:bg-emerald-950/30 px-2 py-2 text-sm font-medium text-[#3d8a45] dark:text-emerald-400">
-                    café
+                    コーヒー
                 </button>
 
                 <button className="rounded-xl border border-[#e6e6e6] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-300">
-                    casa
+                    家
                 </button>
 
                 <button className="rounded-xl border border-[#e6e6e6] dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-2 text-sm font-medium text-zinc-900 dark:text-zinc-300">
-                    libro
+                    本
                 </button>
             </div>
 
@@ -418,7 +418,7 @@ function FlashCardPreview({ lang }: { lang: "ko" | "en" }) {
             </div>
 
             <div className="text-center py-2">
-                <h4 className="text-4xl font-bold text-[#222] dark:text-zinc-100">viaje</h4>
+                <h4 className="text-4xl font-bold text-[#222] dark:text-zinc-100">旅行</h4>
                 <p className="mt-1 text-base text-[#666] dark:text-zinc-400">{t.flashMeaning}</p>
                 <p className="mt-2 text-[11px] text-[#999] dark:text-zinc-500 italic">{t.flashExample}</p>
             </div>

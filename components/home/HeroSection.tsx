@@ -8,20 +8,20 @@ interface HeroSectionProps {
 
 const translations = {
   ko: {
-    badge: "진짜 입이 열리는 실전 스페인어",
+    badge: "진짜 입이 열리는 실전 일본어",
     title: (
       <>
         <span className="inline-block">
           우리의 <span className="text-[#E27D60]">일상</span>이
         </span><br className="hidden sm:inline" />{' '}
-        <span className="inline-block">스페인어가</span>{' '}
+        <span className="inline-block">일본어가</span>{' '}
         <span className="inline-block">됩니다</span>
       </>
     ),
-    titleSub: "Nuestra vida diaria se convierte en español",
+    titleSub: "毎日の暮らしが、日本語になる",
     description: (
       <>
-        일상 회화부터 몰입감 넘치는 숏 스토리까지, 다채로운 테마로 스페인어를 경험하세요.<br />
+        일상 회화부터 몰입감 넘치는 숏 스토리까지, 다채로운 테마로 일본어를 경험하세요.<br />
         단순히 눈으로 보는 것을 넘어, 직접 말하고 완성하는 훈련이 당신을 '진짜 말할 수 있는' 단계로 이끕니다.
       </>
     ),
@@ -39,13 +39,13 @@ const translations = {
     title: (
       <>
         Turn everyday moments<br />
-        into <span className="text-[#E27D60]">natural Spanish</span>
+        into <span className="text-[#E27D60]">natural Japanese</span>
       </>
     ),
-    titleSub: "Nuestra vida diaria se convierte en español",
+    titleSub: "毎日の暮らしが、日本語になる",
     description: (
       <>
-        From everyday conversations to immersive stories, experience Spanish through diverse themes.<br />
+        From everyday conversations to immersive stories, experience Japanese through diverse themes.<br />
         Active output training transforms passive knowledge into a language you can confidently speak.
       </>
     ),
@@ -96,7 +96,7 @@ export default function HeroSection({ userCount, lang = 'ko' }: HeroSectionProps
           <div className="lg:hidden relative w-full aspect-[16/10] sm:aspect-[2/1] rounded-[1.5rem] overflow-hidden shadow-lg border border-zinc-100 dark:border-zinc-800">
             <Image
               src="/images/heroimg_land.jpg"
-              alt="Learning Spanish"
+              alt="Learning Japanese"
               fill
               className="object-cover"
               priority
@@ -151,7 +151,7 @@ export default function HeroSection({ userCount, lang = 'ko' }: HeroSectionProps
               <div className="relative w-full h-full rounded-[2rem] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)] transform rotate-2 group-hover:rotate-0 transition-transform duration-500 border border-white/20">
                 <Image
                   src="/images/heroimg_port.jpg"
-                  alt="Student studying Spanish"
+                  alt="Student studying Japanese"
                   fill
                   className="object-cover"
                   priority

@@ -28,6 +28,8 @@ import {
   X,
 } from 'lucide-react';
 import { getPublicUrl } from '@/lib/utils';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
 import { PRACTICE_MODES, PRACTICE_REGISTRY, isBundlePracticeMode } from '@/lib/practice/registry';
 import { formatWordMeaning } from '@/lib/word-meaning';
 import { WordUsageBadges } from '@/components/words/WordUsageBadges';
@@ -371,11 +373,12 @@ export default function BundlePlayerClient({
       />
 
       <main className="overflow-hidden border-y border-zinc-100 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/20 sm:rounded-[22px] sm:border">
-        <div className="flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 md:px-7">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-5 sm:py-4 md:px-7">
           <Link href={`/bundles/${bundle.id}`} className="inline-flex items-center gap-2 text-sm font-bold text-zinc-700 transition hover:text-[#2f7d4a] dark:text-zinc-300 dark:hover:text-emerald-400">
             <ArrowLeft className="h-4 w-4" />
             {t.backToBundle}
           </Link>
+          <JapaneseDisplayToggle language={language} variant="compact" />
         </div>
 
         <section className="px-4 pb-4 sm:px-5 sm:pb-5 md:px-7">
@@ -443,7 +446,13 @@ export default function BundlePlayerClient({
               )}
               {showSource && (
                 <p className="text-2xl font-black leading-snug text-white drop-shadow md:text-3xl">
-                  {getItemSource(currentItem)}
+                  <JapaneseText
+                    text={getItemSource(currentItem)}
+                    reading={currentItem?.sentences?.reading || currentItem?.words?.reading}
+                    romaji={currentItem?.sentences?.romaji || currentItem?.words?.romaji}
+                    rubyTokens={currentItem?.sentences?.ruby_tokens}
+                    romajiClassName="text-white/90"
+                  />
                 </p>
               )}
               {showTranslation && (
@@ -462,7 +471,12 @@ export default function BundlePlayerClient({
             )}
             {showSource && (
               <p className="text-xl font-extrabold leading-snug text-zinc-950 dark:text-zinc-50">
-                {getItemSource(currentItem)}
+                <JapaneseText
+                  text={getItemSource(currentItem)}
+                  reading={currentItem?.sentences?.reading || currentItem?.words?.reading}
+                  romaji={currentItem?.sentences?.romaji || currentItem?.words?.romaji}
+                  rubyTokens={currentItem?.sentences?.ruby_tokens}
+                />
               </p>
             )}
             {showTranslation && (
@@ -506,7 +520,7 @@ export default function BundlePlayerClient({
                 </DropdownMenu>
                 <button onClick={() => setShowSource((value) => !value)} aria-pressed={showSource} className={`inline-flex min-w-0 items-center justify-center gap-1.5 px-1 py-2 transition hover:text-[#2f7d4a] dark:hover:text-emerald-400 sm:gap-2 ${showSource ? '' : 'text-zinc-400 dark:text-zinc-500'}`}>
                   <LetterText className="h-4 w-4" />
-                  ES
+                  JA
                 </button>
                 <button onClick={() => setShowTranslation((value) => !value)} aria-pressed={showTranslation} className={`inline-flex min-w-0 items-center justify-center gap-1.5 px-1 py-2 transition hover:text-[#2f7d4a] dark:hover:text-emerald-400 sm:gap-2 ${showTranslation ? '' : 'text-zinc-400 dark:text-zinc-500'}`}>
                   <Languages className="h-4 w-4" />

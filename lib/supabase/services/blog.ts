@@ -222,8 +222,8 @@ function getTag(value: BlogTagRow | BlogTagRow[] | null): BlogTagRow | null {
 }
 
 const defaultCta = {
-  title: '오늘 배울 스페인어 표현을 바로 시작해 보세요',
-  body: '짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.',
+  title: '오늘 배울 일본어 표현을 바로 시작해 보세요',
+  body: '짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.',
   href: '/learn',
   label: '학습 시작하기',
 };
@@ -286,7 +286,7 @@ function mapBlogPost(row: BlogPostRow): BlogPost {
     slug: row.slug,
     title: row.title,
     description: row.description,
-    category: category?.name ?? '스페인어 학습',
+    category: category?.name ?? '일본어 학습',
     categorySlug: category?.slug ?? null,
     publishedAt: row.published_at ?? row.updated_at ?? new Date().toISOString(),
     updatedAt: row.updated_at ?? undefined,

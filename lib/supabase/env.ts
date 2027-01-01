@@ -39,7 +39,7 @@ export function getPublicSupabaseStorageBucket(): string {
   return (
     trimEnv(process.env.NEXT_PUBLIC_SUPABASE_STORAGE_BUCKET) ??
     (isServerRuntime() ? trimEnv(process.env.SUPABASE_STORAGE_BUCKET) : undefined) ??
-    'holalingo'
+    'nihonlingo'
   );
 }
 

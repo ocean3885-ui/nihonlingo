@@ -49,8 +49,13 @@ interface VerifiedDistractor {
   meaning_en: string;
 }
 
+const ALLOWED_JLPT_LEVELS = new Set(['N5', 'N4', 'N3', 'N2', 'N1']);
+
 interface VerifiedWordData {
   word: string;
+  reading: string | null;
+  romaji: string | null;
+  jlpt_level: string | null;
   pos: string[];
   meaning_ko: Record<string, string[]>;
   meaning_en: Record<string, string[]>;
@@ -212,6 +217,10 @@ function validateCorrectedData(
   }
 
   const gender = normalizeGender(value.gender);
+  const rawJlpt = typeof value.jlpt_level === 'string' ? value.jlpt_level.trim().toUpperCase() : '';
+  const jlpt_level = rawJlpt && ALLOWED_JLPT_LEVELS.has(rawJlpt) ? rawJlpt : null;
+  const reading = typeof value.reading === 'string' && value.reading.trim() ? value.reading.trim() : null;
+  const romaji = typeof value.romaji === 'string' && value.romaji.trim() ? value.romaji.trim() : null;
 
   if (!Number.isInteger(value.difficulty) || Number(value.difficulty) < 1 || Number(value.difficulty) > 7) {
     throw new Error('corrected_data.difficulty는 1~7 사이의 정수여야 합니다.');
@@ -269,6 +278,9 @@ function validateCorrectedData(
 
   return {
     word,
+    reading,
+    romaji,
+    jlpt_level,
     pos,
     meaning_ko,
     meaning_en,
@@ -352,7 +364,7 @@ export async function POST(request: NextRequest) {
           const targetDistractorCount = Math.max(originalDistractors.length, MIN_DISTRACTOR_COUNT);
           const missingDistractorCount = targetDistractorCount - originalDistractors.length;
           const prompt = `
-당신은 스페인어 사전 편집자 및 어학 퀴즈 검수 전문가입니다.
+당신은 일본어 사전 편집자 및 어학 퀴즈 검수 전문가입니다.
 제시된 단어 본체 정보와 연결된 모든 혼동 어휘(오답) 데이터를 퀴즈 적합성 기준에 맞춰 검수 및 교정하십시오.
 기존 오답이 ${MIN_DISTRACTOR_COUNT}개 미만이면 부족한 수만큼 새 오답을 생성하여 총 ${MIN_DISTRACTOR_COUNT}개 이상을 보장하십시오.
 
@@ -360,13 +372,14 @@ export async function POST(request: NextRequest) {
 ${JSON.stringify({
   id: word.id,
   word: word.word,
+  reading: word.reading ?? null,
+  romaji: word.romaji ?? null,
+  jlpt_level: word.jlpt_level ?? null,
   lang_code: word.lang_code,
   pos: word.pos,
   meaning_ko: word.meaning_ko,
   meaning_en: word.meaning_en,
-  gender: word.gender,
   difficulty: word.difficulty || 1,
-  declensions: word.declensions,
   conjugations: word.conjugations,
   distractors: originalDistractors.map((d: any) => ({
     id: d.id,
@@ -378,38 +391,28 @@ ${JSON.stringify({
 
 [검수 및 교정 지침]
 1. 단어 본체 검수:
-   - 철자(spelling) 오류가 있는지 확인하고, 필요시 수정하십시오.
+   - 한자/가나 표기 오류가 있는지 확인하고, 필요시 수정하십시오.
+   - reading은 정확한 히라가나/가타카나 읽기, romaji는 로마자 표기로 작성하십시오.
+   - jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하십시오.
    - 품사(pos)는 반드시 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중 하나를 사용하고, 뜻(meaning_ko, meaning_en)의 품사 키도 동일한 축약형으로 맞추십시오. 수사는 "num"을 사용하십시오.
-   - 뜻에서 원어(스페인어)는 제거하고 순수한 번역어(KO/EN)만 남기십시오.
-   - 명사/형용사의 성별(gender) 및 성수 변화(declensions), 동사의 시제 변화(conjugations) 오류를 수정하십시오.
-   - declensions는 명사/형용사에서만 사용하고, declensions 키는 "ms", "mp", "fs", "fp"만 사용하십시오.
-   - pos에 "adj"가 포함된 경우:
-     * 성수 변화가 있는 일반 형용사는 gender를 "mf"로 반환하고 ms/mp/fs/fp를 모두 채우십시오.
-     * 성별 변화가 없는 형용사는 gender를 JSON null로 반환하고, 단수/복수 형태를 가능한 키에 명확히 채우십시오.
-   - pos가 "noun"이고 gender가 "m"이면 declensions.ms는 반드시 있어야 합니다.
-   - pos가 "noun"이고 gender가 "f"이면 declensions.fs는 반드시 있어야 합니다.
-   - 단수 전용/불가산/고유명사 등 복수형이 부자연스러운 경우에만 mp, fp를 생략하십시오.
-   - gender가 "mf"이면 ms/mp/fs/fp 중 해당 가능한 모든 형태를 채우십시오.
-   - 반환한 gender와 declensions 키가 서로 모순되면 status는 "corrected"로 하고 일관된 corrected_data를 반환하십시오.
-   - 해당하지 않는 declensions 변화형은 빈 문자열이나 null로 채우지 말고 해당 키를 생략하십시오.
-   - 동사가 아니거나 활용 정보가 없으면 conjugations는 빈 객체 {}로 반환하십시오.
-   - 단어의 인지도 및 사용 빈도를 고려하여 CEFR 레벨 난이도(difficulty)의 타당성을 평가하십시오. (1: Beginner/입문, 2: A1, 3: A2, 4: B1, 5: B2, 6: C1, 7: C2). 현재 지정된 난이도가 너무 낮거나 높은 경우, 적절한 정수 값(1~7 사이)으로 제안하십시오.
+   - 뜻에서 원어(일본어)는 제거하고 순수한 번역어(KO/EN)만 남기십시오.
+   - 동사·형용사의 경우 conjugations에 { group, dictionary, polite, te, past, negative, past_negative, potential, volitional, passive, causative } 키를 사용하고, 해당하지 않으면 빈 객체 {}로 반환하십시오.
+   - gender는 JSON null, declensions는 빈 객체 {}로 반환하십시오.
+   - difficulty는 JLPT 기반 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 평가하십시오.
 2. 오답(distractors) 검수 (퀴즈 유효성):
    - 입력된 기존 오답 ${originalDistractors.length}개 전체를 빠짐없이 검수하십시오.
    - 반환하는 distractors 배열은 반드시 ${targetDistractorCount}개여야 합니다.
    - ${missingDistractorCount > 0
      ? `기존 오답이 ${MIN_DISTRACTOR_COUNT}개 미만이므로 새 오답을 ${missingDistractorCount}개 생성하고, 새 항목의 id는 빈 문자열 ""로 반환하십시오.`
      : `기존 오답이 이미 ${MIN_DISTRACTOR_COUNT}개 이상이므로 새 오답을 추가하지 말고 기존 ${originalDistractors.length}개 전체만 검수하십시오.`}
-   - 매력적인 오답은 원본 단어와 같은 의미 영역, 같은 카테고리, 연상 관계, 반의어 관계, 상황상 함께 쓰이는 단어일 수 있습니다. 이런 "관련 있지만 뜻은 다른" 오답은 유지하거나 선호하십시오.
-   - 오답이 원본 단어의 문법 변화형이라면 실제 단어처럼 보여도 절대 유지하지 말고 반드시 교체하십시오. 명사/형용사의 성·수 변화형(예: 원본 otro의 otra/otros/otras)과 동사의 인칭·시제·법에 따른 conjugation 형태(예: 원본 tener의 tengo/tiene/tuvo, 원본 hablar의 hablo/hablamos/habló)는 사용할 수 없습니다. 이런 항목이 하나라도 있으면 status를 "valid"로 두지 말고 "corrected"로 반환하십시오.
-   - 오답의 meaning_ko/meaning_en이 원본 뜻과 하나라도 겹치면 교체하십시오. 예: oportunidad(기회/경우/opportunity/occasion)의 오답으로 ocasión은 사용할 수 없습니다.
-   - 단순히 의미가 가깝다, 같은 주제다, 함께 떠오른다는 이유만으로 오답을 교체하지 마십시오.
-   - 오답 단어는 실제 스페인어 단어여야 하며, 가능한 한 사전 기본형으로 제시하십시오.
+   - 오답이 원본 단어의 활용형(예: 食べる의 食べます/食べて/食べた 등)이라면 반드시 교체하십시오.
+   - 오답의 meaning_ko/meaning_en이 원본 뜻과 겹치면 교체하십시오.
+   - 오답 단어는 실제 일본어 단어여야 하며 사전 기본형으로 제시하십시오.
    - 오답이 비어 있거나 중복되거나 원본 단어와 똑같지 않게 하십시오.
-   - 오류가 발견된 오답은 다른 적절한 스페인어 오답 단어와 뜻으로 수정/대체하되, 최종 오답 개수는 ${targetDistractorCount}개로 맞추십시오.
+   - 오류가 발견된 오답은 적절한 일본어 오답으로 대체하여 최종 오답 개수를 ${targetDistractorCount}개로 맞추십시오.
 3. 최종 판정 (status):
    - 오류가 전혀 없고 완벽하면 status를 "valid"로 하십시오.
-   - 하나라도 수정 사항(난이도 포함 단어 정보, 뜻, 오답 리스트 등)이 있으면 status를 "corrected"로 하십시오.
+   - 하나라도 수정 사항(읽기/JLPT/난이도/뜻/오답 등)이 있으면 status를 "corrected"로 하십시오.
    - 심각한 문제가 있어 수동 확인이 필요하다면 status를 "flagged"로 하십시오.
 
 인사말이나 설명 없이 반드시 아래 JSON 포맷으로만 응답하십시오:
@@ -418,13 +421,16 @@ ${JSON.stringify({
   "reason": "검수 결과에 대한 간략한 요약 설명 (수정된 사항 기술)",
   "corrected_data": {
     "word": "원형 단어",
+    "reading": "히라가나/가타카나 읽기",
+    "romaji": "로마자 표기",
+    "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
     "pos": ["품사"],
     "meaning_ko": { "품사": ["뜻"] },
     "meaning_en": { "품사": ["뜻"] },
-    "gender": "m 또는 f 또는 mf, 성별이 없으면 문자열이 아닌 JSON null",
-    "difficulty": 1 | 2 | 3 | 4 | 5 | 6 | 7,
+    "gender": null,
+    "difficulty": 1 | 2 | 3 | 4 | 5 | 6,
     "conjugations": { ... },
-    "declensions": { "ms": "남성 단수", "mp": "남성 복수", "fs": "여성 단수", "fp": "여성 복수" },
+    "declensions": {},
     "distractors": [
       { "id": "기존 오답 ID (새로 대체한 경우 빈 문자열)", "word": "오답 단어", "meaning_ko": "한국어 뜻", "meaning_en": "영어 뜻" }
     ]
@@ -435,7 +441,7 @@ ${JSON.stringify({
           const rawAiResult = await generateProviderJson(
             provider,
             prompt,
-            "스페인어 교육 및 사전 편집자로서 JSON 형식으로만 응답하세요."
+            "일본어 교육 및 사전 편집자로서 JSON 형식으로만 응답하세요."
           );
           const aiResult = validateAiResult(
             rawAiResult,
@@ -541,6 +547,9 @@ export async function PUT(request: NextRequest) {
       if (validatedWordData) {
         await updateWord(targetId, {
           word: validatedWordData.word,
+          reading: validatedWordData.reading,
+          romaji: validatedWordData.romaji,
+          jlptLevel: validatedWordData.jlpt_level,
           pos: validatedWordData.pos,
           meaning_ko: validatedWordData.meaning_ko,
           meaning_en: validatedWordData.meaning_en,

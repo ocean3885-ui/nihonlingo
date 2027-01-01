@@ -150,18 +150,18 @@ test('normalizeStudyWordRecommendationResult trims overflow by highest otherBund
   });
 });
 
-test('buildStudyWordRecommendationPrompt includes CEFR scale, bundle level, sentences, IDs, and otherBundleCount', () => {
+test('buildStudyWordRecommendationPrompt includes JLPT scale, bundle level, sentences, IDs, and otherBundleCount', () => {
   const prompt = buildStudyWordRecommendationPrompt({
     bundleTitle: '카페에서 주문하기',
     bundleTitleEn: 'Ordering at a cafe',
     bundleDescription: '커피와 빵 주문 표현',
     bundleLevel: 3,
-    levelLabel: 'A2 초급',
-    sentences: ['¿Me pone un café con leche?'],
+    levelLabel: 'N4 초중급',
+    sentences: ['カフェラテを一つお願いします。'],
     candidates: [
       {
         id: 101,
-        word: 'café',
+        word: 'コーヒー',
         pos: ['noun'],
         meaningKo: '커피',
         meaningEn: 'coffee',
@@ -173,9 +173,9 @@ test('buildStudyWordRecommendationPrompt includes CEFR scale, bundle level, sent
 
   assert.match(prompt, /카페에서 주문하기/);
   assert.match(prompt, /Ordering at a cafe/);
-  assert.match(prompt, /A2 초급 \(레벨 3\/7\)/);
+  assert.match(prompt, /N4 초중급 \(레벨 3\/6\)/);
   assert.match(prompt, /1: 입문/);
-  assert.match(prompt, /¿Me pone un café con leche\?/);
+  assert.match(prompt, /カフェラテを一つお願いします。/);
   assert.match(prompt, /"id": 101/);
   assert.match(prompt, /"otherBundleCount": 4/);
   assert.match(prompt, /최대 40개/);

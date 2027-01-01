@@ -19,8 +19,8 @@ export default function JSONWordImporter({ sentenceId, sentenceText, langCode }:
   const router = useRouter();
 
   const copyPromptToClipboard = async () => {
-    const promptText = `당신은 스페인어 언어 교육 및 어휘 형태소 분석 전문가입니다.
-아래 제공되는 스페인어 문장에서 학습 가치가 있는 주요 단어들을 추출하고, 각 단어의 사전적 상세 정보를 다음 JSON 출력 스키마에 완전히 부합하도록 작성하세요.
+    const promptText = `당신은 일본어 언어 교육 및 어휘 형태소 분석 전문가입니다.
+아래 제공되는 일본어 문장에서 학습 가치가 있는 주요 단어들을 추출하고, 각 단어의 사전적 상세 정보를 다음 JSON 출력 스키마에 완전히 부합하도록 작성하세요.
 
 문장 정보:
 - sentence: "${sentenceText}"
@@ -30,28 +30,36 @@ export default function JSONWordImporter({ sentenceId, sentenceText, langCode }:
 {
   "words": {
     "문장속실제형태": {
-      "word": "사전원형(소문자 기본형)",
-      "pos": ["noun", "verb", "adj", "adv", "prep", "pron", "det", "conj", "interj 중 해당하는 것들"],
+      "word": "사전원형(한자 포함 기본형)",
+      "reading": "히라가나/가타카나 읽기 (예: たべる)",
+      "romaji": "로마자 표기 (예: taberu)",
+      "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
+      "pos": ["noun", "verb", "adj", "adv", "prep", "pron", "det", "conj", "num", "interj 중 해당하는 것들"],
       "meaning_ko": { "품사": "한국어 뜻" },
       "meaning_en": { "품사": "영어 뜻" },
-      "gender": "m/f/mf/null",
+      "gender": null,
       "conjugations": {
-        "pres": { "s1": "1인칭단수", "s2": "2인칭단수", "s3": "3인칭단수", "p1": "1인칭복수", "p2": "2인칭복수", "p3": "3인칭복수" },
-        "pret": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "impf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "futr": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "cond": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." },
-        "perf": { "s1": "...", "s2": "...", "s3": "...", "p1": "...", "p2": "...", "p3": "..." }
+        "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
+        "dictionary": "사전형",
+        "polite": "ます형",
+        "te": "て형",
+        "past": "た형",
+        "negative": "ない형",
+        "past_negative": "과거 부정",
+        "potential": "가능형",
+        "volitional": "의지형",
+        "passive": "수동형",
+        "causative": "사역형"
       },
-      "declensions": { "ms": "남성단수형", "mp": "남성복수형", "fs": "여성단수형", "fp": "여성복수형" }
+      "declensions": {}
     }
   }
 }
 
 ### [지침]
-1. 관사, 전치사, 접속사, 대명사, 소유형, 사람이름처럼 단독 학습 가치가 낮은 단어는 제외하세요.
-2. 명사의 성별은 pos에 넣지 말고 gender 필드에 넣으세요. (남녀공용/양성명사인 경우 'mf' 기입)
-3. 동사인 경우에만 conjugations(직설법 현재, 단순과거, 불완료과거, 미래, 조건부, 현재완료의 6개 시제 변화)를 채우고, 명사/형용사인 경우에만 declensions를 채우세요. 해당하지 않는 필드는 빈 객체({}) 또는 빈 문자열("")로 비워두세요.
+1. 조사(は, が, を, に, で, の, と, も 등), 정중 조동사(です, ます), 사람 이름처럼 단독 학습 가치가 낮은 항목은 제외하세요.
+2. 동사·형용사인 경우에만 conjugations를 채우고, 그 외 품사는 빈 객체({})로 비워두세요.
+3. gender는 항상 null, declensions는 항상 빈 객체({})로 작성하세요.
 4. meaning_ko와 meaning_en은 pos 배열에 기입한 모든 품사를 키값으로 삼아 각각의 뜻을 기입하세요.
 5. 오직 JSON 코드 블록(\`\`\`json \`\`\` 또는 순수 JSON 텍스트)만 반환하고, 다른 서론이나 설명은 일절 포함하지 마세요.`;
 

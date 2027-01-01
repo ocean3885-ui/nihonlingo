@@ -186,7 +186,7 @@ function MobileTodaySummary({
 function WelcomeSection({ name, language }: { name: string; language: DisplayLanguage }) {
   return (
     <section>
-      <h1 className="break-words font-serif text-4xl font-semibold sm:text-5xl">¡Buenos dias, {name}!</h1>
+      <h1 className="break-words font-serif text-4xl font-semibold sm:text-5xl">こんにちは、{name}さん！</h1>
       <p className="mt-4 text-zinc-600 dark:text-zinc-300">{welcomeDescription[language]}</p>
     </section>
   );

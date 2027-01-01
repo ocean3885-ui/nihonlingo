@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, BookOpen, Info, Layers, MessageSquare, Pencil, Trash2, X, Save, Loader2, Zap, Volume2, RotateCw, Copy, Check, ChevronRight } from 'lucide-react';
 import AudioButton from '@/components/AudioButton';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
+import { extractJapaneseConjugationRows } from '@/lib/japanese/text';
 import { getPublicUrl } from '@/lib/utils';
 
 const POS_MAP: Record<string, string> = {
@@ -321,6 +323,9 @@ export default function WordDetail({
   
   const [formData, setFormData] = useState({
     word: initialWord.word,
+    reading: initialWord.reading || '',
+    romaji: initialWord.romaji || '',
+    jlpt_level: initialWord.jlpt_level || '',
     lang_code: initialWord.lang_code,
     gender: String(initialWord.gender || '').toLowerCase(),
     meaningRows: createMeaningEditRows(initialWord),
@@ -333,6 +338,9 @@ export default function WordDetail({
     setWord(initialWord);
     setFormData({
       word: initialWord.word,
+      reading: initialWord.reading || '',
+      romaji: initialWord.romaji || '',
+      jlpt_level: initialWord.jlpt_level || '',
       lang_code: initialWord.lang_code,
       gender: String(initialWord.gender || '').toLowerCase(),
       meaningRows: createMeaningEditRows(initialWord),
@@ -346,6 +354,9 @@ export default function WordDetail({
     if (isEditing) {
       setFormData({
         word: word.word,
+        reading: word.reading || '',
+        romaji: word.romaji || '',
+        jlpt_level: word.jlpt_level || '',
         lang_code: word.lang_code,
         gender: String(word.gender || '').toLowerCase(),
         meaningRows: createMeaningEditRows(word),
@@ -384,6 +395,9 @@ export default function WordDetail({
         body: JSON.stringify({
           id: word.id,
           word: formData.word,
+          reading: formData.reading.trim() || null,
+          romaji: formData.romaji.trim() || null,
+          jlpt_level: formData.jlpt_level || null,
           lang_code: formData.lang_code,
           meaning_ko: buildMeaningObject(normalizedRows, 'koText'),
           meaning_en: buildMeaningObject(normalizedRows, 'enText'),
@@ -541,22 +555,23 @@ export default function WordDetail({
   };
 
   const handleCopyDistractorPrompt = async () => {
-    const languageName = word.lang_code === 'es' ? 'Spanish' : `language code "${word.lang_code}"`;
-    const prompt = `You are a language education expert designing vocabulary quiz distractors.
+    const languageName = word.lang_code === 'ja' ? 'Japanese' : `language code "${word.lang_code}"`;
+    const prompt = `You are a Japanese language education expert designing vocabulary quiz distractors.
 Create exactly 6 incorrect answer choices for a quiz asking for the specified English meaning of the source word below.
 
 Source:
 - word: ${JSON.stringify(word.word)}
+- reading: ${JSON.stringify(word.reading || '')}
 - language: ${languageName}
 - part of speech: ${JSON.stringify(Array.isArray(word.pos) ? word.pos : [])}
 - English meaning: ${JSON.stringify(getMeaningDisplay(word.meaning_en))}
 
 Requirements:
 1. Prefer words with the same part of speech as the source word.
-2. Choose words that look similar or belong to a related topic, but have clearly different meanings.
+2. Choose words that look similar, share kanji, or belong to a related topic, but have clearly different meanings.
 3. Exclude synonyms or words that could also be accepted as the correct answer.
-4. Exclude inflected forms, gender/number variants, and simple spelling variants of the source word.
-5. Use only real and natural ${languageName} words or phrases.
+4. Exclude conjugated/inflected forms and simple spelling variants of the source word.
+5. Use only real and natural ${languageName} words in standard dictionary form.
 6. All 6 choices must be distinct.
 7. Provide accurate Korean and English meanings for each distractor.
 8. Do not include the source word itself.
@@ -773,15 +788,38 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">성별</label>
+                <label className="text-xs font-bold text-gray-400 uppercase ml-1">읽기 (후리가나)</label>
+                <input
+                  type="text"
+                  value={formData.reading}
+                  onChange={(e) => setFormData({ ...formData, reading: e.target.value })}
+                  placeholder="예: たべる"
+                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100 font-jp"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 uppercase ml-1">로마자</label>
+                <input
+                  type="text"
+                  value={formData.romaji}
+                  onChange={(e) => setFormData({ ...formData, romaji: e.target.value })}
+                  placeholder="예: taberu"
+                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 uppercase ml-1">JLPT 레벨</label>
                 <select
-                  value={formData.gender}
-                  onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                  value={formData.jlpt_level}
+                  onChange={(e) => setFormData({ ...formData, jlpt_level: e.target.value })}
                   className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
                 >
-                  {GENDER_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
-                  ))}
+                  <option value="">미지정</option>
+                  <option value="N5">N5</option>
+                  <option value="N4">N4</option>
+                  <option value="N3">N3</option>
+                  <option value="N2">N2</option>
+                  <option value="N1">N1</option>
                 </select>
               </div>
               <div className="space-y-1">
@@ -792,12 +830,11 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                   className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
                 >
                   <option value="1">1단계 (입문/Beginner)</option>
-                  <option value="2">2단계 (A1 초급)</option>
-                  <option value="3">3단계 (A2 초급)</option>
-                  <option value="4">4단계 (B1 중급)</option>
-                  <option value="5">5단계 (B2 중상급)</option>
-                  <option value="6">6단계 (C1 고급)</option>
-                  <option value="7">7단계 (C2 최상급)</option>
+                  <option value="2">2단계 (N5 초급)</option>
+                  <option value="3">3단계 (N4 초중급)</option>
+                  <option value="4">4단계 (N3 중급)</option>
+                  <option value="5">5단계 (N2 중상급)</option>
+                  <option value="6">6단계 (N1 고급)</option>
                 </select>
               </div>
               <div className="space-y-1 flex items-center pt-5">
@@ -970,9 +1007,9 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                   <span className="bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 px-3 py-1 rounded-md text-xs font-semibold">
                     {(() => {
                       const levels: Record<number, string> = {
-                        1: 'Beginner', 2: 'A1', 3: 'A2', 4: 'B1', 5: 'B2', 6: 'C1', 7: 'C2'
+                        1: '입문', 2: 'N5', 3: 'N4', 4: 'N3', 5: 'N2', 6: 'N1'
                       };
-                      return levels[word.difficulty] || `Level ${word.difficulty}`;
+                      return word.jlpt_level || levels[word.difficulty] || `Level ${word.difficulty}`;
                     })()}
                   </span>
                 )}
@@ -986,10 +1023,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
 
             <div className="flex items-center gap-4">
               <h1 className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight flex items-baseline gap-3 leading-tight break-words">
-                {word.word}
-                {word.gender && word.gender !== 'null' && (
-                  <span className="text-lg font-semibold text-gray-400 dark:text-gray-500">({formatGender(word.gender)})</span>
-                )}
+                <JapaneseText text={word.word} reading={word.reading} romaji={word.romaji} showFuriganaOverride={true} showRomajiOverride={Boolean(word.romaji)} />
               </h1>
               {word.audio_url && (
                 <AudioButton fullSrc={getFullAudioUrl(word.audio_url)} />
@@ -1069,42 +1103,66 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
                   <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
                     <Info className="w-4 h-4 text-orange-500" />
-                    동사 변화
+                    활용형
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {validConjugations
-                      .sort(([a], [b]) => {
-                        const orderA = TENSE_ORDER[a.toLowerCase()] || 99;
-                        const orderB = TENSE_ORDER[b.toLowerCase()] || 99;
-                        return orderA - orderB;
-                      })
-                      .map(([key, val]: [string, any]) => (
-                        <div key={key} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-orange-100 dark:hover:border-orange-900 transition-colors">
-                          <h3 className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase mb-2 pb-1 border-b border-orange-100 dark:border-orange-900/30 flex justify-between items-baseline">
-                            {formatGrammarKey(key)}
-                            <span className="text-[9px] text-gray-400 dark:text-gray-500 font-normal uppercase">{key}</span>
-                          </h3>
-                          {typeof val === 'object' && val !== null ? (
-                            <div className="space-y-1">
-                              {Object.entries(val)
-                                .sort(([a], [b]) => {
-                                  const orderA = PERSON_ORDER[a.toLowerCase()] || 99;
-                                  const orderB = PERSON_ORDER[b.toLowerCase()] || 99;
-                                  return orderA - orderB;
-                                })
-                                .map(([subKey, subVal]: [string, any]) => (
-                                  <div key={subKey} className="flex justify-between items-center py-0.5">
-                                    <span className="text-xs font-bold text-gray-500 dark:text-gray-400">{formatGrammarKey(subKey)}</span>
-                                    <span className="text-base font-medium text-gray-900 dark:text-gray-100">{String(subVal)}</span>
-                                  </div>
-                                ))}
-                            </div>
-                          ) : (
-                            <div className="text-base font-bold text-gray-900 dark:text-gray-100">{String(val)}</div>
+                  {(() => {
+                    const jpConjugations = extractJapaneseConjugationRows(word.conjugations, 'ko');
+                    if (jpConjugations.rows.length > 0) {
+                      return (
+                        <div className="space-y-3">
+                          {jpConjugations.groupLabel && (
+                            <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700 dark:bg-orange-950/30 dark:text-orange-300">
+                              {jpConjugations.groupLabel}
+                            </span>
                           )}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {jpConjugations.rows.map((row) => (
+                              <div key={row.key} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700">
+                                <div className="text-xs font-bold text-orange-600 dark:text-orange-400 mb-1">{row.label}</div>
+                                <div className="text-base font-bold text-gray-900 dark:text-gray-100 font-jp">{row.value}</div>
+                              </div>
+                            ))}
+                          </div>
                         </div>
-                      ))}
-                  </div>
+                      );
+                    }
+                    return (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {validConjugations
+                          .sort(([a], [b]) => {
+                            const orderA = TENSE_ORDER[a.toLowerCase()] || 99;
+                            const orderB = TENSE_ORDER[b.toLowerCase()] || 99;
+                            return orderA - orderB;
+                          })
+                          .map(([key, val]: [string, any]) => (
+                            <div key={key} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-orange-100 dark:hover:border-orange-900 transition-colors">
+                              <h3 className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase mb-2 pb-1 border-b border-orange-100 dark:border-orange-900/30 flex justify-between items-baseline">
+                                {formatGrammarKey(key)}
+                                <span className="text-[9px] text-gray-400 dark:text-gray-500 font-normal uppercase">{key}</span>
+                              </h3>
+                              {typeof val === 'object' && val !== null ? (
+                                <div className="space-y-1">
+                                  {Object.entries(val)
+                                    .sort(([a], [b]) => {
+                                      const orderA = PERSON_ORDER[a.toLowerCase()] || 99;
+                                      const orderB = PERSON_ORDER[b.toLowerCase()] || 99;
+                                      return orderA - orderB;
+                                    })
+                                    .map(([subKey, subVal]: [string, any]) => (
+                                      <div key={subKey} className="flex justify-between items-center py-0.5">
+                                        <span className="text-xs font-bold text-gray-500 dark:text-gray-400">{formatGrammarKey(subKey)}</span>
+                                        <span className="text-base font-medium text-gray-900 dark:text-gray-100">{String(subVal)}</span>
+                                      </div>
+                                    ))}
+                                </div>
+                              ) : (
+                                <div className="text-base font-bold text-gray-900 dark:text-gray-100">{String(val)}</div>
+                              )}
+                            </div>
+                          ))}
+                      </div>
+                    );
+                  })()}
                 </section>
               )}
             </div>

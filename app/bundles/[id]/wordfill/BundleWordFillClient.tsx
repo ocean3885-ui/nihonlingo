@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, ChevronRight, ExternalLink, Volume2, X } from 'lucide-react';
 import { CharacterAsset } from '@/components/assets/CharacterAsset';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import { hasJapaneseCharacters, type RubyToken } from '@/lib/japanese/text';
 import { PracticeCompletionActions } from '@/components/practice/PracticeCompletionActions';
 import { PracticeCompletionFeedback } from '@/components/practice/PracticeCompletionFeedback';
 import { usePracticeEnterKey } from '@/components/practice/usePracticeEnterKey';
@@ -26,6 +28,9 @@ interface OptionData {
 export interface WordFillItem {
   id: string; // bundle_item_id
   sentence: string;
+  rubyTokens?: RubyToken[] | unknown;
+  reading?: string | null;
+  romaji?: string | null;
   translation: string;
   audioUrl: string | null;
   targetWord: string; // Dictionary form (e.g., hablar)
@@ -172,13 +177,15 @@ export default function BundleWordFillClient({
   const blankedSentence = useMemo(() => {
     if (!current) return '';
     const { sentence, usedAs } = current;
-    // 대소문자 구분 없이 매칭하되, 단어 경계가 포함되도록 정규식 구성
     const escaped = usedAs.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    const simpleRegex = new RegExp(escaped, 'i');
+    if (hasJapaneseCharacters(usedAs)) {
+      return sentence.replace(simpleRegex, '_____');
+    }
     const regex = new RegExp(`\\b${escaped}\\b`, 'i');
     if (regex.test(sentence)) {
       return sentence.replace(regex, '_____');
     }
-    const simpleRegex = new RegExp(escaped, 'i');
     return sentence.replace(simpleRegex, '_____');
   }, [current]);
 
@@ -392,10 +399,11 @@ export default function BundleWordFillClient({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase text-[#2f7d4a] dark:text-emerald-400">{headerEyebrow || t.mode}</p>
           <h1 className="truncate text-lg font-bold text-zinc-950 dark:text-zinc-50">{title}</h1>
         </div>
+        <JapaneseDisplayToggle language={language} variant="compact" />
       </header>
 
       <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -418,6 +426,9 @@ export default function BundleWordFillClient({
                 words={effectiveMappedWords}
                 interactive={true}
                 onSelectWord={handleSelectWord}
+                rubyTokens={current.rubyTokens}
+                reading={current.reading}
+                romaji={current.romaji}
               />
             ) : (
               sentenceDisplay

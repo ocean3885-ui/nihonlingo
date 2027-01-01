@@ -415,6 +415,10 @@ export async function createBundleWithItems(
   },
   items: {
     sentence: string;
+    rubyTokens?: unknown;
+    reading?: string | null;
+    romaji?: string | null;
+    scrambleChunks?: string[];
     translation: string;
     translation_en: string;
     wordJson: string;
@@ -445,10 +449,10 @@ export async function createBundleWithItems(
     style?: number;
     useSpeakerBoost?: boolean;
   } = {
-    provider: 'elevenlabs',
-    model: 'eleven_multilingual_v2',
-    voice: '2Lb1en5ujrODDIqmp7F3',
-    speed: 0.8,
+    provider: 'google',
+    model: 'neural2',
+    voice: 'ja-JP-Neural2-B',
+    speed: 0.9,
     stability: 0.5,
     similarityBoost: 0.75,
     style: 0,
@@ -516,6 +520,10 @@ export async function createBundleWithItems(
       .from('sentences')
       .insert(missingSentenceItems.map(item => ({
         sentence: item.sentence.trim(),
+        ruby_tokens: Array.isArray(item.rubyTokens) ? item.rubyTokens : [],
+        reading: item.reading ?? null,
+        romaji: item.romaji ?? null,
+        scramble_chunks: Array.isArray(item.scrambleChunks) ? item.scrambleChunks : [],
         translation: item.translation,
         translation_en: item.translation_en || null,
         audio_url: null,
@@ -541,7 +549,7 @@ export async function createBundleWithItems(
       for (const wordInfo of Object.values(parsed.words || {}) as any[]) {
         const normalizedWord =
           wordInfo && typeof wordInfo.word === 'string'
-            ? wordInfo.word.toLowerCase().trim()
+            ? wordInfo.word.trim()
             : '';
 
         if (normalizedWord && !wordInfoByNormalizedWord.has(normalizedWord)) {
@@ -559,7 +567,7 @@ export async function createBundleWithItems(
     const { data: existingWords, error: existingWordsError } = await supabase
       .from('words')
       .select('*')
-      .eq('lang_code', 'es')
+      .eq('lang_code', 'ja')
       .in('word', normalizedWords);
 
     if (existingWordsError) {
@@ -568,7 +576,7 @@ export async function createBundleWithItems(
     }
 
     for (const word of existingWords || []) {
-      existingWordsByText.set(word.word.toLowerCase().trim(), word);
+      existingWordsByText.set(word.word.trim(), word);
     }
   }
 
@@ -600,15 +608,15 @@ export async function createBundleWithItems(
 
       // 오디오가 없는 경우 TTS 생성
       if (!audioUrl && !isConversationItem) {
-        audioUrl = await generateTTS(item.sentence, `sentences/bundles/${bundle.id}`, 'es', 0.8, sentenceTtsOptions);
+        audioUrl = await generateTTS(item.sentence, `sentences/bundles/${bundle.id}`, 'ja', 0.9, sentenceTtsOptions);
       }
 
       if (isConversationItem && !itemAudioUrl) {
         itemAudioUrl = await generateTTS(
           item.sentence,
           `sentences/bundles/${bundle.id}/conversation`,
-          'es',
-          0.8,
+          'ja',
+          0.9,
           {
             ...sentenceTtsOptions,
             ...(item.ttsOptions || {})
@@ -624,6 +632,10 @@ export async function createBundleWithItems(
         audio_url?: string | null;
         translation?: string;
         translation_en?: string | null;
+        ruby_tokens?: unknown;
+        reading?: string | null;
+        romaji?: string | null;
+        scramble_chunks?: string[];
       } = {};
 
       if (!sentenceRecord.audio_url && audioUrl) {
@@ -634,6 +646,18 @@ export async function createBundleWithItems(
       }
       if (!sentenceRecord.translation_en && item.translation_en) {
         sentenceUpdates.translation_en = item.translation_en;
+      }
+      if ((!Array.isArray(sentenceRecord.ruby_tokens) || sentenceRecord.ruby_tokens.length === 0) && Array.isArray(item.rubyTokens) && item.rubyTokens.length > 0) {
+        sentenceUpdates.ruby_tokens = item.rubyTokens;
+      }
+      if (!sentenceRecord.reading && item.reading) {
+        sentenceUpdates.reading = item.reading;
+      }
+      if (!sentenceRecord.romaji && item.romaji) {
+        sentenceUpdates.romaji = item.romaji;
+      }
+      if ((!Array.isArray(sentenceRecord.scramble_chunks) || sentenceRecord.scramble_chunks.length === 0) && Array.isArray(item.scrambleChunks) && item.scrambleChunks.length > 0) {
+        sentenceUpdates.scramble_chunks = item.scrambleChunks;
       }
 
       if (Object.keys(sentenceUpdates).length > 0) {
@@ -675,9 +699,9 @@ export async function createBundleWithItems(
 
               // 단어 오디오가 없는 경우 TTS 생성
               if (!wordAudioUrl) {
-                wordAudioUrl = await generateTTS(normalizedWord, 'words', 'es', 0.8, {
+                wordAudioUrl = await generateTTS(normalizedWord, 'words', 'ja', 0.9, {
                   provider: 'google',
-                  voice: 'es-ES-Standard-A',
+                  voice: 'ja-JP-Neural2-B',
                 });
               }
 
@@ -699,7 +723,11 @@ export async function createBundleWithItems(
                   .from('words')
                   .insert({
                     word: normalizedWord,
-                    lang_code: 'es',
+                    reading: wordInfo.reading || null,
+                    romaji: wordInfo.romaji || null,
+                    jlpt_level: wordInfo.jlpt_level || null,
+                    kanji_info: wordInfo.kanji_info || {},
+                    lang_code: 'ja',
                     pos: wordInfo.pos || [],
                     meaning_ko: wordInfo.meaning_ko || {},
                     meaning_en: wordInfo.meaning_en || {},
@@ -949,7 +977,7 @@ export async function regenerateBundleItemSentenceTTS(itemId: string, options?: 
   const newAudioUrl = await generateTTS(
     sentence.sentence,
     `sentences/bundles/${item.bundle_id}/items`,
-    'es',
+    'ja',
     options?.speed,
     options
   );
@@ -1108,6 +1136,10 @@ export async function listBundleItemsWithDistractors(bundleId: string) {
       sentences (
         id,
         sentence,
+        ruby_tokens,
+        reading,
+        romaji,
+        scramble_chunks,
         audio_url,
         translation,
         translation_en,
@@ -1118,6 +1150,9 @@ export async function listBundleItemsWithDistractors(bundleId: string) {
           words (
             id,
             word,
+            reading,
+            romaji,
+            jlpt_level,
             lang_code,
             pos,
             audio_url,

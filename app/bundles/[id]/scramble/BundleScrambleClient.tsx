@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { ArrowLeft, BookOpen, Check, ChevronLeft, ExternalLink, RotateCcw, Shuffle, Trophy, Volume2, X } from 'lucide-react';
 import { ScrambleRevealActions, ScrambleRevealedAnswer } from '@/components/practice/ScrambleReveal';
 import { CharacterAsset } from '@/components/assets/CharacterAsset';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import type { RubyToken } from '@/lib/japanese/text';
 import { buildScrambleQuestion, getScrambleInstruction, isScrambleAnswerCorrect } from '@/lib/practice/scramble';
 import { ScrambleQuestion, type ScrambleToken } from '@/components/practice/ScrambleQuestion';
 import { PracticeCompletionActions } from '@/components/practice/PracticeCompletionActions';
@@ -23,6 +25,10 @@ import type { SentenceMappedWord } from '@/lib/supabase/services/word-sentence-m
 export interface ScrambleItem {
   id: string;
   sentence: string;
+  rubyTokens?: RubyToken[] | unknown;
+  reading?: string | null;
+  romaji?: string | null;
+  scrambleChunks?: string[] | null;
   translation: string;
   audioUrl: string | null;
   proficiencyLevel?: number;
@@ -124,7 +130,7 @@ export default function BundleScrambleClient({
   itemsRef.current = sessionItems;
 
   const currentItem = sessionItems[currentIndex];
-  const question = useMemo(() => buildScrambleQuestion(currentItem?.sentence || '', currentItem?.proficiencyLevel), [currentItem]);
+  const question = useMemo(() => buildScrambleQuestion(currentItem?.sentence || '', currentItem?.proficiencyLevel, currentItem?.scrambleChunks), [currentItem]);
   const correctWords = useMemo(() => question.tokens.map(token => token.text), [question]);
   const progressPercent = sessionItems.length > 0 ? Math.round((completedCount / sessionItems.length) * 100) : 0;
 
@@ -144,7 +150,7 @@ export default function BundleScrambleClient({
   const initQuestion = useCallback((index: number) => {
     const item = itemsRef.current[index];
     if (!item) return;
-    const layout = buildScrambleQuestion(item.sentence, item.proficiencyLevel);
+    const layout = buildScrambleQuestion(item.sentence, item.proficiencyLevel, item.scrambleChunks);
     setHintSlots(new Map(layout.fixedTokens.map(token => [token.id, token])));
     setAvailableWords(shuffleArray(layout.selectableTokens));
 
@@ -354,10 +360,11 @@ export default function BundleScrambleClient({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase text-[#2f7d4a] dark:text-emerald-400">{headerEyebrow || t.mode}</p>
           <h1 className="truncate text-lg font-black text-zinc-950 dark:text-zinc-50">{title}</h1>
         </div>
+        <JapaneseDisplayToggle language={language} variant="compact" />
       </header>
 
       <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -416,6 +423,9 @@ export default function BundleScrambleClient({
               words={currentItem.mappedWords}
               interactive={true}
               onSelectWord={handleSelectWord}
+              rubyTokens={currentItem.rubyTokens}
+              reading={currentItem.reading}
+              romaji={currentItem.romaji}
             />
           }
           sentenceExtras={
@@ -446,6 +456,9 @@ export default function BundleScrambleClient({
                       words={currentItem.mappedWords}
                       interactive={true}
                       onSelectWord={handleSelectWord}
+                      rubyTokens={currentItem.rubyTokens}
+                      reading={currentItem.reading}
+                      romaji={currentItem.romaji}
                     />
                   </span>
                   <InteractiveSentenceExtras
@@ -468,6 +481,9 @@ export default function BundleScrambleClient({
                   words={currentItem.mappedWords}
                   interactive={true}
                   onSelectWord={handleSelectWord}
+                  rubyTokens={currentItem.rubyTokens}
+                  reading={currentItem.reading}
+                  romaji={currentItem.romaji}
                 />
               </span>
               <InteractiveSentenceExtras

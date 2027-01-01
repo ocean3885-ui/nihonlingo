@@ -74,7 +74,7 @@ const EXPECTED_FUNCTIONS = [
   'record_review_session',
 ];
 
-test('initial schema creates expected tables, RLS, RPC functions, and seeds cleanly', async () => {
+test('all migrations create expected tables, Japanese columns, RLS, RPC functions, and seeds cleanly', async () => {
   const db = new PGlite();
   try {
     await db.exec(`
@@ -83,11 +83,14 @@ test('initial schema creates expected tables, RLS, RPC functions, and seeds clea
       CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);
       CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT current_user::text $$;
     `);
-    const sql = fs.readFileSync(
-      new URL('../supabase/migrations/20270101000000_initial_schema.sql', import.meta.url),
-      'utf8',
-    );
-    await db.exec(sql);
+    const migrationsDir = new URL('../supabase/migrations/', import.meta.url);
+    const migrationFiles = fs
+      .readdirSync(migrationsDir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort();
+    for (const file of migrationFiles) {
+      await db.exec(fs.readFileSync(new URL(file, migrationsDir), 'utf8'));
+    }
 
     const tableRows = (
       await db.query(`
@@ -133,6 +136,40 @@ test('initial schema creates expected tables, RLS, RPC functions, and seeds clea
       await db.query('SELECT code FROM public.languages ORDER BY code')
     ).rows.map((row) => row.code);
     assert.deepEqual(languages, ['ja']);
+
+    const wordCols = (
+      await db.query(`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'words'
+      `)
+    ).rows.map((row) => row.column_name);
+    for (const col of ['reading', 'romaji', 'jlpt_level', 'kanji_info']) {
+      assert.ok(wordCols.includes(col), `words table must include ${col}`);
+    }
+
+    const sentenceCols = (
+      await db.query(`
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'sentences'
+      `)
+    ).rows.map((row) => row.column_name);
+    for (const col of ['ruby_tokens', 'reading', 'romaji', 'scramble_chunks']) {
+      assert.ok(sentenceCols.includes(col), `sentences table must include ${col}`);
+    }
+
+    await db.exec(`
+      INSERT INTO public.words (word, lang_code, reading, romaji, jlpt_level)
+      VALUES ('食べる', 'ja', 'たべる', 'taberu', 'N5');
+    `);
+    await assert.rejects(
+      db.exec(`
+        INSERT INTO public.words (word, lang_code, jlpt_level)
+        VALUES ('invalid', 'ja', 'A1');
+      `),
+      /words_jlpt_level_check/,
+    );
   } finally {
     await db.close();
   }

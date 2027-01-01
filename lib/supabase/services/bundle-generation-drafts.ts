@@ -335,7 +335,7 @@ export async function markBundleGenerationDraftConverted(draftId: string, bundle
 }
 
 export async function listBundleGenerationVocabSummary(
-  langCode = 'es'
+  langCode = 'ja'
 ): Promise<VocabWordEntry[]> {
   await assertAdmin();
   const supabase = createAdminClient();

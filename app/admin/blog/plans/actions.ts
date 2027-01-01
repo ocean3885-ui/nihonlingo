@@ -297,14 +297,14 @@ function normalizeContent(value: unknown) {
 
   const cta = isRecord(value.cta)
     ? {
-        title: getString(value.cta.title) || '오늘 배울 스페인어 표현을 바로 시작해 보세요',
-        body: getString(value.cta.body) || '짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.',
+        title: getString(value.cta.title) || '오늘 배울 일본어 표현을 바로 시작해 보세요',
+        body: getString(value.cta.body) || '짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.',
         href: getString(value.cta.href) || '/learn',
         label: getString(value.cta.label) || '학습 시작하기',
       }
     : {
-        title: '오늘 배울 스페인어 표현을 바로 시작해 보세요',
-        body: '짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.',
+        title: '오늘 배울 일본어 표현을 바로 시작해 보세요',
+        body: '짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.',
         href: '/learn',
         label: '학습 시작하기',
       };
@@ -638,7 +638,7 @@ Plan data:
 - targetKeywords: ${(plan.target_keywords ?? []).join(', ') || 'none'}
 - searchIntent: ${plan.search_intent ?? 'none'}
 - contentAngle: ${plan.content_angle ?? 'none'}
-- audience: ${plan.audience ?? 'English-speaking Spanish learners'}
+- audience: ${plan.audience ?? 'English-speaking Japanese learners'}
 - priority: ${plan.priority ?? 0}
 - notes: ${plan.notes ?? 'none'}`;
 }
@@ -669,22 +669,22 @@ ${draftText}
 
 Output schema:
 {
-  "slug": "spanish-example-post",
-  "title": "Spanish Basics Beginners Can Use Every Day",
-  "description": "Learn practical Spanish basics with clear examples, common mistakes, and a simple practice routine.",
+  "slug": "japanese-example-post",
+  "title": "Japanese Basics Beginners Can Use Every Day",
+  "description": "Learn practical Japanese basics with clear examples, common mistakes, and a simple practice routine.",
   "tags": [
-    { "slug": "spanish-beginner", "name": "Spanish beginner" }
+    { "slug": "japanese-beginner", "name": "Japanese beginner" }
   ],
   "image_url": "",
   "reading_minutes": 5,
   "status": "published",
-  "seo_title": "Spanish Basics for Beginners",
-  "seo_description": "Learn beginner-friendly Spanish basics with examples, common mistakes, and quick practice.",
+  "seo_title": "Japanese Basics for Beginners",
+  "seo_description": "Learn beginner-friendly Japanese basics with examples, common mistakes, and quick practice.",
   "og_image_url": "",
-  "canonical_url": "/blog/spanish-example-post",
+  "canonical_url": "/blog/japanese-example-post",
   "content": {
     "format": "markdown",
-    "body": "## Spanish phrases you can use today\n\nParagraph content..."
+    "body": "## Japanese phrases you can use today\n\nParagraph content..."
   }
 }`;
 }
@@ -766,8 +766,8 @@ ${formatContextItems(input.activePlans)}
 Operator requests:
 - Keywords to include if useful: ${input.seedKeywords.length > 0 ? input.seedKeywords.join(', ') : 'none'}
 - Topics/keywords to avoid: ${input.excludedTopics || 'none'}
-- Target audience: ${input.audience || 'English-speaking beginner Spanish learners'}
-- Content direction: ${input.direction || 'Focus on general Spanish learning topics with clear SEO search intent and practical learner usefulness. Do not make the topic about HolaLingo, the app, product features, pricing, reviews, or comparisons unless explicitly requested.'}
+- Target audience: ${input.audience || 'English-speaking beginner Japanese learners'}
+- Content direction: ${input.direction || 'Focus on general Japanese learning topics with clear SEO search intent and practical learner usefulness. Do not make the topic about NihonLingo, the app, product features, pricing, reviews, or comparisons unless explicitly requested.'}
 
 Output only a JSON object:
 {
@@ -830,7 +830,7 @@ export async function generateBlogPlanCandidatesAction(input: {
     const raw = await generateProviderJson(
       normalizeWordGenerationProvider(input.provider),
       prompt,
-      'You are an SEO blog content strategist for general Spanish learning content. Generate planning proposals in English unless the user explicitly requests another language. Do not make the topic about HolaLingo, its app, product features, pricing, reviews, or comparisons unless explicitly requested. Output only a valid JSON object.'
+      'You are an SEO blog content strategist for general Japanese learning content. Generate planning proposals in English unless the user explicitly requests another language. Do not make the topic about NihonLingo, its app, product features, pricing, reviews, or comparisons unless explicitly requested. Output only a valid JSON object.'
     );
     const candidates = normalizeCandidates(raw);
 
@@ -1209,7 +1209,7 @@ export async function generateBlogPostFromPlanAction(input: {
     const draftText = await generateProviderText(
       provider,
       buildPlanDraftPrompt(normalizedPlan, prompt.draftPrompt),
-      'You are an expert Spanish learning blog editor for English-speaking learners. Do not output JSON. Write only a complete, publishable Markdown article in natural English.'
+      'You are an expert Japanese learning blog editor for English-speaking learners. Do not output JSON. Write only a complete, publishable Markdown article in natural English.'
     );
 
     if (!draftText) {

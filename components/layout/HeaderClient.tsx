@@ -102,7 +102,7 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
             />
           </div>
           <span className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 group-hover:text-[#E27D60] transition-colors">
-            HolaLingo
+            NihonLingo
           </span>
         </Link>
 

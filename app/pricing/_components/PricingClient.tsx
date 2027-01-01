@@ -35,7 +35,7 @@ const copy = {
     eyebrow: 'Premium Access',
     heroTitle: (
       <>
-        스페인어를 더 깊이,
+        일본어를 더 깊이,
         <br />
         <span className="text-[#E27D60]">배움에는 제한 없이</span>
       </>
@@ -127,7 +127,7 @@ const copy = {
     eyebrow: 'Premium Access',
     heroTitle: (
       <>
-        Learn Spanish more deeply,
+        Learn Japanese more deeply,
         <br />
         <span className="text-[#E27D60]">without limits</span>
       </>
@@ -522,7 +522,7 @@ export function PricingClient({
             <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] border-4 border-white shadow-[0_24px_70px_rgba(75,56,42,0.18)] dark:border-zinc-900">
               <Image
                 src="/images/pricing_hero.webp"
-                alt="Spanish learner studying at a desk"
+                alt="Japanese learner studying at a desk"
                 fill
                 priority
                 sizes="(max-width: 1024px) 90vw, 500px"
@@ -531,7 +531,7 @@ export function PricingClient({
             </div>
             <div className="absolute -bottom-4 right-5 flex items-center gap-2 rounded-2xl border border-white/80 bg-white/90 px-4 py-3 shadow-lg backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90">
               <Sparkles className="h-4 w-4 text-[#E27D60]" />
-              <span className="text-xs font-extrabold">¡Tú puedes!</span>
+              <span className="text-xs font-extrabold">がんばって！</span>
             </div>
           </motion.div>
         </section>

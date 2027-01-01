@@ -34,7 +34,11 @@ const remotePatterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
   },
   {
     protocol: 'https',
-    hostname: 'holalingo.app',
+    hostname: 'nihonlingo.com',
+  },
+  {
+    protocol: 'https',
+    hostname: 'nihonlingo.app',
   },
 ];
 
@@ -73,7 +77,8 @@ const nextConfig: NextConfig = {
         'localhost:3000',
         '*.app.github.dev',
         'animated-meme-x7v6wv5vqxj3pwx6-3000.app.github.dev',
-        'holalingo.app',
+        'nihonlingo.com',
+        'nihonlingo.app',
         'lang.ai.kr',
       ]
     }

@@ -28,7 +28,7 @@ const content = {
         title: '결제와 이용권',
         icon: CreditCard,
         items: [
-          ['결제는 어떻게 처리되나요?', 'HolaLingo 결제는 Paddle을 통해 안전하게 처리될 수 있습니다.'],
+          ['결제는 어떻게 처리되나요?', 'NihonLingo 결제는 Paddle을 통해 안전하게 처리될 수 있습니다.'],
           ['구독은 어디서 관리하나요?', '로그인 후 Profile에서 구독 상태를 확인하고 관리할 수 있습니다.'],
         ],
       },
@@ -48,7 +48,7 @@ const content = {
   en: {
     eyebrow: 'Resources',
     title: 'Help Center',
-    intro: 'Find quick answers for learning, billing, account access, and common HolaLingo questions.',
+    intro: 'Find quick answers for learning, billing, account access, and common NihonLingo questions.',
     sections: [
       {
         title: 'Getting started',
@@ -70,7 +70,7 @@ const content = {
         title: 'Billing and access',
         icon: CreditCard,
         items: [
-          ['How are payments handled?', 'HolaLingo payments may be securely processed through Paddle.'],
+          ['How are payments handled?', 'NihonLingo payments may be securely processed through Paddle.'],
           ['Where can I manage a subscription?', 'After signing in, open Profile to check and manage subscription status.'],
         ],
       },

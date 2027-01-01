@@ -34,6 +34,9 @@ export interface ReviewSentenceWordMap {
   words: {
     id: number;
     word: string;
+    reading?: string | null;
+    romaji?: string | null;
+    jlpt_level?: string | null;
     meaning_ko: unknown;
     meaning_en: unknown;
     pos?: string[] | null;
@@ -41,6 +44,9 @@ export interface ReviewSentenceWordMap {
   } | Array<{
     id: number;
     word: string;
+    reading?: string | null;
+    romaji?: string | null;
+    jlpt_level?: string | null;
     meaning_ko: unknown;
     meaning_en: unknown;
     pos?: string[] | null;
@@ -51,6 +57,10 @@ export interface ReviewSentenceWordMap {
 export interface ReviewSentenceItem {
   id: number;
   sentence: string;
+  ruby_tokens?: unknown;
+  reading?: string | null;
+  romaji?: string | null;
+  scramble_chunks?: string[] | null;
   translation: string;
   translation_en: string | null;
   audio_url: string | null;
@@ -65,6 +75,9 @@ export interface ReviewSentenceItem {
 export interface ReviewWordItem {
   id: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
   lang_code: string;
   meaning_ko: string | null;
   meaning_en: string | null;
@@ -87,7 +100,7 @@ type Interaction = {
   last_reviewed_at: string | null;
   metadata: Record<string, unknown> | null;
 };
-type SentenceContent = Pick<ReviewSentenceItem, 'id' | 'sentence' | 'translation' | 'translation_en' | 'audio_url'> & {
+type SentenceContent = Pick<ReviewSentenceItem, 'id' | 'sentence' | 'ruby_tokens' | 'reading' | 'romaji' | 'scramble_chunks' | 'translation' | 'translation_en' | 'audio_url'> & {
   word_sentence_map?: ReviewSentenceWordMap[] | null;
 };
 const reviewClock = cache(() => new Date());
@@ -128,7 +141,7 @@ const sentenceCatalog = cache(async (userId: string) => {
   const [interactions, allItemHistory, allBundleHistory] = await Promise.all([
     readAll<Interaction & { sentence_id: number; sentences: SentenceContent | SentenceContent[] | null }>((from, to) => db
       .from('user_sentence_interactions')
-      .select('id, sentence_id, proficiency_level, incorrect_count, streak_count, last_reviewed_at, metadata, sentences(id, sentence, translation, translation_en, audio_url)')
+      .select('id, sentence_id, proficiency_level, incorrect_count, streak_count, last_reviewed_at, metadata, sentences(id, sentence, ruby_tokens, reading, romaji, scramble_chunks, translation, translation_en, audio_url)')
       .eq('user_id', userId).gte('proficiency_level', 0).lt('proficiency_level', 5).order('id').range(from, to)),
     readAll<{ id: string; bundle_id: string; bundle_item_id: string; last_practiced_at: string | null; last_played_at: string | null }>((from, to) => db
       .from('user_bundle_item_interactions').select('id, bundle_id, bundle_item_id, last_practiced_at, last_played_at')
@@ -179,7 +192,12 @@ const sentenceCatalog = cache(async (userId: string) => {
     const translation = sentence?.translation?.trim() || sentence?.translation_en?.trim();
     if (!sentence?.sentence?.trim() || !translation || !item) continue;
     candidates.push({ interaction: row, item: {
-      id: Number(row.sentence_id), sentence: sentence.sentence, translation,
+      id: Number(row.sentence_id), sentence: sentence.sentence,
+      ruby_tokens: sentence.ruby_tokens ?? null,
+      reading: sentence.reading ?? null,
+      romaji: sentence.romaji ?? null,
+      scramble_chunks: Array.isArray(sentence.scramble_chunks) ? sentence.scramble_chunks : null,
+      translation,
       translation_en: sentence.translation_en?.trim() || translation,
       audio_url: sentence.audio_url || null, bundle_id: item.bundle_id, bundle_item_id: item.id,
       proficiency_level: row.proficiency_level, incorrect_count: row.incorrect_count, streak_count: row.streak_count,
@@ -191,10 +209,10 @@ const sentenceCatalog = cache(async (userId: string) => {
 
 const wordCatalog = cache(async (userId: string) => {
   const db = createAdminClient();
-  type Word = Pick<ReviewWordItem, 'id' | 'word' | 'lang_code' | 'pos' | 'audio_url'> & { meaning_ko: unknown; meaning_en: unknown; words_distractor?: ReviewWordItem['distractors'] };
+  type Word = Pick<ReviewWordItem, 'id' | 'word' | 'reading' | 'romaji' | 'jlpt_level' | 'lang_code' | 'pos' | 'audio_url'> & { meaning_ko: unknown; meaning_en: unknown; words_distractor?: ReviewWordItem['distractors'] };
   const rows = await readAll<Interaction & { word_id: number; words: Word | Word[] | null }>((from, to) => db
     .from('user_word_interactions')
-    .select('id, word_id, proficiency_level, incorrect_count, streak_count, last_reviewed_at, metadata, words(id, word, lang_code, meaning_ko, meaning_en, pos, audio_url)')
+    .select('id, word_id, proficiency_level, incorrect_count, streak_count, last_reviewed_at, metadata, words(id, word, reading, romaji, jlpt_level, lang_code, meaning_ko, meaning_en, pos, audio_url)')
     .eq('user_id', userId).gte('proficiency_level', 0).lt('proficiency_level', 5).order('id').range(from, to));
   const candidates: Candidate<ReviewWordItem>[] = [];
   for (const row of rows) {
@@ -203,7 +221,11 @@ const wordCatalog = cache(async (userId: string) => {
     const ko = formatWordMeaning(word.meaning_ko), en = formatWordMeaning(word.meaning_en);
     if (!ko && !en) continue;
     candidates.push({ interaction: row, item: {
-      id: Number(row.word_id), word: word.word, lang_code: word.lang_code,
+      id: Number(row.word_id), word: word.word,
+      reading: word.reading ?? null,
+      romaji: word.romaji ?? null,
+      jlpt_level: word.jlpt_level ?? null,
+      lang_code: word.lang_code,
       meaning_ko: ko || en, meaning_en: en || ko,
       pos: Array.isArray(word.pos) ? word.pos : [], audio_url: word.audio_url || null,
       proficiency_level: row.proficiency_level, incorrect_count: row.incorrect_count, streak_count: row.streak_count,
@@ -300,7 +322,7 @@ export async function getReviewSentences(userId: string, limit = 20, scope: Scop
   const data: { id: number; word_sentence_map: ReviewSentenceWordMap[] }[] = [];
   for (let offset = 0; offset < items.length; offset += 100) {
     data.push(...await readAll<{ id: number; word_sentence_map: ReviewSentenceWordMap[] }>((from, to) => createAdminClient().from('sentences')
-      .select('id, word_sentence_map(id, used_as, word_id, words(id, word, meaning_ko, meaning_en, pos, words_distractor(distractor, meaning_ko, meaning_en)))')
+      .select('id, word_sentence_map(id, used_as, word_id, words(id, word, reading, romaji, jlpt_level, meaning_ko, meaning_en, pos, words_distractor(distractor, meaning_ko, meaning_en)))')
       .in('id', items.slice(offset, offset + 100).map(item => item.id)).order('id').range(from, to)));
   }
   const wordIds = [...new Set(

@@ -41,6 +41,9 @@ export default async function BundleQuizPage({ params, searchParams }: BundleQui
     .map((item) => ({
       id: item.id,
       sentence: item.sentences.sentence,
+      rubyTokens: item.sentences.ruby_tokens ?? null,
+      reading: item.sentences.reading ?? null,
+      romaji: item.sentences.romaji ?? null,
       translation: getPracticeSentenceTranslation(item, language),
       audioUrl: getPublicUrl(item.audio_url || item.sentences.audio_url),
       mappedWords: extractSentenceMappedWords(Number(item.sentence_id || item.sentences.id), item.sentences.word_sentence_map),

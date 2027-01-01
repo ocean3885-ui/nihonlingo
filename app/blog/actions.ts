@@ -189,14 +189,14 @@ function normalizeContent(value: unknown) {
 
   const cta = isRecord(value.cta)
     ? {
-        title: getString(value.cta.title) ?? '오늘 배울 스페인어 표현을 바로 시작해 보세요',
-        body: getString(value.cta.body) ?? '짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.',
+        title: getString(value.cta.title) ?? '오늘 배울 일본어 표현을 바로 시작해 보세요',
+        body: getString(value.cta.body) ?? '짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.',
         href: getString(value.cta.href) ?? '/learn',
         label: getString(value.cta.label) ?? '학습 시작하기',
       }
     : {
-        title: '오늘 배울 스페인어 표현을 바로 시작해 보세요',
-        body: '짧은 문장과 단어 묶음으로 부담 없이 스페인어 루틴을 만들 수 있습니다.',
+        title: '오늘 배울 일본어 표현을 바로 시작해 보세요',
+        body: '짧은 문장과 단어 묶음으로 부담 없이 일본어 루틴을 만들 수 있습니다.',
         href: '/learn',
         label: '학습 시작하기',
       };

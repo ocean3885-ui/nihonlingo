@@ -34,19 +34,22 @@ export const TTS_PROVIDERS: Record<TTSProvider, { name: string; models: TTSOptio
   google: {
     name: 'Google Cloud TTS',
     models: [
-      { id: 'standard', name: 'Standard' },
       { id: 'neural2', name: 'Neural2' },
-      { id: 'studio', name: 'Studio' },
+      { id: 'wavenet', name: 'WaveNet' },
+      { id: 'standard', name: 'Standard' },
     ],
     voices: [
-      { id: 'es-ES-Neural2-A', name: 'Neural2 A - 여성', supportedModels: ['neural2'] },
-      { id: 'es-ES-Neural2-E', name: 'Neural2 E - 여성', supportedModels: ['neural2'] },
-      { id: 'es-ES-Neural2-F', name: 'Neural2 F - 남성', supportedModels: ['neural2'] },
-      { id: 'es-ES-Neural2-G', name: '*Neural2 G - 남성', supportedModels: ['neural2'] },
-      { id: 'es-ES-Studio-C', name: '*Studio C - 여성', supportedModels: ['studio'] },
-      { id: 'es-ES-Studio-F', name: 'Studio F - 남성', supportedModels: ['studio'] },
-      { id: 'es-ES-Standard-G', name: 'Standard G - 남성', supportedModels: ['standard'] },
-      { id: 'es-ES-Standard-H', name: '*Standard H - 여성', supportedModels: ['standard'] },
+      { id: 'ja-JP-Neural2-B', name: '*Neural2 B - 여성', supportedModels: ['neural2'] },
+      { id: 'ja-JP-Neural2-C', name: '*Neural2 C - 남성', supportedModels: ['neural2'] },
+      { id: 'ja-JP-Neural2-D', name: 'Neural2 D - 남성', supportedModels: ['neural2'] },
+      { id: 'ja-JP-Wavenet-A', name: 'Wavenet A - 여성', supportedModels: ['wavenet'] },
+      { id: 'ja-JP-Wavenet-B', name: 'Wavenet B - 여성', supportedModels: ['wavenet'] },
+      { id: 'ja-JP-Wavenet-C', name: 'Wavenet C - 남성', supportedModels: ['wavenet'] },
+      { id: 'ja-JP-Wavenet-D', name: 'Wavenet D - 남성', supportedModels: ['wavenet'] },
+      { id: 'ja-JP-Standard-A', name: '*Standard A - 여성', supportedModels: ['standard'] },
+      { id: 'ja-JP-Standard-B', name: 'Standard B - 여성', supportedModels: ['standard'] },
+      { id: 'ja-JP-Standard-C', name: 'Standard C - 남성', supportedModels: ['standard'] },
+      { id: 'ja-JP-Standard-D', name: 'Standard D - 남성', supportedModels: ['standard'] },
     ],
   },
   elevenlabs: {
@@ -65,10 +68,10 @@ export const TTS_PROVIDERS: Record<TTSProvider, { name: string; models: TTSOptio
 };
 
 export const defaultAdminTtsOptions: AdminTtsOptions = {
-  provider: 'elevenlabs',
-  model: TTS_PROVIDERS.elevenlabs.models[0].id,
-  voice: TTS_PROVIDERS.elevenlabs.voices[0].id,
-  speed: 0.8,
+  provider: 'google',
+  model: 'neural2',
+  voice: 'ja-JP-Neural2-B',
+  speed: 0.9,
   stability: 0.5,
   similarityBoost: 0.75,
   style: 0,
@@ -84,7 +87,7 @@ export function getDefaultVoiceForTtsSelection(provider: TTSProvider, model: str
 }
 
 export function normalizeTtsSelection(providerValue: unknown, modelValue?: string | null, voiceValue?: string | null) {
-  const provider: TTSProvider = providerValue === 'google' ? 'google' : 'elevenlabs';
+  const provider: TTSProvider = providerValue === 'elevenlabs' ? 'elevenlabs' : 'google';
   const models = TTS_PROVIDERS[provider].models;
   const model = models.some(option => option.id === modelValue) ? modelValue! : models[0].id;
   const voices = getVoicesForTtsSelection(provider, model);

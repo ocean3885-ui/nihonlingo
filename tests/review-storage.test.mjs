@@ -12,9 +12,14 @@ async function fixture() {
     CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);
     CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT current_user::text $$;
   `);
-  await db.exec(
-    fs.readFileSync(new URL('../supabase/migrations/20270101000000_initial_schema.sql', import.meta.url), 'utf8'),
-  );
+  const migrationsDir = new URL('../supabase/migrations/', import.meta.url);
+  const migrationFiles = fs
+    .readdirSync(migrationsDir)
+    .filter((name) => name.endsWith('.sql'))
+    .sort();
+  for (const file of migrationFiles) {
+    await db.exec(fs.readFileSync(new URL(file, migrationsDir), 'utf8'));
+  }
   await db.exec(`
     INSERT INTO auth_users(id, email, password_hash, password_salt) VALUES
       ('u1', 'u1@example.com', 'supabase-auth', 'supabase-auth'),

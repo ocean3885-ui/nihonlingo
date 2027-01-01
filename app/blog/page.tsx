@@ -6,16 +6,16 @@ import { getDisplayLanguage } from '@/lib/auth/app-user';
 import { BlogArticleExplorer } from './_components/BlogArticleExplorer';
 
 export const metadata: Metadata = {
-  title: '스페인어 학습 블로그 | HolaLingo',
+  title: '일본어 학습 블로그 | NihonLingo',
   description:
-    '스페인어 초보 공부법, 여행 스페인어, 단어 암기와 회화 표현을 쉽게 익힐 수 있는 HolaLingo 블로그입니다.',
+    '일본어 초보 공부법, 여행 일본어, 단어 암기와 회화 표현을 쉽게 익힐 수 있는 NihonLingo 블로그입니다.',
   alternates: {
     canonical: '/blog',
   },
   openGraph: {
-    title: '스페인어 학습 블로그 | HolaLingo',
+    title: '일본어 학습 블로그 | NihonLingo',
     description:
-      '스페인어 초보 공부법, 여행 스페인어, 단어 암기와 회화 표현을 쉽게 익힐 수 있는 HolaLingo 블로그입니다.',
+      '일본어 초보 공부법, 여행 일본어, 단어 암기와 회화 표현을 쉽게 익힐 수 있는 NihonLingo 블로그입니다.',
     url: '/blog',
     type: 'website',
   },
@@ -26,24 +26,24 @@ export const dynamic = 'force-dynamic';
 const blogPageCopy = {
   ko: {
     description:
-      '스페인어 초보자를 위한 쉬운 학습 가이드입니다. 단어, 문법, 듣기, 실전 표현을 명확한 설명과 예문으로 익혀보세요.',
-    startLearning: '스페인어 학습 시작하기',
+      '일본어 초보자를 위한 쉬운 학습 가이드입니다. 단어, 문법, 듣기, 실전 표현을 명확한 설명과 예문으로 익혀보세요.',
+    startLearning: '일본어 학습 시작하기',
     emptyTitle: '아직 게시된 블로그 글이 없습니다',
     emptyDescription: '새 글을 발행하면 이곳에 표시됩니다.',
     ctaTitle: '배운 내용을 바로 연습해볼까요?',
     ctaDescription:
-      'HolaLingo에서 스페인어 단어, 문장, 듣기, 플래시카드, 짧은 퀴즈를 한곳에서 연습해보세요.',
+      'NihonLingo에서 일본어 단어, 문장, 듣기, 플래시카드, 짧은 퀴즈를 한곳에서 연습해보세요.',
     ctaSecondary: '번들 둘러보기',
   },
   en: {
     description:
-      'Simple Spanish learning guides for beginners. Learn vocabulary, grammar, listening skills, and useful phrases with clear explanations and examples.',
-    startLearning: 'Start Learning Spanish',
+      'Simple Japanese learning guides for beginners. Learn vocabulary, grammar, listening skills, and useful phrases with clear explanations and examples.',
+    startLearning: 'Start Learning Japanese',
     emptyTitle: 'No published blog posts yet',
     emptyDescription: 'Published posts will appear here.',
     ctaTitle: 'Ready to practice what you learned?',
     ctaDescription:
-      'Use HolaLingo to practice Spanish words, sentences, listening, flashcards, and quick quizzes in one place.',
+      'Use NihonLingo to practice Japanese words, sentences, listening, flashcards, and quick quizzes in one place.',
     ctaSecondary: 'Explore Bundles',
   },
 };
@@ -61,7 +61,7 @@ export default async function BlogPage() {
         <section className="grid min-h-[330px] gap-10 py-8 md:py-12 lg:grid-cols-[1fr_0.92fr] lg:items-center">
           <div>
             <h1 className="font-serif text-3xl font-semibold leading-tight tracking-normal text-[#1f1b18] sm:text-5xl lg:text-6xl dark:text-zinc-50">
-              HolaLingo Blog
+              NihonLingo Blog
               <span className="ml-3 inline-flex text-3xl text-[#559c63] sm:text-5xl lg:text-6xl">🌿</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-650 dark:text-zinc-405 sm:text-lg">
@@ -82,7 +82,7 @@ export default async function BlogPage() {
               <source media="(min-width: 1024px)" srcSet="/images/blog_vertical.webp" />
               <img
                 src="/images/blog_horizontal.webp"
-                alt="HolaLingo Spanish learning blog illustration"
+                alt="NihonLingo Japanese learning blog illustration"
                 className="h-auto w-full rounded-2xl border border-[#f5ead2] bg-[#fffcf5] object-cover shadow-sm dark:border-zinc-800 dark:bg-zinc-900/50"
               />
             </picture>

@@ -22,12 +22,12 @@ export type BlogPostPromptPreset = {
   jsonPrompt: string;
 };
 
-export const DEFAULT_BLOG_PLAN_CANDIDATE_PROMPT = `Generate a new Spanish learning blog content planning proposal.
+export const DEFAULT_BLOG_PLAN_CANDIDATE_PROMPT = `Generate a new Japanese learning blog content planning proposal.
 
 Planning direction:
-- Suggest Spanish learning blog topics for English-speaking learners.
-- Focus on general Spanish learning topics, not on HolaLingo itself.
-- Do not generate topics about HolaLingo, the app, product features, pricing, reviews, or comparisons unless explicitly requested.
+- Suggest Japanese learning blog topics for English-speaking learners.
+- Focus on general Japanese learning topics, not on NihonLingo itself.
+- Do not generate topics about NihonLingo, the app, product features, pricing, reviews, or comparisons unless explicitly requested.
 - Avoid overlap with the title, slug, description, topic, and search intent of existing posts and active content plans.
 - Within the same category, choose a more specific subtopic, a different learning situation, a different learner level, or a different search intent.
 - Consider SEO search traffic and learner usefulness.
@@ -38,17 +38,17 @@ Planning direction:
 - In notes, briefly explain why this proposal does not overlap with existing posts or active plans.
 - Output only a JSON object.`;
 
-export const DEFAULT_BLOG_PLAN_DRAFT_PROMPT = `Write a complete Spanish learning blog article for English-speaking learners based on the given Plan data.
+export const DEFAULT_BLOG_PLAN_DRAFT_PROMPT = `Write a complete Japanese learning blog article for English-speaking learners based on the given Plan data.
 
 Writing direction:
 - Prioritize practical learning value over shallow SEO content.
-- Explain Spanish expressions and grammar clearly in natural English.
-- Include a natural learning order, common mistakes, and practical Spanish examples with English meanings.
+- Explain Japanese expressions, kanji readings, and grammar clearly in natural English.
+- Include a natural learning order, common mistakes, and practical Japanese examples with English meanings.
 - Use the plan's angle and notes to make the article distinct from existing articles or planned topics.
 - Write a complete publishable Markdown article with headings, examples, lists, tables, and a closing CTA when useful.
 - Do not output JSON. Output only the final article body in Markdown.`;
 
-export const DEFAULT_BLOG_PLAN_JSON_PROMPT = `Convert the article below into the HolaLingo blog JSON schema.
+export const DEFAULT_BLOG_PLAN_JSON_PROMPT = `Convert the article below into the NihonLingo blog JSON schema.
 
 Conversion rules:
 - Preserve the article meaning and output only one JSON object for blog_posts storage.
@@ -97,7 +97,7 @@ export const BLOG_POST_PROMPT_PRESETS: BlogPostPromptPreset[] = [
     draftPrompt: `${DEFAULT_BLOG_PLAN_DRAFT_PROMPT}
 
 추가 방향:
-- 스페인어를 막 시작한 독자가 이해할 수 있도록 어려운 문법 용어를 풀어서 설명합니다.
+- 일본어를 막 시작한 독자가 이해할 수 있도록 어려운 문법 용어를 풀어서 설명합니다.
 - 예문은 짧고 반복하기 쉬운 문장 위주로 구성합니다.
 - 각 섹션마다 "무엇부터 하면 되는지"가 분명하게 드러나야 합니다.`,
     jsonPrompt: DEFAULT_BLOG_PLAN_JSON_PROMPT,

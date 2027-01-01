@@ -6,7 +6,7 @@ const content = {
     title: '개인정보처리방침',
     updated: '시행일: 2026년 6월 21일',
     intro:
-      '랭브릿지(langbridge)는 HolaLingo 서비스 제공에 필요한 범위에서 개인정보를 처리하며, 관계 법령에 따라 이용자의 개인정보를 보호합니다.',
+      '랭브릿지(langbridge)는 NihonLingo 서비스 제공에 필요한 범위에서 개인정보를 처리하며, 관계 법령에 따라 이용자의 개인정보를 보호합니다.',
     sections: [
       [
         '1. 수집하는 개인정보',
@@ -18,7 +18,7 @@ const content = {
       ],
       [
         '3. 결제 정보와 Paddle',
-        'HolaLingo의 결제는 Merchant of Record인 Paddle을 통해 처리될 수 있습니다. 카드번호 등 결제수단 정보는 Paddle이 직접 수집·처리하며, 랭브릿지는 주문 식별자, 구매 상품, 결제 금액, 결제·환불 상태 및 이용권 기간 등 서비스 제공에 필요한 거래 정보를 제공받을 수 있습니다. Paddle의 개인정보 처리에 관한 자세한 내용은 Paddle Privacy Policy를 확인해 주세요.',
+        'NihonLingo의 결제는 Merchant of Record인 Paddle을 통해 처리될 수 있습니다. 카드번호 등 결제수단 정보는 Paddle이 직접 수집·처리하며, 랭브릿지는 주문 식별자, 구매 상품, 결제 금액, 결제·환불 상태 및 이용권 기간 등 서비스 제공에 필요한 거래 정보를 제공받을 수 있습니다. Paddle의 개인정보 처리에 관한 자세한 내용은 Paddle Privacy Policy를 확인해 주세요.',
       ],
       [
         '4. 개인정보 처리 위탁 및 외부 서비스',
@@ -61,7 +61,7 @@ const content = {
     title: 'Privacy Policy',
     updated: 'Effective: June 21, 2026',
     intro:
-      'Langbridge processes personal information only as needed to provide HolaLingo and protects it in accordance with applicable law.',
+      'Langbridge processes personal information only as needed to provide NihonLingo and protects it in accordance with applicable law.',
     sections: [
       [
         '1. Information we collect',
@@ -69,11 +69,11 @@ const content = {
       ],
       [
         '2. How we use information',
-        'We use personal information to identify and authenticate users, provide learning features and progress, manage paid access and payment status, handle support and refunds, protect the service and prevent abuse, diagnose problems, improve HolaLingo, and comply with legal obligations.',
+        'We use personal information to identify and authenticate users, provide learning features and progress, manage paid access and payment status, handle support and refunds, protect the service and prevent abuse, diagnose problems, improve NihonLingo, and comply with legal obligations.',
       ],
       [
         '3. Payments and Paddle',
-        'HolaLingo payments may be processed by Paddle, our Merchant of Record. Payment-method details such as complete card numbers are collected and processed directly by Paddle. Langbridge may receive transaction information needed to provide the service, including an order identifier, purchased product, amount, payment or refund status, and access period. Please review the Paddle Privacy Policy for details about Paddle’s processing.',
+        'NihonLingo payments may be processed by Paddle, our Merchant of Record. Payment-method details such as complete card numbers are collected and processed directly by Paddle. Langbridge may receive transaction information needed to provide the service, including an order identifier, purchased product, amount, payment or refund status, and access period. Please review the Paddle Privacy Policy for details about Paddle’s processing.',
       ],
       [
         '4. Service providers and international processing',
@@ -120,7 +120,7 @@ export default async function PrivacyPolicyPage() {
 
   return (
     <article className="mx-auto max-w-3xl py-8 sm:py-12">
-      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">HolaLingo</p>
+      <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">NihonLingo</p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">
         {t.title}
       </h1>

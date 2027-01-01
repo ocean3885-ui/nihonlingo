@@ -81,22 +81,21 @@ export function buildStudyWordRecommendationPrompt(
       otherBundleCount: candidate.otherBundleCount,
     }));
 
-  return `당신은 HolaLingo 스페인어 학습 커리큘럼 전문가입니다.
+  return `당신은 NihonLingo 일본어 학습 커리큘럼 전문가입니다.
 아래 번들의 주제, 난이도, 수록 문장을 바탕으로 **학습 대상 단어(study words)**로 남길 단어를 선별해 주세요.
 
-### 난이도(CEFR) 기준
+### 난이도(JLPT) 기준
 - 1: 입문 (Beginner)
-- 2: A1 초급
-- 3: A2 초급
-- 4: B1 중급
-- 5: B2 중상급
-- 6: C1 고급
-- 7: C2 최상급
+- 2: N5 초급
+- 3: N4 초중급
+- 4: N3 중급
+- 5: N2 중상급
+- 6: N1 고급
 
 ### 번들 정보
 - 제목: ${input.bundleTitle}${input.bundleTitleEn ? ` (${input.bundleTitleEn})` : ''}
-- 설명: ${input.bundleDescription || '스페인어 회화 학습 번들'}
-- 난이도: ${input.levelLabel} (레벨 ${input.bundleLevel}/7)
+- 설명: ${input.bundleDescription || '일본어 회화 학습 번들'}
+- 난이도: ${input.levelLabel} (레벨 ${input.bundleLevel}/6)
 
 ### 번들 문장 목록
 ${sentenceLines || '(문장 없음)'}
@@ -106,7 +105,7 @@ ${JSON.stringify(candidatePayload, null, 2)}
 
 ### 선별 기준 (1단계 필터링)
 1. 반복 학습의 가치가 있으므로 현재 번들 난이도보다 약간 쉽더라도 문맥상 학습 가치가 있는 일반 어휘(명사·동사·형용사·부사·표현)는 과도하게 제외하지 말고 포함하세요.
-2. 대신 **기능어**(관사, 인칭/소유/지시 대명사, 기초 전치사·접속사 등)와 **현재 번들 난이도 대비 너무 쉬운 극기초 단어**(예: 인사·응답어 \`hola/gracias/sí/no\`, 극초급 부사·수사 \`muy/bien/aquí/uno\`, 또는 번들 레벨이 A2(3) 이상일 때 \`difficulty: 1\` 수준의 최빈도 기초 어휘)는 제외하세요.
+2. 대신 **기능어**(조사 \`は/が/を/に/で/の/と\`, 지시/인칭 대명사, 접속사, 조동사 등)와 **현재 번들 난이도 대비 너무 쉬운 극기초 단어**(예: 인사·응답어 \`こんにちは/ありがとう/はい/いいえ\`, 또는 번들 레벨이 N4(3) 이상일 때 \`difficulty: 1\` 수준의 최빈도 기초 어휘)는 제외하세요.
 3. 최종 개수 상한(최대 ${MAX_RECOMMENDED_STUDY_WORDS}개)과 타 번들 사용 횟수(\`otherBundleCount\`) 기반 정리는 서버에서 자동 처리하므로, 여기서는 개수 제한 없이 1~2번 기준을 통과한 학습 단어를 모두 \`recommendedWordIds\`에 포함하세요.
 4. 반드시 후보 목록에 있는 \`id\`만 사용하세요.
 

@@ -14,8 +14,8 @@ export function cn(...inputs: ClassValue[]) {
 export const hasEnvVars = hasSupabaseEnvVars();
 
 // 현재 활성 학습 언어 (추후 다국어 확장을 위해 상수화)
-export const ACTIVE_LANGUAGE = 'es';
-export const ACTIVE_LANGUAGE_LABEL = 'Spanish / 스페인어';
+export const ACTIVE_LANGUAGE = 'ja';
+export const ACTIVE_LANGUAGE_LABEL = 'Japanese / 일본어';
 
 // 초를 MM:SS 또는 H:MM:SS 형식으로 변환
 export function formatDuration(seconds: number | null): string {

@@ -20,6 +20,9 @@ export interface PracticeDefinition {
 export interface PracticeWord {
   id: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
   lang_code?: string | null;
   audio_url?: string | null;
   meaning_ko?: unknown;
@@ -36,6 +39,10 @@ export interface PracticeBundleItem {
   words?: PracticeWord | null;
   sentences?: {
     sentence?: string | null;
+    ruby_tokens?: unknown;
+    reading?: string | null;
+    romaji?: string | null;
+    scramble_chunks?: string[] | null;
     translation?: string | null;
     translation_en?: string | null;
     word_sentence_map?: PracticeWordMap[] | null;
@@ -60,7 +67,7 @@ function hasTranslatedSentence(item: PracticeBundleItem, language: PracticeLangu
 }
 
 function isScrambleEligible(item: PracticeBundleItem, language: PracticeLanguage) {
-  return hasTranslatedSentence(item, language) && isScrambleEligibleSentence(item.sentences?.sentence || '');
+  return hasTranslatedSentence(item, language) && isScrambleEligibleSentence(item.sentences?.sentence || '', item.sentences?.scramble_chunks);
 }
 
 export const PRACTICE_REGISTRY = {

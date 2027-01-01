@@ -229,12 +229,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!post) {
     return {
-      title: 'Blog | HolaLingo',
+      title: 'Blog | NihonLingo',
     };
   }
 
   return {
-    title: `${post.seoTitle ?? post.title} | HolaLingo Blog`,
+    title: `${post.seoTitle ?? post.title} | NihonLingo Blog`,
     description: post.seoDescription ?? post.description,
     keywords: post.keywords,
     alternates: {
@@ -285,11 +285,11 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
     image: toAbsoluteUrl(post.ogImage ?? post.image),
     author: {
       '@type': 'Organization',
-      name: 'HolaLingo',
+      name: 'NihonLingo',
     },
     publisher: {
       '@type': 'Organization',
-      name: 'HolaLingo',
+      name: 'NihonLingo',
       logo: {
         '@type': 'ImageObject',
         url: absoluteUrl('/images/logo_bg.png'),

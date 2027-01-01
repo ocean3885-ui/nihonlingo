@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { BookOpen, ChevronRight, Volume2, X } from 'lucide-react';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
+import { extractJapaneseConjugationRows } from '@/lib/japanese/text';
 import type { SentenceMappedWord, WordUsageDetail } from '@/lib/supabase/services/word-sentence-map';
 import { getPublicUrl } from '@/lib/utils';
 
@@ -37,6 +40,10 @@ export function WordInfoSheet({
 }: WordInfoSheetProps) {
   const visibleSentences = selectedWord.sentences.slice(0, 10);
   const meaning = selectedMapping ? getMeaning(selectedMapping, language) : getMeaning(selectedWord, language);
+  const reading = selectedWord.reading || selectedMapping?.reading || null;
+  const romaji = selectedWord.romaji || selectedMapping?.romaji || null;
+  const jlptLevel = selectedWord.jlpt_level || selectedMapping?.jlpt_level || null;
+  const conjugationInfo = extractJapaneseConjugationRows(selectedWord.conjugations, language);
   const wordAudioUrl = getPublicUrl(selectedWord.audio_url);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -81,9 +88,16 @@ export function WordInfoSheet({
       <aside className="absolute inset-x-0 bottom-0 flex max-h-[86vh] flex-col rounded-t-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-950 md:inset-x-auto md:bottom-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[420px] md:rounded-l-2xl md:rounded-tr-none">
         <div className="flex items-start justify-between gap-4 border-b border-zinc-100 px-5 py-5 dark:border-zinc-800">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#2f7d4a] dark:text-emerald-400 md:text-sm">{copy.sheetTitle}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#2f7d4a] dark:text-emerald-400 md:text-sm">{copy.sheetTitle}</p>
+              {jlptLevel && (
+                <span className="rounded-full bg-[#dff1e5] px-2 py-0.5 text-[11px] font-bold text-[#2f7d4a] dark:bg-emerald-950/70 dark:text-emerald-300">
+                  JLPT {jlptLevel}
+                </span>
+              )}
+            </div>
             <h2 id="word-usage-sheet-title" className="mt-1 truncate text-2xl font-bold text-zinc-950 dark:text-zinc-50 md:text-3xl">
-              {selectedWord.word}
+              <JapaneseText text={selectedWord.word} reading={reading} romaji={romaji} />
             </h2>
             {selectedMapping?.used_as && selectedMapping.used_as !== selectedWord.word && (
               <p className="mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400 md:text-base">
@@ -109,10 +123,39 @@ export function WordInfoSheet({
         </div>
 
         <div className="overflow-y-auto px-5 py-5">
+          <div className="mb-4 flex justify-end">
+            <JapaneseDisplayToggle language={language} variant="compact" />
+          </div>
           <div className="grid gap-3">
             <InfoRow label={copy.meaning} value={meaning} />
+            {reading && reading !== selectedWord.word && (
+              <InfoRow label={language === 'en' ? 'Reading' : '읽기'} value={reading} />
+            )}
             {selectedWord.pos.length > 0 && <InfoRow label={copy.pos} value={selectedWord.pos.join(', ')} />}
           </div>
+
+          {conjugationInfo.rows.length > 0 && (
+            <div className="mt-5 rounded-xl border border-zinc-100 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 md:text-sm">
+                  {language === 'en' ? 'Conjugations' : '활용형'}
+                </p>
+                {conjugationInfo.groupLabel && (
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
+                    {conjugationInfo.groupLabel}
+                  </span>
+                )}
+              </div>
+              <dl className="grid grid-cols-2 gap-2">
+                {conjugationInfo.rows.map((row) => (
+                  <div key={row.key} className="rounded-lg bg-white px-2.5 py-2 dark:bg-zinc-950">
+                    <dt className="text-[11px] font-semibold text-zinc-400 dark:text-zinc-500">{row.label}</dt>
+                    <dd className="mt-0.5 text-sm font-bold text-zinc-900 font-jp dark:text-zinc-100">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
 
           <div className="mt-6">
             <div className="mb-3 flex items-center gap-2">
@@ -140,7 +183,14 @@ export function WordInfoSheet({
                       <div className="flex items-start gap-2">
                         <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-zinc-400" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold leading-6 text-zinc-950 dark:text-zinc-50 md:text-base md:leading-7">{sentence.sentence}</p>
+                          <p className="text-sm font-semibold leading-6 text-zinc-950 dark:text-zinc-50 md:text-base md:leading-7">
+                            <JapaneseText
+                              text={sentence.sentence}
+                              reading={sentence.reading}
+                              romaji={sentence.romaji}
+                              rubyTokens={sentence.ruby_tokens}
+                            />
+                          </p>
                           {getSentenceTranslation(sentence, language) && (
                             <p className="mt-1 text-sm leading-6 text-zinc-500 dark:text-zinc-400 md:text-base md:leading-7">{getSentenceTranslation(sentence, language)}</p>
                           )}

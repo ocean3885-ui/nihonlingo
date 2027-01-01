@@ -187,7 +187,7 @@ export function BlogPlanGenerationPanel({
           <input
             value={seedKeywords}
             onChange={(event) => onSeedKeywordsChange(event.target.value)}
-            placeholder="스페인어 회화, 스페인어 질문 표현"
+            placeholder="일본어 회화, 일본어 질문 표현"
             className="h-10 w-full rounded-md border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-[#559c63] dark:border-zinc-700 dark:bg-zinc-950"
           />
           <KeywordChips keywords={splitKeywords(seedKeywords)} />

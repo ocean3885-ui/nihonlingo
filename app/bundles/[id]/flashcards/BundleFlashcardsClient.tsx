@@ -3,10 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Volume2 } from 'lucide-react';
+import { JapaneseDisplayToggle } from '@/components/japanese/JapaneseDisplayToggle';
+import { JapaneseText } from '@/components/japanese/JapaneseText';
+import type { RubyToken } from '@/lib/japanese/text';
 
 export interface FlashcardItem {
   id: string;
   sentence: string;
+  rubyTokens?: RubyToken[] | unknown;
+  reading?: string | null;
+  romaji?: string | null;
   translation: string;
   audioUrl?: string | null;
 }
@@ -136,10 +142,11 @@ export default function BundleFlashcardsClient({
             <ArrowLeft className="h-5 w-5" />
           </Link>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold uppercase text-[#2f7d4a] dark:text-emerald-400">{headerEyebrow || t.mode}</p>
           <h1 className="truncate text-lg font-bold text-zinc-950 dark:text-zinc-50">{title}</h1>
         </div>
+        <JapaneseDisplayToggle language={language} variant="compact" />
       </header>
 
       <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
@@ -154,7 +161,18 @@ export default function BundleFlashcardsClient({
         <span className="mb-5 rounded-full bg-[#dff1e5] px-3 py-1 text-xs font-bold text-[#2f7d4a] dark:bg-emerald-950/80 dark:text-emerald-300">
           {flipped ? t.backSide : t.front}
         </span>
-        <p className="text-2xl font-bold leading-relaxed text-zinc-950 dark:text-zinc-50">{flipped ? current.translation : current.sentence}</p>
+        <div className="text-2xl font-bold leading-relaxed text-zinc-950 dark:text-zinc-50">
+          {flipped ? (
+            current.translation
+          ) : (
+            <JapaneseText
+              text={current.sentence}
+              rubyTokens={current.rubyTokens}
+              reading={current.reading}
+              romaji={current.romaji}
+            />
+          )}
+        </div>
         <span className="mt-8 text-xs font-bold text-zinc-400 dark:text-zinc-500">{t.tap}</span>
       </button>
 

@@ -18,8 +18,7 @@ function createAudioFileName(folder: string, text: string) {
     .normalize('NFKC')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ñ/g, 'n')
-    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
 
@@ -61,7 +60,7 @@ export async function generateTTS(
   try {
     let audioBuffer: Buffer;
 
-    const provider = options?.provider || 'elevenlabs';
+    const provider = options?.provider || 'google';
 
     if (provider === 'elevenlabs') {
       const apiKey = process.env.ELEVENLABS_API_KEY;
@@ -102,8 +101,17 @@ export async function generateTTS(
       const apiKey = process.env.GEMINI_TTS_API_KEY || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
       if (!apiKey) throw new Error('API 키(GEMINI_TTS_API_KEY)가 설정되지 않았습니다.');
 
-      const googleVoiceName = options?.voice || (lang.includes('es') ? (lang === 'es' ? 'es-ES-Standard-F' : `${lang}-Standard-F`) : undefined);
-      const googleLanguageCode = googleVoiceName?.split('-').slice(0, 2).join('-') || (lang === 'es' ? 'es-ES' : lang);
+      const isJapanese = lang === 'ja' || lang.startsWith('ja-');
+      const googleVoiceName =
+        options?.voice ||
+        (isJapanese
+          ? 'ja-JP-Neural2-B'
+          : lang.includes('es')
+            ? (lang === 'es' ? 'es-ES-Standard-F' : `${lang}-Standard-F`)
+            : undefined);
+      const googleLanguageCode =
+        googleVoiceName?.split('-').slice(0, 2).join('-') ||
+        (isJapanese ? 'ja-JP' : lang === 'es' ? 'es-ES' : lang);
 
       const response = await fetch(
         `https://texttospeech.googleapis.com/v1/text:synthesize?key=${apiKey}`,
