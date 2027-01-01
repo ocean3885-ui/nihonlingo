@@ -1,6 +1,8 @@
 import { DIFFICULTY_OPTIONS, POS_MAP } from './words.constants';
 
-export function formatDifficulty(difficulty?: number): string {
+export function formatDifficulty(difficulty?: number, jlptLevel?: string | null): string {
+  const normalizedJlpt = typeof jlptLevel === 'string' ? jlptLevel.trim() : '';
+  if (normalizedJlpt) return normalizedJlpt;
   return DIFFICULTY_OPTIONS.find((option) => option.value === difficulty)?.label
     ?? `Level ${difficulty ?? 1}`;
 }

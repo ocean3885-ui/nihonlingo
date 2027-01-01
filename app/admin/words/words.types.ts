@@ -8,6 +8,9 @@ export interface Language {
 export interface Word {
   id: number;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
   lang_code: string;
   pos: string[];
   meaning_ko: Record<string, string[]>;

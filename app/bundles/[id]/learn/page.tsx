@@ -84,19 +84,21 @@ export default async function BundleLearnPage({ params, searchParams }: BundleLe
       : null);
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] bg-[#f7f5f0] px-0 py-0 dark:bg-zinc-950 sm:px-3 sm:py-4 md:px-6 md:py-8">
-      <BundlePlayerClient
-        bundle={bundle}
-        items={playerItems}
-        wordUsageDetails={wordUsageDetails}
-        language={lang}
-        user={user}
-        initialItemId={initialItemId}
-        itemInteractions={progress.itemInteractions}
-        progress={progress}
-        linkedBlogPost={linkedBlogPost}
-        nextPracticeAction={nextPracticeAction}
-      />
+    <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] min-h-[calc(100vh-5rem)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
+      <div className="mx-auto max-w-[1240px] px-0 py-0 sm:px-8 sm:py-6 lg:px-16 lg:py-8">
+        <BundlePlayerClient
+          bundle={bundle}
+          items={playerItems}
+          wordUsageDetails={wordUsageDetails}
+          language={lang}
+          user={user}
+          initialItemId={initialItemId}
+          itemInteractions={progress.itemInteractions}
+          progress={progress}
+          linkedBlogPost={linkedBlogPost}
+          nextPracticeAction={nextPracticeAction}
+        />
+      </div>
     </div>
   );
 }

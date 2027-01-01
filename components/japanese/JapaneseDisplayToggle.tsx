@@ -20,13 +20,13 @@ export function JapaneseDisplayToggle({
 
   const sizeClass =
     variant === 'compact'
-      ? 'px-2.5 py-1 text-[11px] font-bold'
-      : 'px-3 py-1.5 text-xs font-bold';
+      ? 'px-2.5 py-1 font-sans text-xs font-semibold leading-none'
+      : 'px-3 py-1.5 font-sans text-xs font-semibold leading-none';
 
   const activeClass =
-    'border-[#2f7d4a]/40 bg-[#dff1e5] text-[#2f7d4a] dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+    'border-editorial-primary/40 bg-editorial-secondaryBg text-editorial-secondaryInk dark:border-editorial-darkPrimary/40 dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk';
   const inactiveClass =
-    'border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300 hover:text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200';
+    'border-editorial-border bg-editorial-surface text-editorial-inkMuted hover:border-editorial-primary/40 hover:text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary/40 dark:hover:text-editorial-darkInk';
 
   return (
     <div className={`inline-flex flex-wrap items-center gap-1.5 ${className}`} role="group" aria-label={language === 'en' ? 'Japanese display options' : '일본어 표기 설정'}>

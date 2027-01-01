@@ -11,67 +11,90 @@ interface WordCardProps {
 }
 
 export default function WordCard({ word, deleting, onDelete }: WordCardProps) {
+  const showReading = Boolean(word.reading && word.reading.trim() !== '' && word.reading !== word.word);
+  const showGender = Boolean(word.lang_code !== 'ja' && word.gender && word.gender !== 'null');
+  const isLowDistractors = (word.distractor_count ?? 0) < TARGET_DISTRACTOR_COUNT;
+
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm transition-all duration-200 hover:shadow-md dark:border-gray-800 dark:bg-gray-900">
-      <Link href={`/admin/words/${word.id}`} className="block p-4 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800/50">
-        <div className="mb-2 flex items-start justify-between">
+    <div className="group relative overflow-hidden rounded-lg border border-editorial-border bg-editorial-surface transition-colors hover:border-editorial-primary/60 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:hover:border-editorial-darkPrimary/60">
+      <Link href={`/admin/words/${word.id}`} className="block p-4 transition-colors hover:bg-editorial-surfaceLow/60 dark:hover:bg-editorial-darkSurfaceHigh/40">
+        <div className="mb-2.5 flex items-start justify-between">
           <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+            <span className="rounded-full border border-editorial-border/80 bg-editorial-surfaceLow px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
               {word.lang_code}
             </span>
             {word.pos.map((pos, index) => (
-              <span key={`${pos}-${index}`} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+              <span
+                key={`${pos}-${index}`}
+                className="rounded-full border border-editorial-border/80 bg-editorial-surfaceLow px-2 py-0.5 font-sans text-[10px] font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted"
+              >
                 {formatPOS(pos)}
               </span>
             ))}
-            <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:bg-purple-950/40 dark:text-purple-300">
-              {formatDifficulty(word.difficulty)}
+            <span className="rounded-full bg-editorial-secondaryBg px-2 py-0.5 font-sans text-[10px] font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
+              {formatDifficulty(word.difficulty, word.jlpt_level)}
             </span>
-            <span className={`${word.is_verified
-              ? 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-300'
-              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-            } rounded-full px-2 py-0.5 text-[10px] font-bold`}>
+            <span
+              className={`rounded-full border px-2 py-0.5 font-sans text-[10px] font-semibold ${
+                word.is_verified
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+              }`}
+            >
               {word.is_verified ? '검수 완료' : '검수 대기'}
             </span>
           </div>
-          <div className="h-6 w-6" />
+          <div className="h-6 w-6 shrink-0" />
         </div>
 
-        <h3 className="mb-1 flex items-baseline gap-2 text-lg font-bold text-gray-900 dark:text-gray-100">
-          {word.word}
-          {word.gender && word.gender !== 'null' && (
-            <span className="text-xs font-normal text-gray-400">({word.gender})</span>
+        <h3 className="flex flex-wrap items-baseline gap-2 font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">
+          <span>{word.word}</span>
+          {showGender && (
+            <span className="font-sans text-xs font-normal text-editorial-inkMuted dark:text-editorial-darkInkMuted">({word.gender})</span>
           )}
         </h3>
+        {showReading && (
+          <p className="mt-0.5 font-jp text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+            {word.reading}
+          </p>
+        )}
 
-        <div className="space-y-0.5">
-          <p className="text-sm font-medium text-gray-600 dark:text-gray-300">
+        <div className="mt-1.5 space-y-0.5">
+          <p className="font-sans text-sm font-medium text-editorial-ink dark:text-editorial-darkInk">
             {getMeaningDisplay(word.meaning_ko)}
           </p>
-          <p className="text-[11px] italic text-gray-400">
+          <p className="font-sans text-[11px] italic text-editorial-inkMuted dark:text-editorial-darkInkMuted">
             {getMeaningDisplay(word.meaning_en)}
           </p>
         </div>
 
-        <div className="mt-3 flex items-center justify-between border-t border-gray-50 pt-3 text-[10px] text-gray-400 dark:border-gray-800">
-          <div className="flex gap-2">
+        <div className="mt-3 flex items-center justify-between border-t border-editorial-border/60 pt-3 font-mono text-[11px] tabular-nums text-editorial-inkMuted dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted">
+          <div className="flex items-center gap-2">
             <span>ID: {word.id}</span>
-            <span>•</span>
-            <span className="font-medium text-blue-500 dark:text-blue-400">문장 {word.sentence_count || 0}</span>
-            <span>•</span>
-            <span className={(word.distractor_count ?? 0) < TARGET_DISTRACTOR_COUNT ? 'font-bold text-red-500' : 'text-gray-400 dark:text-gray-500'}>
-              오답 {word.distractor_count || 0}
+            <span className="text-editorial-border dark:text-editorial-darkBorder">•</span>
+            <span className="font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+              <span className="font-sans font-medium">문장</span> {word.sentence_count || 0}
+            </span>
+            <span className="text-editorial-border dark:text-editorial-darkBorder">•</span>
+            <span
+              className={
+                isLowDistractors
+                  ? 'font-semibold text-editorial-primary dark:text-editorial-darkPrimary'
+                  : 'text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+              }
+            >
+              <span className="font-sans font-medium">오답</span> {word.distractor_count || 0}
             </span>
           </div>
         </div>
       </Link>
 
-      <div className="absolute right-4 top-4 opacity-0 transition-all group-hover:opacity-100">
+      <div className="absolute right-3 top-3 opacity-0 transition-opacity group-hover:opacity-100">
         <button
           type="button"
           onClick={() => onDelete(word.id)}
           disabled={deleting}
-          className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/20"
+          className="rounded-lg p-1.5 text-editorial-inkMuted transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-editorial-darkInkMuted dark:hover:bg-red-950/40 dark:hover:text-red-300"
           title="삭제"
         >
           <Trash2 className="h-4 w-4" />
@@ -80,4 +103,3 @@ export default function WordCard({ word, deleting, onDelete }: WordCardProps) {
     </div>
   );
 }
-

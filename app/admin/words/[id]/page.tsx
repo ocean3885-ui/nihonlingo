@@ -35,7 +35,7 @@ export default async function WordDetailPage({ params }: WordDetailPageProps) {
   return (
     <>
       <AdminSidebar userEmail={user.email ?? ''} language={lang} />
-      <div className="min-h-screen bg-gray-50 dark:bg-background md:ml-64 p-4 md:p-6 pt-20 md:pt-6">
+      <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
         <WordDetail word={word} languages={languages} nextUnverifiedWordId={nextUnverifiedWordId} />
       </div>
     </>

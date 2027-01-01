@@ -12,9 +12,10 @@ type SelectedCorrection = AutoVerifyResult['corrected_data'];
 interface UseAutoVerificationOptions {
   words: Word[];
   setWords: Dispatch<SetStateAction<Word[]>>;
+  targetWords?: Word[];
 }
 
-export function useAutoVerification({ words, setWords }: UseAutoVerificationOptions) {
+export function useAutoVerification({ words, setWords, targetWords }: UseAutoVerificationOptions) {
   const [isOpen, setIsOpen] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [results, setResults] = useState<AutoVerifyResult[]>([]);
@@ -34,7 +35,8 @@ export function useAutoVerification({ words, setWords }: UseAutoVerificationOpti
   };
 
   const start = async (modelProvider: AutoVerifyModelProvider) => {
-    const wordsToVerify = words.filter((word) => !word.is_verified);
+    const sourceWords = targetWords ?? words;
+    const wordsToVerify = sourceWords.filter((word) => !word.is_verified);
     if (wordsToVerify.length === 0) {
       alert('검수 대기 상태(is_verified가 false)인 단어가 없습니다.');
       return;
@@ -85,6 +87,10 @@ export function useAutoVerification({ words, setWords }: UseAutoVerificationOpti
       if (shouldApplyCorrection) {
         payload.wordData = {
           word: corrected.word,
+          reading: corrected.reading ?? null,
+          romaji: corrected.romaji ?? null,
+          jlpt_level: corrected.jlpt_level ?? null,
+          kanji_info: corrected.kanji_info || {},
           pos: corrected.pos,
           meaning_ko: corrected.meaning_ko,
           meaning_en: corrected.meaning_en,
@@ -113,7 +119,9 @@ export function useAutoVerification({ words, setWords }: UseAutoVerificationOpti
 
       if (result.word) {
         setWords((current) => current.map((word) => (
-          word.id === currentItem.id ? result.word : word
+          word.id === currentItem.id
+            ? { ...result.word, languages: word.languages }
+            : word
         )));
       }
       moveToNext();

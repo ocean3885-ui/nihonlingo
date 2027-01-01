@@ -30,15 +30,15 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
   const [isAutoVerifyModelModalOpen, setIsAutoVerifyModelModalOpen] = useState(false);
   const [autoVerifyModelProvider, setAutoVerifyModelProvider] = useState<AutoVerifyModelProvider>('chatgpt');
 
-  const autoVerification = useAutoVerification({ words, setWords });
-  const pendingAutoVerifyWords = words.filter((word) => !word.is_verified);
-  const autoVerifyRequestSize = Math.min(autoVerification.batchSize, pendingAutoVerifyWords.length);
-
   const filteredWords = words.filter((word) => {
+    const normalizedSearch = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      word.word.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      getMeaningDisplay(word.meaning_ko).includes(searchTerm) ||
-      getMeaningDisplay(word.meaning_en).includes(searchTerm);
+      !normalizedSearch ||
+      word.word.toLowerCase().includes(normalizedSearch) ||
+      (word.reading || '').toLowerCase().includes(normalizedSearch) ||
+      (word.romaji || '').toLowerCase().includes(normalizedSearch) ||
+      getMeaningDisplay(word.meaning_ko).toLowerCase().includes(normalizedSearch) ||
+      getMeaningDisplay(word.meaning_en).toLowerCase().includes(normalizedSearch);
     const matchesLanguage = filterLanguage === 'all' || word.lang_code === filterLanguage;
     const matchesLowDistractors =
       !filterLowDistractors || (word.distractor_count ?? 0) < TARGET_DISTRACTOR_COUNT;
@@ -59,6 +59,20 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
       matchesVerification &&
       matchesDifficulty;
   });
+
+  const hasActiveFilters =
+    searchTerm.trim() !== '' ||
+    filterLanguage !== 'all' ||
+    filterLowDistractors ||
+    filterMissingAudio ||
+    filterPOS !== 'all' ||
+    filterVerification !== 'all' ||
+    filterDifficulty !== 'all' ||
+    sortOrder !== 'none';
+
+  const autoVerification = useAutoVerification({ words, setWords, targetWords: filteredWords });
+  const pendingAutoVerifyWords = filteredWords.filter((word) => !word.is_verified);
+  const autoVerifyRequestSize = Math.min(autoVerification.batchSize, pendingAutoVerifyWords.length);
 
   const sortedWords = [...filteredWords].sort((a, b) => {
     if (sortOrder === 'none') return 0;
@@ -99,12 +113,12 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background md:ml-64 p-8">
+    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">단어 관리</h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">학습할 단어를 관리합니다.</p>
+            <h1 className="font-editorial text-3xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">단어 관리</h1>
+            <p className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">학습할 단어를 관리합니다.</p>
           </div>
         </div>
 
@@ -170,7 +184,7 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
         />
 
         {filteredWords.length === 0 ? (
-          <div className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-100 dark:border-gray-800 py-16 text-center text-gray-500">
+          <div className="rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 py-16 text-center font-sans text-sm text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted">
             {searchTerm || filterLanguage !== 'all' || filterLowDistractors || filterMissingAudio || filterPOS !== 'all' || filterVerification !== 'all' || filterDifficulty !== 'all' ? '검색 결과가 없습니다.' : '등록된 단어가 없습니다.'}
           </div>
         ) : (
@@ -191,7 +205,7 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
             <button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
             >
               이전
             </button>
@@ -209,9 +223,9 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
                   <button
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-10 h-10 flex items-center justify-center rounded-lg text-sm font-medium transition-colors ${currentPage === pageNum
-                        ? 'bg-blue-600 text-white border border-blue-600'
-                        : 'text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700'
+                    className={`w-10 h-10 flex items-center justify-center rounded-full font-mono text-sm font-semibold tabular-nums transition-colors ${currentPage === pageNum
+                        ? 'bg-editorial-primary text-white border border-editorial-primary dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:border-editorial-darkPrimary'
+                        : 'text-editorial-inkMuted bg-editorial-surface border border-editorial-border hover:border-editorial-primary hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:bg-editorial-darkSurface dark:border-editorial-darkBorder dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary'
                       }`}
                   >
                     {pageNum}
@@ -222,36 +236,44 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-700 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
             >
               다음
             </button>
           </div>
         )}
 
-        <div className="mt-4 text-sm text-gray-600 dark:text-gray-400 text-center">
-          전체 {words.length}개 중 {filteredWords.length}개 표시 ({filteredWords.length === 0 ? 0 : (currentPage - 1) * WORDS_PER_PAGE + 1}-{Math.min(currentPage * WORDS_PER_PAGE, filteredWords.length)})
+        <div className="mt-4 text-center font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+          전체 <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{words.length}</span>개 중{' '}
+          <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{filteredWords.length}</span>개 표시 (
+          <span className="font-mono tabular-nums">{filteredWords.length === 0 ? 0 : (currentPage - 1) * WORDS_PER_PAGE + 1}-{Math.min(currentPage * WORDS_PER_PAGE, filteredWords.length)}</span>)
         </div>
       </div>
 
       {isAutoVerifyModelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-xl border border-gray-100 bg-white p-5 shadow-xl dark:border-gray-800 dark:bg-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/50 px-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-lg border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
             <div className="mb-4">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">자동 검수 모델 선택</h3>
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                검수 대기 단어 {autoVerifyRequestSize}개를 선택한 모델로 스캔합니다.
+              <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">자동 검수 모델 선택</h3>
+              <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                {hasActiveFilters ? '현재 필터 결과 중 ' : ''}검수 대기 단어{' '}
+                <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{autoVerifyRequestSize}</span>개를 선택한 모델로 스캔합니다.
               </p>
+              {hasActiveFilters && (
+                <p className="mt-1 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                  필터 적용됨 · 미검수 대상 <span className="font-mono tabular-nums">{pendingAutoVerifyWords.length}</span>개 중 최대 <span className="font-mono tabular-nums">{autoVerification.batchSize}</span>개
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
               {AUTO_VERIFY_MODEL_OPTIONS.map((option) => (
                 <label
                   key={option.id}
-                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition ${
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
                     autoVerifyModelProvider === option.id
-                      ? 'border-blue-300 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/30'
-                      : 'border-gray-200 bg-white hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:hover:bg-gray-800'
+                      ? 'border-editorial-primary bg-editorial-secondaryBg/40 dark:border-editorial-darkPrimary dark:bg-editorial-darkSecondaryBg/35'
+                      : 'border-editorial-border bg-editorial-surfaceLow/50 hover:bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:hover:bg-editorial-darkSurfaceHigh'
                   }`}
                 >
                   <input
@@ -260,11 +282,11 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
                     value={option.id}
                     checked={autoVerifyModelProvider === option.id}
                     onChange={() => setAutoVerifyModelProvider(option.id)}
-                    className="mt-1 h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="mt-1 h-4 w-4 accent-editorial-primary dark:accent-editorial-darkPrimary"
                   />
                   <span>
-                    <span className="block text-sm font-bold text-gray-900 dark:text-gray-100">{option.name}</span>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">{option.description}</span>
+                    <span className="block font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">{option.name}</span>
+                    <span className="block font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{option.description}</span>
                   </span>
                 </label>
               ))}
@@ -275,7 +297,7 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
                 type="button"
                 onClick={() => setIsAutoVerifyModelModalOpen(false)}
                 disabled={autoVerification.isScanning}
-                className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="rounded-full border border-editorial-border bg-editorial-surface px-4 py-2 font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 취소
               </button>
@@ -286,7 +308,7 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
                   void autoVerification.start(autoVerifyModelProvider);
                 }}
                 disabled={autoVerifyRequestSize === 0 || autoVerification.isScanning}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                className="rounded-full bg-editorial-primary px-5 py-2 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
               >
                 검수 시작
               </button>

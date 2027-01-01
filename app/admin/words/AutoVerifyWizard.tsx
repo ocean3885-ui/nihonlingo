@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { X, Sparkles, AlertTriangle, CheckCircle2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatDifficulty, formatPOS } from './words.utils';
 
 interface DistractorData {
   id?: string | number;
@@ -10,8 +11,25 @@ interface DistractorData {
   meaning_en: string | null;
 }
 
+export interface KanjiInfoEntry {
+  meaning_ko?: string;
+  onyomi?: string;
+  kunyomi?: string;
+}
+
+export interface ContextSentence {
+  sentence: string;
+  translation?: string | null;
+  used_as?: string | null;
+}
+
 interface WordData {
+  lang_code?: string;
   word: string;
+  reading?: string | null;
+  romaji?: string | null;
+  jlpt_level?: string | null;
+  kanji_info?: Record<string, KanjiInfoEntry>;
   pos: string[];
   meaning_ko: Record<string, string[]>;
   meaning_en: Record<string, string[]>;
@@ -26,6 +44,7 @@ export interface AutoVerifyResult {
   id: number;
   status: 'valid' | 'corrected' | 'flagged';
   reason: string;
+  context_sentences?: ContextSentence[];
   original_data: WordData;
   corrected_data: WordData | null;
 }
@@ -46,6 +65,10 @@ interface AutoVerifyWizardProps {
 
 type ChangeSelection = {
   word: boolean;
+  reading: boolean;
+  romaji: boolean;
+  jlpt_level: boolean;
+  kanji_info: boolean;
   pos: boolean;
   gender: boolean;
   difficulty: boolean;
@@ -55,6 +78,45 @@ type ChangeSelection = {
   conjugations: boolean;
   distractors: Record<number, boolean>;
 };
+
+const GRAMMAR_FIELD_LABELS: Record<string, string> = {
+  group: '활용 그룹',
+  dictionary: '사전형',
+  polite: '정중형 (ます/です)',
+  te: 'て형',
+  past: '과거형 (た형)',
+  negative: '부정형 (ない형)',
+  past_negative: '과거 부정형',
+  potential: '가능형',
+  volitional: '의지형',
+  passive: '수동형',
+  causative: '사역형',
+  meaning_ko: '뜻',
+  onyomi: '음독',
+  kunyomi: '훈독',
+};
+
+const GROUP_VALUE_LABELS: Record<string, string> = {
+  godan: '5단 동사 (godan)',
+  ichidan: '1단 동사 (ichidan)',
+  irregular: '불규칙 동사 (irregular)',
+  'i-adj': 'い형용사 (i-adj)',
+  'na-adj': 'な형용사 (na-adj)',
+};
+
+function formatDiffPath(path: string): string {
+  return path
+    .split(' > ')
+    .map((segment) => GRAMMAR_FIELD_LABELS[segment] || segment)
+    .join(' · ');
+}
+
+function formatDiffValue(path: string, value: string): string {
+  if (path === 'group') {
+    return GROUP_VALUE_LABELS[value.toLowerCase()] || value;
+  }
+  return value;
+}
 
 function normalizeMeaningMap(meaning: unknown): Record<string, string[]> {
   if (!meaning) return {};
@@ -93,9 +155,17 @@ function getMeaningSignature(meaning: unknown): string {
   );
 }
 
+function normalizeOptionalText(value: string | null | undefined): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 function areWordDataFieldsChanged(original: WordData, corrected: WordData) {
   return {
     word: original.word !== corrected.word,
+    reading: normalizeOptionalText(original.reading) !== normalizeOptionalText(corrected.reading),
+    romaji: normalizeOptionalText(original.romaji).toLowerCase() !== normalizeOptionalText(corrected.romaji).toLowerCase(),
+    jlpt_level: normalizeOptionalText(original.jlpt_level).toUpperCase() !== normalizeOptionalText(corrected.jlpt_level).toUpperCase(),
+    kanji_info: isGrammarChanged(original.kanji_info, corrected.kanji_info),
     pos: original.pos.join(', ') !== corrected.pos.join(', '),
     gender: original.gender !== corrected.gender,
     difficulty: (original.difficulty || 1) !== (corrected.difficulty || original.difficulty || 1),
@@ -121,6 +191,10 @@ function buildDefaultSelection(result: AutoVerifyResult): ChangeSelection {
   if (!corrected) {
     return {
       word: false,
+      reading: false,
+      romaji: false,
+      jlpt_level: false,
+      kanji_info: false,
       pos: false,
       gender: false,
       difficulty: false,
@@ -146,7 +220,12 @@ function buildDefaultSelection(result: AutoVerifyResult): ChangeSelection {
 
 function mergeSelectedCorrection(original: WordData, corrected: WordData, selection: ChangeSelection): WordData {
   return {
+    lang_code: original.lang_code ?? corrected.lang_code,
     word: selection.word ? corrected.word : original.word,
+    reading: selection.reading ? (corrected.reading ?? null) : (original.reading ?? null),
+    romaji: selection.romaji ? (corrected.romaji ?? null) : (original.romaji ?? null),
+    jlpt_level: selection.jlpt_level ? (corrected.jlpt_level ?? null) : (original.jlpt_level ?? null),
+    kanji_info: selection.kanji_info ? (corrected.kanji_info ?? {}) : (original.kanji_info ?? {}),
     pos: selection.pos ? corrected.pos : original.pos,
     meaning_ko: selection.meaning_ko ? corrected.meaning_ko : original.meaning_ko,
     meaning_en: selection.meaning_en ? corrected.meaning_en : original.meaning_en,
@@ -174,21 +253,21 @@ function MeaningByPos({
   const meaningMap = normalizeMeaningMap(meaning);
   const orderedPos = Array.from(new Set([...pos, ...Object.keys(meaningMap)]));
   const toneClass = {
-    default: 'text-gray-900 dark:text-gray-100',
-    removed: 'text-red-500',
-    added: 'text-green-600 dark:text-green-400',
+    default: 'text-editorial-ink dark:text-editorial-darkInk',
+    removed: 'text-red-600 dark:text-red-300',
+    added: 'text-emerald-700 dark:text-emerald-300',
   }[tone];
 
   if (orderedPos.length === 0) {
-    return <span className={`text-sm font-medium ${toneClass}`}>-</span>;
+    return <span className={`font-sans text-sm font-medium ${toneClass}`}>-</span>;
   }
 
   return (
     <div className="mt-1 space-y-1.5">
       {orderedPos.map((posValue) => (
-        <div key={posValue} className="flex items-start gap-2 text-sm">
-          <span className="min-w-14 rounded bg-gray-100 px-1.5 py-0.5 text-center text-xs font-bold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-            {posValue}
+        <div key={posValue} className="flex items-start gap-2 font-sans text-sm">
+          <span className="min-w-14 rounded border border-editorial-border/80 bg-editorial-surfaceLow px-1.5 py-0.5 text-center text-xs font-semibold text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
+            {formatPOS(posValue)}
           </span>
           <span className={`font-medium ${toneClass}`}>
             {meaningMap[posValue]?.join(', ') || '-'}
@@ -215,6 +294,15 @@ function isGrammarChanged(original: unknown, corrected: unknown): boolean {
   return JSON.stringify(normalizeGrammarValue(original)) !== JSON.stringify(normalizeGrammarValue(corrected));
 }
 
+function hasNonEmptyObject(value: unknown): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value as Record<string, unknown>).some((item) => {
+    if (typeof item === 'string') return item.trim().length > 0;
+    if (item && typeof item === 'object') return hasNonEmptyObject(item);
+    return item !== null && item !== undefined;
+  });
+}
+
 function formatGrammarDisplay(value: unknown): string {
   const normalized = normalizeGrammarValue(value);
   if (
@@ -225,7 +313,7 @@ function formatGrammarDisplay(value: unknown): string {
   ) {
     return '없음';
   }
-  if (typeof normalized === 'string') return normalized;
+  if (typeof normalized === 'string') return normalized.trim() || '없음';
   if (typeof normalized === 'number' || typeof normalized === 'boolean') return String(normalized);
   return JSON.stringify(normalized);
 }
@@ -277,12 +365,17 @@ function getGrammarDiffRows(original: unknown, corrected: unknown): GrammarDiffR
     const correctedValue = correctedMap.get(path);
 
     if (originalValue === correctedValue) return [];
+    if (originalValue === '없음' && correctedValue === '없음') return [];
 
     return [{
       path,
       original: originalValue ?? '없음',
       corrected: correctedValue ?? '없음',
-      type: originalValue === undefined ? 'added' : correctedValue === undefined ? 'removed' : 'changed',
+      type: originalValue === undefined || originalValue === '없음'
+        ? 'added'
+        : correctedValue === undefined || correctedValue === '없음'
+          ? 'removed'
+          : 'changed',
     }];
   });
 }
@@ -303,23 +396,23 @@ function GrammarChangeComparison({
   const diffRows = getGrammarDiffRows(original, corrected);
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50/20 p-4 dark:border-amber-900/30 dark:bg-amber-950/5">
+    <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-900/50 dark:bg-amber-950/20">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <span className="text-sm font-bold text-gray-800 dark:text-gray-200">{label}</span>
+        <span className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">{label}</span>
         <div className="flex items-center gap-2">
           {onCheckedChange && (
-            <label className="inline-flex items-center gap-1.5 rounded bg-white px-2 py-1 text-xs font-bold text-gray-700 shadow-sm dark:bg-gray-900 dark:text-gray-200">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-editorial-border bg-editorial-surface px-2 py-1 font-sans text-xs font-semibold text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
               <input
                 type="checkbox"
                 checked={checked ?? true}
                 onChange={(event) => onCheckedChange(event.target.checked)}
-                className="h-3.5 w-3.5"
+                className="h-3.5 w-3.5 accent-editorial-primary dark:accent-editorial-darkPrimary"
               />
               반영
             </label>
           )}
-          <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
-            {diffRows.length}개 변경
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-sans text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300">
+            <span className="font-mono tabular-nums">{diffRows.length}</span>개 변경
           </span>
         </div>
       </div>
@@ -327,33 +420,33 @@ function GrammarChangeComparison({
         {diffRows.map((row) => (
           <div
             key={row.path}
-            className="rounded-lg border border-gray-200 bg-white p-3 text-sm dark:border-gray-800 dark:bg-gray-900"
+            className="rounded-lg border border-editorial-border bg-editorial-surface p-3 font-sans text-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
           >
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <span className="rounded bg-gray-100 px-2 py-0.5 font-mono text-xs font-bold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
-                {row.path}
+              <span className="rounded border border-editorial-border/80 bg-editorial-surfaceLow px-2 py-0.5 font-sans text-xs font-semibold text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
+                {formatDiffPath(row.path)}
               </span>
               <span
-                className={`rounded px-2 py-0.5 text-xs font-bold ${
+                className={`rounded-full border px-2 py-0.5 font-sans text-xs font-semibold ${
                   row.type === 'added'
-                    ? 'bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
                     : row.type === 'removed'
-                      ? 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300'
-                      : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                      ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300'
+                      : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
                 }`}
               >
                 {row.type === 'added' ? '추가' : row.type === 'removed' ? '삭제' : '변경'}
               </span>
             </div>
             <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto_1fr] md:items-center">
-              <div className="min-w-0 rounded border border-red-100 bg-red-50/50 px-3 py-2 text-red-700 dark:border-red-950/50 dark:bg-red-950/10 dark:text-red-300">
-                <span className="mb-1 block text-xs font-bold text-red-500">기존</span>
-                <span className="break-words font-medium">{row.original}</span>
+              <div className="min-w-0 rounded-lg border border-red-200 bg-red-50/70 px-3 py-2 text-red-700 dark:border-red-900/50 dark:bg-red-950/25 dark:text-red-300">
+                <span className="mb-1 block font-sans text-xs font-semibold text-red-600 dark:text-red-300">기존</span>
+                <span className="break-words font-jp font-medium">{formatDiffValue(row.path, row.original)}</span>
               </div>
-              <span className="hidden text-gray-400 md:block">→</span>
-              <div className="min-w-0 rounded border border-green-100 bg-green-50/50 px-3 py-2 text-green-700 dark:border-green-950/50 dark:bg-green-950/10 dark:text-green-300">
-                <span className="mb-1 block text-xs font-bold text-green-600 dark:text-green-400">AI 교정안</span>
-                <span className="break-words font-medium">{row.corrected}</span>
+              <span className="hidden text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60 md:block">→</span>
+              <div className="min-w-0 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/25 dark:text-emerald-300">
+                <span className="mb-1 block font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-300">AI 교정안</span>
+                <span className="break-words font-jp font-medium">{formatDiffValue(row.path, row.corrected)}</span>
               </div>
             </div>
           </div>
@@ -373,20 +466,77 @@ function ApplyChangeToggle({
   disabled?: boolean;
 }) {
   return (
-    <label className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-bold ${
+    <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded border px-2 py-0.5 font-sans text-xs font-semibold ${
       checked
-        ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300'
-        : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
-    } ${disabled ? 'opacity-70' : ''}`}>
+        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+        : 'border-editorial-border/80 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
+    } ${disabled ? 'cursor-not-allowed opacity-70' : ''}`}>
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-3.5 w-3.5"
+        className="h-3.5 w-3.5 accent-editorial-primary dark:accent-editorial-darkPrimary"
       />
       반영
     </label>
+  );
+}
+
+function ComparisonFieldCard({
+  label,
+  changed,
+  originalDisplay,
+  correctedDisplay,
+  valueClassName = 'font-sans text-sm',
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  changed: boolean;
+  originalDisplay: string;
+  correctedDisplay: string;
+  valueClassName?: string;
+  checked?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+}) {
+  return (
+    <div
+      className={`p-3 rounded-lg border flex justify-between items-center gap-2 ${
+        changed
+          ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
+          : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
+      }`}
+    >
+      <div className="min-w-0">
+        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">{label}</span>
+        {changed ? (
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <span className={`${valueClassName} line-through text-red-600 dark:text-red-300 font-medium break-all`}>{originalDisplay}</span>
+            <span className="text-editorial-inkMuted/60 text-sm">→</span>
+            <span className={`${valueClassName} font-semibold text-emerald-700 dark:text-emerald-300 break-all`}>{correctedDisplay}</span>
+          </div>
+        ) : (
+          <span className={`${valueClassName} font-semibold text-editorial-ink dark:text-editorial-darkInk mt-1 block break-all`}>
+            {originalDisplay}
+          </span>
+        )}
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        {changed && onCheckedChange && (
+          <ApplyChangeToggle checked={checked ?? true} onChange={onCheckedChange} />
+        )}
+        <span
+          className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+            changed
+              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+              : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+          }`}
+        >
+          {changed ? '교정됨' : '유지'}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -466,12 +616,10 @@ export default function AutoVerifyWizard({
   const approveWithSelectedChanges = () => applySelectedChanges('approve');
   const reapproveWithSelectedChanges = () => applySelectedChanges('reapprove');
 
-  // 단축키 이벤트 리스너 바인딩
   useEffect(() => {
     if (!isOpen || isScanning || results.length === 0) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Input, Select, Textarea 등에 포커스가 있으면 단축키 무시
       const activeEl = document.activeElement;
       if (
         activeEl &&
@@ -514,19 +662,19 @@ export default function AutoVerifyWizard({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4" ref={modalRef}>
-      <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-2xl w-full max-w-5xl border border-gray-200 dark:border-gray-800 flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/60 backdrop-blur-sm p-4" ref={modalRef}>
+      <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg p-6 shadow-2xl w-full max-w-5xl border border-editorial-border dark:border-editorial-darkBorder flex flex-col max-h-[90vh]">
         
         {/* Modal Header */}
-        <div className="flex justify-between items-center pb-4 border-b border-gray-100 dark:border-gray-800">
+        <div className="flex justify-between items-center pb-4 border-b border-editorial-border dark:border-editorial-darkBorder">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-blue-500" />
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white">AI 단어 순차 검수 마법사</h3>
+            <Sparkles className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
+            <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">AI 단어 순차 검수 마법사</h3>
           </div>
           <div className="flex items-center gap-4">
             {!isScanning && results.length > 0 && (
-              <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full">
-                카드 {currentWizardIndex + 1} / {results.length}
+              <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
+                카드 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{currentWizardIndex + 1} / {results.length}</span>
               </span>
             )}
             <button
@@ -535,7 +683,7 @@ export default function AutoVerifyWizard({
                   onClose();
                 }
               }}
-              className="p-1.5 text-gray-400 hover:text-gray-650 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+              className="p-1.5 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -545,285 +693,193 @@ export default function AutoVerifyWizard({
         {/* Modal Content */}
         <div className="flex-1 overflow-y-auto py-6">
           {isScanning ? (
-            /* 1단계: AI 스캔 중 (로딩 화면) */
             <div className="flex flex-col items-center justify-center py-20 space-y-4">
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-              <h4 className="text-lg font-bold text-gray-900 dark:text-white">
+              <Loader2 className="w-12 h-12 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
+              <h4 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 AI가 단어 및 오답 데이터를 정밀 검수하는 중입니다...
               </h4>
-              <p className="text-sm text-gray-500 dark:text-gray-400 max-w-md text-center leading-relaxed">
-                Gemini/Deepseek 모델이 스펠링, 뜻, 성·수 변화 및 오답의 복수 정답 가능성을 검증하고 있습니다. 잠시만 기다려주세요.
+              <p className="font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-md text-center leading-relaxed">
+                선택한 AI 모델이 표기, 읽기, 로마자, JLPT 레벨, 한자 정보, 뜻, 활용형 및 오답의 복수 정답 가능성을 검증하고 있습니다. 잠시만 기다려주세요.
               </p>
             </div>
           ) : results.length === 0 ? (
-            <div className="text-center py-20 text-gray-500">
+            <div className="text-center py-20 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               검수할 단어 데이터를 불러오지 못했거나 오류가 발생했습니다.
             </div>
           ) : (
-            /* 2단계: 카드 검토 */
             (() => {
               const original = currentItem.original_data;
               const corrected = currentItem.corrected_data;
               const isCorrected = currentItem.status === 'corrected' && corrected;
+              const isJapanese = (original.lang_code ?? 'ja') === 'ja';
+              const contextSentences = Array.isArray(currentItem.context_sentences)
+                ? currentItem.context_sentences
+                : [];
 
-              // 각 필드의 변경 여부 체크
-              const isWordChanged = isCorrected && original.word !== corrected.word;
-              const isPosChanged = isCorrected && original.pos.join(', ') !== corrected.pos.join(', ');
-              const isGenderChanged = isCorrected && original.gender !== corrected.gender;
-              const isDifficultyChanged =
-                isCorrected &&
-                (original.difficulty || 1) !== (corrected.difficulty || original.difficulty || 1);
+              const changes = isCorrected
+                ? areWordDataFieldsChanged(original, corrected)
+                : null;
 
-              const isMeaningKoChanged =
-                isCorrected &&
-                getMeaningSignature(original.meaning_ko) !== getMeaningSignature(corrected.meaning_ko);
-              const isMeaningEnChanged =
-                isCorrected &&
-                getMeaningSignature(original.meaning_en) !== getMeaningSignature(corrected.meaning_en);
-              const isDeclensionsChanged =
-                Boolean(isCorrected) && isGrammarChanged(original.declensions, corrected?.declensions);
-              const isConjugationsChanged =
-                Boolean(isCorrected) && isGrammarChanged(original.conjugations, corrected?.conjugations);
+              const showGenderRow = !isJapanese || Boolean(original.gender) || Boolean(corrected?.gender);
+              const showDeclensionsRow =
+                !isJapanese ||
+                hasNonEmptyObject(original.declensions) ||
+                hasNonEmptyObject(corrected?.declensions);
+              const kanjiEntries = Object.entries(original.kanji_info || {});
+              const originalConjugations = Object.entries(original.conjugations || {}).filter(
+                ([, value]) => typeof value === 'string' && value.trim().length > 0
+              );
 
               return (
                 <div className="space-y-6">
                   {/* AI 판정 라벨 및 수정 사유 */}
                   {currentItem.status === 'corrected' ? (
-                    <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-xl">
-                      <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-sm mb-1">
+                    <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg">
+                      <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-sans font-semibold text-sm mb-1">
                         <AlertTriangle className="w-4 h-4" />
                         AI 판단: 교정 제안 (Corrected)
                       </div>
-                      <p className="text-sm text-amber-700 dark:text-amber-400 leading-relaxed font-medium">
+                      <p className="font-sans text-sm text-amber-800/90 dark:text-amber-200 leading-relaxed font-medium">
                         {currentItem.reason || '단어 정보 또는 오답 리스트에 개선안이 있습니다.'}
                       </p>
-                      <p className="mt-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      <p className="mt-2 font-sans text-xs font-semibold text-amber-800 dark:text-amber-300">
                         체크된 변경만 승인완료 시 DB에 반영됩니다. 체크를 해제하면 기존 값이 유지됩니다.
                       </p>
                     </div>
                   ) : currentItem.status === 'flagged' ? (
-                    <div className="p-4 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/50 rounded-xl">
-                      <div className="flex items-center gap-2 text-red-800 dark:text-red-300 font-bold text-sm mb-1">
+                    <div className="p-4 bg-red-50 dark:bg-red-950/25 border border-red-200 dark:border-red-900/50 rounded-lg">
+                      <div className="flex items-center gap-2 text-red-700 dark:text-red-300 font-sans font-semibold text-sm mb-1">
                         <AlertTriangle className="w-4 h-4" />
                         AI 판단: 주의 요망 (Flagged)
                       </div>
-                      <p className="text-sm text-red-700 dark:text-red-400 leading-relaxed font-medium">
+                      <p className="font-sans text-sm text-red-700 dark:text-red-200 leading-relaxed font-medium">
                         {currentItem.reason || '수동 확인이 필요한 오류가 감지되었습니다.'}
                       </p>
                     </div>
                   ) : (
-                    <div className="p-4 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/50 rounded-xl">
-                      <div className="flex items-center gap-2 text-green-800 dark:text-green-300 font-bold text-sm">
+                    <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-lg">
+                      <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-sans font-semibold text-sm">
                         <CheckCircle2 className="w-4 h-4" />
                         AI 판단: 이상 없음 (Valid)
                       </div>
                     </div>
                   )}
 
-                  {isCorrected ? (
-                    /* Case A: 교정 필요 (항목별 콤팩트 비교 View) */
+                  {/* 연결 예문 문맥 */}
+                  {contextSentences.length > 0 && (
+                    <div className="rounded-lg border border-editorial-border bg-editorial-tertiaryBg/35 p-3.5 dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/25">
+                      <span className="font-sans text-xs font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk block mb-2">
+                        연결 예문 문맥 (<span className="font-mono tabular-nums">{contextSentences.length}</span>개)
+                      </span>
+                      <div className="space-y-1.5">
+                        {contextSentences.map((ctx, idx) => (
+                          <div key={idx} className="font-sans text-sm">
+                            <p className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                              {ctx.sentence}
+                              {ctx.used_as && (
+                                <span className="ml-2 rounded-full border border-editorial-border/80 bg-editorial-surface px-2 py-0.5 font-jp text-[11px] font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted">
+                                  {ctx.used_as}
+                                </span>
+                              )}
+                            </p>
+                            {ctx.translation && (
+                              <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-0.5">
+                                {ctx.translation}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {isCorrected && changes ? (
                     <div className="space-y-6">
-                      {/* 단어 기본 정보의 2x2 그리드형 항목별 비교 */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {/* 단어 원형 */}
-                        <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isWordChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
-                          }`}
-                        >
-                          <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block">단어 원형</span>
-                            {isWordChanged ? (
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-sm line-through text-red-500 font-medium">{original.word}</span>
-                                <span className="text-gray-400 text-sm">→</span>
-                                <span className="text-sm font-bold text-green-600 dark:text-green-400">
-                                  {corrected.word}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm font-bold text-gray-900 dark:text-gray-100 mt-1 block">
-                                {original.word}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {isWordChanged && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.word}
-                                onChange={(checked) => setCurrentSelectionValue('word', checked)}
-                              />
-                            )}
-                            <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isWordChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
-                              }`}
-                            >
-                              {isWordChanged ? '교정됨' : '유지'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* 품사 */}
-                        <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isPosChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
-                          }`}
-                        >
-                          <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block">품사</span>
-                            {isPosChanged ? (
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-sm line-through text-red-500 font-medium">
-                                  {original.pos.join(', ') || '없음'}
-                                </span>
-                                <span className="text-gray-400 text-sm">→</span>
-                                <span className="text-sm font-bold text-green-600 dark:text-green-400">
-                                  {corrected.pos.join(', ')}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm font-semibold text-gray-800 dark:text-gray-300 mt-1 block">
-                                {original.pos.join(', ') || '-'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {isPosChanged && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.pos}
-                                onChange={(checked) => setCurrentSelectionValue('pos', checked)}
-                              />
-                            )}
-                            <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isPosChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
-                              }`}
-                            >
-                              {isPosChanged ? '교정됨' : '유지'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* 성별 */}
-                        <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isGenderChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
-                          }`}
-                        >
-                          <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block">성별</span>
-                            {isGenderChanged ? (
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-sm line-through text-red-500 font-medium">
-                                  {original.gender || '없음'}
-                                </span>
-                                <span className="text-gray-400 text-sm">→</span>
-                                <span className="text-sm font-bold text-green-600 dark:text-green-400">
-                                  {corrected.gender || '없음'}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm font-semibold text-gray-800 dark:text-gray-300 mt-1 block">
-                                {original.gender || '없음'}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {isGenderChanged && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.gender}
-                                onChange={(checked) => setCurrentSelectionValue('gender', checked)}
-                              />
-                            )}
-                            <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isGenderChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
-                              }`}
-                            >
-                              {isGenderChanged ? '교정됨' : '유지'}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* 난이도 */}
-                        <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isDifficultyChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
-                          }`}
-                        >
-                          <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block">난이도</span>
-                            {isDifficultyChanged ? (
-                              <div className="flex items-center gap-2 mt-1">
-                                <span className="text-sm line-through text-red-500 font-medium">
-                                  Level {original.difficulty || 1}
-                                </span>
-                                <span className="text-gray-400 text-sm">→</span>
-                                <span className="text-sm font-bold text-green-600 dark:text-green-400">
-                                  Level {corrected.difficulty || original.difficulty || 1}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="text-sm font-semibold text-gray-800 dark:text-gray-300 mt-1 block">
-                                Level {original.difficulty || 1}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {isDifficultyChanged && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.difficulty}
-                                onChange={(checked) => setCurrentSelectionValue('difficulty', checked)}
-                              />
-                            )}
-                            <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isDifficultyChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
-                              }`}
-                            >
-                              {isDifficultyChanged ? '교정됨' : '유지'}
-                            </span>
-                          </div>
-                        </div>
+                      {/* 단어 기본 정보 항목별 비교 */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <ComparisonFieldCard
+                          label="단어 원형"
+                          changed={changes.word}
+                          originalDisplay={original.word}
+                          correctedDisplay={corrected.word}
+                          valueClassName="font-jp text-sm"
+                          checked={currentSelection?.word}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('word', checked)}
+                        />
+                        <ComparisonFieldCard
+                          label="품사"
+                          changed={changes.pos}
+                          originalDisplay={original.pos.map(formatPOS).join(', ') || '-'}
+                          correctedDisplay={corrected.pos.map(formatPOS).join(', ') || '-'}
+                          checked={currentSelection?.pos}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('pos', checked)}
+                        />
+                        <ComparisonFieldCard
+                          label="읽기 (후리가나)"
+                          changed={changes.reading}
+                          originalDisplay={normalizeOptionalText(original.reading) || '없음'}
+                          correctedDisplay={normalizeOptionalText(corrected.reading) || '없음'}
+                          valueClassName="font-jp text-sm"
+                          checked={currentSelection?.reading}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('reading', checked)}
+                        />
+                        <ComparisonFieldCard
+                          label="로마자"
+                          changed={changes.romaji}
+                          originalDisplay={normalizeOptionalText(original.romaji) || '없음'}
+                          correctedDisplay={normalizeOptionalText(corrected.romaji) || '없음'}
+                          valueClassName="font-mono text-sm"
+                          checked={currentSelection?.romaji}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('romaji', checked)}
+                        />
+                        <ComparisonFieldCard
+                          label="JLPT 레벨"
+                          changed={changes.jlpt_level}
+                          originalDisplay={normalizeOptionalText(original.jlpt_level) || '미지정'}
+                          correctedDisplay={normalizeOptionalText(corrected.jlpt_level) || '미지정'}
+                          valueClassName="font-mono text-sm"
+                          checked={currentSelection?.jlpt_level}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('jlpt_level', checked)}
+                        />
+                        <ComparisonFieldCard
+                          label="난이도"
+                          changed={changes.difficulty}
+                          originalDisplay={formatDifficulty(original.difficulty || 1)}
+                          correctedDisplay={formatDifficulty(corrected.difficulty || original.difficulty || 1)}
+                          checked={currentSelection?.difficulty}
+                          onCheckedChange={(checked) => setCurrentSelectionValue('difficulty', checked)}
+                        />
+                        {showGenderRow && (
+                          <ComparisonFieldCard
+                            label="성별"
+                            changed={changes.gender}
+                            originalDisplay={original.gender || '없음'}
+                            correctedDisplay={corrected.gender || '없음'}
+                            checked={currentSelection?.gender}
+                            onCheckedChange={(checked) => setCurrentSelectionValue('gender', checked)}
+                          />
+                        )}
                       </div>
 
                       {/* 뜻 비교 */}
                       <div className="space-y-4">
-                        {/* 한국어 뜻 */}
                         <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isMeaningKoChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
+                          className={`p-3 rounded-lg border flex justify-between items-center ${
+                            changes.meaning_ko
+                              ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
+                              : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
                           }`}
                         >
                           <div className="flex-1">
-                            <span className="text-xs text-gray-400 font-bold uppercase block">한국어 뜻</span>
-                            {isMeaningKoChanged ? (
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">한국어 뜻</span>
+                            {changes.meaning_ko ? (
                               <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div>
-                                  <span className="text-xs font-bold text-red-500">기존</span>
+                                  <span className="font-sans text-xs font-semibold text-red-600 dark:text-red-300">기존</span>
                                   <MeaningByPos meaning={original.meaning_ko} pos={original.pos} tone="removed" />
                                 </div>
                                 <div>
-                                  <span className="text-xs font-bold text-green-600 dark:text-green-400">AI 교정안</span>
+                                  <span className="font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-300">AI 교정안</span>
                                   <MeaningByPos meaning={corrected.meaning_ko} pos={corrected.pos} tone="added" />
                                 </div>
                               </div>
@@ -832,42 +888,41 @@ export default function AutoVerifyWizard({
                             )}
                           </div>
                           <div className="ml-2 flex items-center gap-2">
-                            {isMeaningKoChanged && currentSelection && (
+                            {changes.meaning_ko && currentSelection && (
                               <ApplyChangeToggle
                                 checked={currentSelection.meaning_ko}
                                 onChange={(checked) => setCurrentSelectionValue('meaning_ko', checked)}
                               />
                             )}
                             <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isMeaningKoChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
+                              className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                                changes.meaning_ko
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                                  : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
                               }`}
                             >
-                              {isMeaningKoChanged ? '교정됨' : '유지'}
+                              {changes.meaning_ko ? '교정됨' : '유지'}
                             </span>
                           </div>
                         </div>
 
-                        {/* 영어 뜻 */}
                         <div
-                          className={`p-3 rounded-xl border flex justify-between items-center ${
-                            isMeaningEnChanged
-                              ? 'bg-amber-50/20 dark:bg-amber-950/5 border-amber-200 dark:border-amber-900/30'
-                              : 'bg-gray-50 dark:bg-gray-900/40 border-gray-200 dark:border-gray-800'
+                          className={`p-3 rounded-lg border flex justify-between items-center ${
+                            changes.meaning_en
+                              ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
+                              : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
                           }`}
                         >
                           <div className="flex-1">
-                            <span className="text-xs text-gray-400 font-bold uppercase block">영어 뜻</span>
-                            {isMeaningEnChanged ? (
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">영어 뜻</span>
+                            {changes.meaning_en ? (
                               <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div>
-                                  <span className="text-xs font-bold text-red-500">기존</span>
+                                  <span className="font-sans text-xs font-semibold text-red-600 dark:text-red-300">기존</span>
                                   <MeaningByPos meaning={original.meaning_en} pos={original.pos} tone="removed" />
                                 </div>
                                 <div>
-                                  <span className="text-xs font-bold text-green-600 dark:text-green-400">AI 교정안</span>
+                                  <span className="font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-300">AI 교정안</span>
                                   <MeaningByPos meaning={corrected.meaning_en} pos={corrected.pos} tone="added" />
                                 </div>
                               </div>
@@ -876,34 +931,43 @@ export default function AutoVerifyWizard({
                             )}
                           </div>
                           <div className="ml-2 flex items-center gap-2">
-                            {isMeaningEnChanged && currentSelection && (
+                            {changes.meaning_en && currentSelection && (
                               <ApplyChangeToggle
                                 checked={currentSelection.meaning_en}
                                 onChange={(checked) => setCurrentSelectionValue('meaning_en', checked)}
                               />
                             )}
                             <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded ${
-                                isMeaningEnChanged
-                                  ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
-                                  : 'text-gray-400 dark:text-gray-500'
+                              className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                                changes.meaning_en
+                                  ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                                  : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
                               }`}
                             >
-                              {isMeaningEnChanged ? '교정됨' : '유지'}
+                              {changes.meaning_en ? '교정됨' : '유지'}
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      {(isDeclensionsChanged || isConjugationsChanged) && (
+                      {(changes.kanji_info || (showDeclensionsRow && changes.declensions) || changes.conjugations) && (
                         <div className="space-y-4">
                           <div>
-                            <h4 className="text-sm font-bold text-gray-800 dark:text-gray-200">문법 변화 정보</h4>
-                            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                              AI가 변경한 변화형만 표시됩니다. 체크된 변화 정보만 승인 시 저장됩니다.
+                            <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">한자 및 활용 정보</h4>
+                            <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                              AI가 변경한 항목만 표시됩니다. 체크된 정보만 승인 시 저장됩니다.
                             </p>
                           </div>
-                          {isDeclensionsChanged && (
+                          {changes.kanji_info && (
+                            <GrammarChangeComparison
+                              label="한자 정보 (Kanji Info)"
+                              original={original.kanji_info}
+                              corrected={corrected.kanji_info}
+                              checked={currentSelection?.kanji_info}
+                              onCheckedChange={(checked) => setCurrentSelectionValue('kanji_info', checked)}
+                            />
+                          )}
+                          {showDeclensionsRow && changes.declensions && (
                             <GrammarChangeComparison
                               label="성·수 변화 (Declensions)"
                               original={original.declensions}
@@ -912,9 +976,9 @@ export default function AutoVerifyWizard({
                               onCheckedChange={(checked) => setCurrentSelectionValue('declensions', checked)}
                             />
                           )}
-                          {isConjugationsChanged && (
+                          {changes.conjugations && (
                             <GrammarChangeComparison
-                              label="동사 활용 (Conjugations)"
+                              label="활용형 (Conjugations)"
                               original={original.conjugations}
                               corrected={corrected.conjugations}
                               checked={currentSelection?.conjugations}
@@ -927,8 +991,8 @@ export default function AutoVerifyWizard({
                       {/* 오답 리스트 비교 */}
                       <div className="space-y-3">
                         <div>
-                          <span className="text-xs text-gray-400 font-bold uppercase block">
-                            오답 혼동 어휘 ({corrected.distractors.length}개) 검수 비교
+                          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">
+                            오답 혼동 어휘 (<span className="font-mono tabular-nums">{corrected.distractors.length}</span>개) 검수 비교
                           </span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -942,15 +1006,15 @@ export default function AutoVerifyWizard({
                             return (
                               <div
                                 key={idx}
-                                className={`p-3 border rounded-xl flex flex-col justify-between text-sm transition-all ${
+                                className={`p-3 border rounded-lg flex flex-col justify-between font-sans text-sm transition-colors ${
                                   hasAnyChanged
-                                    ? 'border-green-200 bg-green-50/20 dark:border-green-950/20 dark:bg-green-950/5'
-                                    : 'border-gray-200 bg-gray-50/30 dark:border-gray-800 dark:bg-gray-900/30'
+                                    ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                                    : 'border-editorial-border/80 bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow'
                                 }`}
                               >
-                                <div className="flex items-center justify-between pb-1.5 border-b border-dashed dark:border-gray-800">
-                                  <span className="text-sm font-bold text-blue-600 dark:text-blue-400">
-                                    오답 #{idx + 1}
+                                <div className="flex items-center justify-between pb-1.5 border-b border-dashed border-editorial-border dark:border-editorial-darkBorder">
+                                  <span className="font-sans text-sm font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                                    오답 <span className="font-mono tabular-nums">#{idx + 1}</span>
                                   </span>
                                   <div className="flex items-center gap-2">
                                     {hasAnyChanged && currentSelection && (
@@ -961,10 +1025,10 @@ export default function AutoVerifyWizard({
                                       />
                                     )}
                                     <span
-                                      className={`text-xs font-bold px-1.5 py-0.2 rounded ${
+                                      className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
                                         hasAnyChanged
-                                          ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300'
-                                          : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'
+                                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                          : 'border-editorial-border/80 bg-editorial-surface text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
                                       }`}
                                     >
                                       {hasAnyChanged ? (original.distractors[idx] ? '교체됨' : '신규') : '유지'}
@@ -973,59 +1037,56 @@ export default function AutoVerifyWizard({
                                 </div>
 
                                 <div className="mt-2 space-y-1.5">
-                                  {/* 오답 단어 */}
                                   <div>
-                                    <span className="text-xs text-gray-400 block font-semibold">오답 단어</span>
+                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">오답 단어</span>
                                     {isDistWordChanged ? (
-                                      <div className="flex items-center gap-1.5 text-sm font-semibold">
-                                        <span className="line-through text-red-500">{origDist.word || '없음'}</span>
-                                        <span className="text-gray-400">→</span>
-                                        <span className="text-green-700 dark:text-green-400 font-bold">
+                                      <div className="flex items-center gap-1.5 font-jp text-sm font-semibold">
+                                        <span className="line-through text-red-600 dark:text-red-300">{origDist.word || '없음'}</span>
+                                        <span className="text-editorial-inkMuted/60">→</span>
+                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
                                           {corrDist.word}
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="font-semibold text-gray-800 dark:text-gray-200">
+                                      <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
                                         {corrDist.word}
                                       </span>
                                     )}
                                   </div>
 
-                                  {/* 한국어 뜻 */}
                                   <div>
-                                    <span className="text-xs text-gray-400 block font-semibold">한국어 뜻</span>
+                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">한국어 뜻</span>
                                     {isDistKoChanged ? (
-                                      <div className="flex items-center gap-1.5 text-sm">
-                                        <span className="line-through text-red-500">
+                                      <div className="flex items-center gap-1.5 font-sans text-sm">
+                                        <span className="line-through text-red-600 dark:text-red-300">
                                           {origDist.meaning_ko || '없음'}
                                         </span>
-                                        <span className="text-gray-400">→</span>
-                                        <span className="text-green-700 dark:text-green-400 font-medium">
+                                        <span className="text-editorial-inkMuted/60">→</span>
+                                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                                           {corrDist.meaning_ko}
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="text-gray-700 dark:text-gray-300">
+                                      <span className="text-editorial-ink dark:text-editorial-darkInk">
                                         {corrDist.meaning_ko || '-'}
                                       </span>
                                     )}
                                   </div>
 
-                                  {/* 영어 뜻 */}
                                   <div>
-                                    <span className="text-xs text-gray-400 block font-semibold">영어 뜻</span>
+                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">영어 뜻</span>
                                     {isDistEnChanged ? (
-                                      <div className="flex items-center gap-1.5 text-sm">
-                                        <span className="line-through text-red-500">
+                                      <div className="flex items-center gap-1.5 font-sans text-sm">
+                                        <span className="line-through text-red-600 dark:text-red-300">
                                           {origDist.meaning_en || '없음'}
                                         </span>
-                                        <span className="text-gray-400">→</span>
-                                        <span className="text-green-700 dark:text-green-400 font-medium">
+                                        <span className="text-editorial-inkMuted/60">→</span>
+                                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
                                           {corrDist.meaning_en}
                                         </span>
                                       </div>
                                     ) : (
-                                      <span className="text-gray-600 dark:text-gray-400">
+                                      <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                                         {corrDist.meaning_en || '-'}
                                       </span>
                                     )}
@@ -1038,88 +1099,153 @@ export default function AutoVerifyWizard({
                       </div>
                     </div>
                   ) : (
-                    /* Case B: 이상 없음 (Unified single column View) */
-                    <div className="bg-gray-50 dark:bg-gray-900/40 p-5 rounded-xl border border-gray-100 dark:border-gray-800 space-y-6">
+                    /* Case B: 이상 없음 / 주의 요망 */
+                    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow p-5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {/* 단어 기본 정보 */}
                         <div className="space-y-4">
-                          <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 pb-1 border-b dark:border-gray-800">
+                          <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk pb-1.5 border-b border-editorial-border dark:border-editorial-darkBorder">
                             단어 기본 정보
                           </h4>
 
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <span className="text-xs text-gray-400 font-bold uppercase block mb-1">
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
                                 단어 원형
                               </span>
-                              <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{original.word}</p>
+                              <p className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">{original.word}</p>
                             </div>
                             <div>
-                              <span className="text-xs text-gray-400 font-bold uppercase block mb-1">품사</span>
-                              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 mt-1">
-                                {original.pos.join(', ') || '-'}
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">품사</span>
+                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk mt-1">
+                                {original.pos.map(formatPOS).join(', ') || '-'}
                               </p>
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-4">
                             <div>
-                              <span className="text-xs text-gray-400 font-bold uppercase block mb-1">성별</span>
-                              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                {original.gender || '없음'}
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+                                읽기 (후리가나)
+                              </span>
+                              <p className="font-jp text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                {normalizeOptionalText(original.reading) || '없음'}
                               </p>
                             </div>
                             <div>
-                              <span className="text-xs text-gray-400 font-bold uppercase block mb-1">
-                                난이도
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+                                로마자
                               </span>
-                              <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
-                                {(() => {
-                                  const levels: Record<number, string> = {
-                                    1: 'Beginner',
-                                    2: 'A1',
-                                    3: 'A2',
-                                    4: 'B1',
-                                    5: 'B2',
-                                    6: 'C1',
-                                    7: 'C2',
-                                  };
-                                  return levels[original.difficulty] || `Level ${original.difficulty}`;
-                                })()}
+                              <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                {normalizeOptionalText(original.romaji) || '없음'}
                               </p>
                             </div>
                           </div>
 
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+                                JLPT 레벨
+                              </span>
+                              <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                {normalizeOptionalText(original.jlpt_level) || '미지정'}
+                              </p>
+                            </div>
+                            <div>
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+                                난이도
+                              </span>
+                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                {formatDifficulty(original.difficulty)}
+                              </p>
+                            </div>
+                          </div>
+
+                          {showGenderRow && (
+                            <div>
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">성별</span>
+                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                {original.gender || '없음'}
+                              </p>
+                            </div>
+                          )}
+
                           <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block mb-1">
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
                               뜻 (한국어)
                             </span>
                             <MeaningByPos meaning={original.meaning_ko} pos={original.pos} />
                           </div>
 
                           <div>
-                            <span className="text-xs text-gray-400 font-bold uppercase block mb-1">
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
                               뜻 (English)
                             </span>
                             <MeaningByPos meaning={original.meaning_en} pos={original.pos} />
                           </div>
+
+                          {kanjiEntries.length > 0 && (
+                            <div>
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
+                                한자 정보
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {kanjiEntries.map(([kanji, info]) => (
+                                  <div
+                                    key={kanji}
+                                    className="rounded-lg border border-editorial-border bg-editorial-surface px-2.5 py-1.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
+                                  >
+                                    <span className="font-jp text-sm font-bold text-editorial-ink dark:text-editorial-darkInk mr-1.5">
+                                      {kanji}
+                                    </span>
+                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                                      {[info?.meaning_ko, info?.onyomi && `음:${info.onyomi}`, info?.kunyomi && `훈:${info.kunyomi}`]
+                                        .filter(Boolean)
+                                        .join(' · ') || '-'}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {originalConjugations.length > 0 && (
+                            <div>
+                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
+                                활용형
+                              </span>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {originalConjugations.map(([key, value]) => (
+                                  <div
+                                    key={key}
+                                    className="rounded border border-editorial-border/80 bg-editorial-surface px-2 py-1 text-xs dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
+                                  >
+                                    <span className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
+                                      {GRAMMAR_FIELD_LABELS[key] || key}:
+                                    </span>
+                                    <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                                      {formatDiffValue(key, String(value))}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
 
-                        {/* 오답 리스트 */}
                         <div className="space-y-4">
-                          <h4 className="text-sm font-bold text-gray-700 dark:text-gray-300 pb-1 border-b dark:border-gray-800">
-                            오답 혼동 어휘 ({original.distractors.length}개)
+                          <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk pb-1.5 border-b border-editorial-border dark:border-editorial-darkBorder">
+                            오답 혼동 어휘 (<span className="font-mono tabular-nums">{original.distractors.length}</span>개)
                           </h4>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {original.distractors.map((d: any, idx: number) => (
                               <div
                                 key={idx}
-                                className="p-3 border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 rounded-lg text-sm leading-relaxed"
+                                className="p-3 border border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg text-sm leading-relaxed"
                               >
-                                <div className="font-bold text-gray-800 dark:text-gray-200">{d.word}</div>
-                                <div className="text-gray-550 text-sm mt-0.5">한글: {d.meaning_ko || '-'}</div>
-                                <div className="text-gray-555 text-sm">영어: {d.meaning_en || '-'}</div>
+                                <div className="font-jp font-bold text-editorial-ink dark:text-editorial-darkInk">{d.word}</div>
+                                <div className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs mt-0.5">한글: {d.meaning_ko || '-'}</div>
+                                <div className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted text-xs">영어: {d.meaning_en || '-'}</div>
                               </div>
                             ))}
                           </div>
@@ -1135,13 +1261,12 @@ export default function AutoVerifyWizard({
 
         {/* Modal Footer (Action Buttons) */}
         {!isScanning && results.length > 0 && (
-          <div className="pt-4 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center">
-            {/* Left Side: Navigation */}
+          <div className="pt-4 border-t border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <div className="flex gap-2">
               <button
                 disabled={currentWizardIndex === 0 || loading}
                 onClick={() => setCurrentWizardIndex((prev) => prev - 1)}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-700 text-gray-750 dark:text-gray-350 rounded-xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 flex items-center gap-1 transition"
+                className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 <ChevronLeft className="w-4 h-4" />
                 이전 카드
@@ -1149,15 +1274,14 @@ export default function AutoVerifyWizard({
               <button
                 disabled={currentWizardIndex === results.length - 1 || loading}
                 onClick={() => setCurrentWizardIndex((prev) => prev + 1)}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-700 text-gray-750 dark:text-gray-350 rounded-xl text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50 flex items-center gap-1 transition"
+                className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 다음 카드
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Right Side: Actions */}
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(() => {
                   const isCorrected = currentItem.status === 'corrected' && currentItem.corrected_data;
 
@@ -1167,28 +1291,28 @@ export default function AutoVerifyWizard({
                         <button
                           onClick={() => handleWizardAction('incomplete')}
                           disabled={loading}
-                          className="px-5 py-2 bg-gray-100 hover:bg-gray-250 dark:bg-gray-800 dark:hover:bg-gray-705 text-gray-600 dark:text-gray-300 rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           미완료
                         </button>
                         <button
                           onClick={() => handleWizardAction('reject')}
                           disabled={loading}
-                          className="px-5 py-2 bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/30 dark:hover:bg-amber-950/50 text-amber-700 dark:text-amber-300 rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-4 py-2 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60"
                         >
                           반려완료
                         </button>
                         <button
                           onClick={reapproveWithSelectedChanges}
                           disabled={loading}
-                          className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-4 py-2 rounded-full bg-editorial-secondaryBg hover:opacity-90 text-editorial-secondaryInk font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
                         >
                           승인재검수
                         </button>
                         <button
                           onClick={approveWithSelectedChanges}
                           disabled={loading}
-                          className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           승인완료
                         </button>
@@ -1200,14 +1324,14 @@ export default function AutoVerifyWizard({
                         <button
                           onClick={() => handleWizardAction('hold')}
                           disabled={loading}
-                          className="px-5 py-2 bg-gray-100 hover:bg-gray-250 dark:bg-gray-800 dark:hover:bg-gray-705 text-gray-600 dark:text-gray-300 rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-5 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           보류
                         </button>
                         <button
                           onClick={() => handleWizardAction('confirm')}
                           disabled={loading}
-                          className="px-5 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-bold shadow-sm transition"
+                          className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           확인
                         </button>

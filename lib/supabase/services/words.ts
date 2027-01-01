@@ -37,7 +37,7 @@ export async function listWords(langCode?: string): Promise<SupabaseWord[]> {
     const to = from + WORDS_QUERY_PAGE_SIZE - 1;
     let query = supabase
       .from('words')
-      .select('*, word_sentence_map(id), words_distractor(id)')
+      .select('*, word_sentence_map(id), words_distractor!words_distractor_word_id_fkey(id)')
       .order('word', { ascending: true })
       .range(from, to);
 
@@ -79,7 +79,7 @@ export async function getWordById(id: number): Promise<SupabaseWord | null> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('words')
-    .select('*, word_sentence_map(id), words_distractor(id)')
+    .select('*, word_sentence_map(id), words_distractor!words_distractor_word_id_fkey(id)')
     .eq('id', id)
     .maybeSingle();
 
@@ -97,7 +97,7 @@ export async function getWordWithSentences(id: number) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('words')
-    .select('*, word_sentence_map(*, sentences(*)), words_distractor(*)')
+    .select('*, word_sentence_map(*, sentences(*)), words_distractor!words_distractor_word_id_fkey(*, linked_word:words!words_distractor_distractor_word_id_fkey(id, word, reading, jlpt_level))')
     .eq('id', id)
     .maybeSingle();
 
@@ -291,30 +291,51 @@ export async function updateDistractor(id: number, input: {
   distractor?: string;
   meaning_ko?: string;
   meaning_en?: string;
-}): Promise<void> {
+}): Promise<any> {
   const supabase = createAdminClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('words_distractor')
     .update(input)
-    .eq('id', id);
+    .eq('id', id)
+    .select('*, linked_word:words!words_distractor_distractor_word_id_fkey(id, word, reading, jlpt_level)')
+    .single();
     
   if (error) throw new Error(`혼동 어휘 수정 실패: ${error.message}`);
+  return data;
 }
 
 export async function getWordsWithDistractors(ids: number[]): Promise<any[]> {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('words')
-    .select('*, words_distractor(*)')
+    .select('*, words_distractor!words_distractor_word_id_fkey(*), word_sentence_map(used_as, sentences(id, sentence, translation))')
     .in('id', ids);
 
   if (error || !data) return [];
-  return data.map((word: any) => ({
-    ...word,
-    words_distractor: Array.isArray(word.words_distractor)
-      ? [...word.words_distractor].sort((left: any, right: any) => Number(left.id) - Number(right.id))
-      : [],
-  }));
+  return data.map((word: any) => {
+    const seenSentences = new Set<string>();
+    const context_sentences: Array<{ sentence: string; translation: string | null; used_as: string | null }> = [];
+    for (const mapping of Array.isArray(word.word_sentence_map) ? word.word_sentence_map : []) {
+      const sentenceRow = Array.isArray(mapping?.sentences) ? mapping.sentences[0] : mapping?.sentences;
+      const sentenceText = typeof sentenceRow?.sentence === 'string' ? sentenceRow.sentence.trim() : '';
+      if (!sentenceText || seenSentences.has(sentenceText)) continue;
+      seenSentences.add(sentenceText);
+      context_sentences.push({
+        sentence: sentenceText,
+        translation: typeof sentenceRow?.translation === 'string' ? sentenceRow.translation : null,
+        used_as: typeof mapping?.used_as === 'string' ? mapping.used_as : null,
+      });
+      if (context_sentences.length >= 3) break;
+    }
+
+    return {
+      ...word,
+      words_distractor: Array.isArray(word.words_distractor)
+        ? [...word.words_distractor].sort((left: any, right: any) => Number(left.id) - Number(right.id))
+        : [],
+      context_sentences,
+    };
+  });
 }
 
 export async function listWordDistractors(wordId: number): Promise<{

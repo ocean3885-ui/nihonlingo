@@ -150,13 +150,13 @@ export async function listBundleItems(bundleId: string, includeDistractors = fal
     .from('bundle_items')
     .select(`
       *,
-      words(*${includeDistractors ? ', words_distractor(distractor, meaning_ko, meaning_en)' : ''}),
+      words(*${includeDistractors ? ', words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)' : ''}),
       sentences(
         *,
         word_sentence_map(
           id,
           used_as,
-          words(*${includeDistractors ? ', words_distractor(distractor, meaning_ko, meaning_en)' : ''})
+          words(*${includeDistractors ? ', words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)' : ''})
         )
       )
     `)
@@ -1235,7 +1235,7 @@ export async function listBundleItemsWithDistractors(bundleId: string) {
             audio_url,
             meaning_ko,
             meaning_en,
-            words_distractor (
+            words_distractor!words_distractor_word_id_fkey (
               id,
               distractor,
               meaning_ko,
@@ -1279,7 +1279,7 @@ export async function getBundleStudyWords(bundleId: string, includeDistractors =
       word_id,
       order_index,
       words (
-        *${includeDistractors ? ', words_distractor(distractor, meaning_ko, meaning_en)' : ''}
+        *${includeDistractors ? ', words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)' : ''}
       )
     `)
     .eq('bundle_id', bundleId)

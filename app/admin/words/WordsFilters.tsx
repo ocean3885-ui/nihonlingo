@@ -39,15 +39,15 @@ function Toggle({
   label: string;
 }) {
   return (
-    <label className="inline-flex cursor-pointer items-center rounded-lg border border-gray-200 bg-white px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
+    <label className="inline-flex cursor-pointer items-center rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow px-3 py-2 transition-colors hover:border-editorial-primary/50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:hover:border-editorial-darkPrimary/50">
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
-      <div className="peer relative h-6 w-11 rounded-full bg-gray-200 after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-blue-600 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:bg-gray-700 dark:peer-focus:ring-blue-800" />
-      <span className="ms-3 text-sm font-medium text-gray-700 dark:text-gray-300">{label}</span>
+      <div className="peer relative h-6 w-11 rounded-full bg-editorial-surfaceHigh after:absolute after:start-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-editorial-border after:bg-editorial-surface after:transition-all after:content-[''] peer-checked:bg-editorial-primary peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-editorial-secondaryBg/70 dark:bg-editorial-darkSurfaceHigh dark:after:border-editorial-darkBorder dark:after:bg-editorial-darkSurface dark:peer-checked:bg-editorial-darkPrimary dark:peer-focus:ring-editorial-darkSecondaryBg/50" />
+      <span className="ms-3 font-sans text-sm font-medium text-editorial-ink dark:text-editorial-darkInk">{label}</span>
     </label>
   );
 }
@@ -66,16 +66,17 @@ export default function WordsFilters(props: WordsFiltersProps) {
 
   return (
     <div className="mb-6 space-y-3">
-      <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 sm:p-5">
+      <section className="rounded-lg border border-editorial-border bg-editorial-surface p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
               <SlidersHorizontal className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100">단어 검색 및 필터</h2>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                전체 {props.totalWordCount}개 중 {props.filteredWords.length}개 표시
+              <h2 className="font-editorial text-sm font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">단어 검색 및 필터</h2>
+              <p className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                전체 <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{props.totalWordCount}</span>개 중{' '}
+                <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{props.filteredWords.length}</span>개 표시
               </p>
             </div>
           </div>
@@ -84,11 +85,11 @@ export default function WordsFilters(props: WordsFiltersProps) {
             <button
               type="button"
               onClick={props.onResetFilters}
-              className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-gray-300 hover:bg-gray-50 hover:text-gray-900 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white sm:self-auto"
+              className="inline-flex items-center justify-center gap-1.5 self-start rounded-full border border-editorial-border bg-editorial-surface px-3.5 py-2 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary sm:self-auto"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               필터 초기화
-              <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+              <span className="rounded-full bg-editorial-secondaryBg px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
                 {activeFilterCount}
               </span>
             </button>
@@ -96,14 +97,14 @@ export default function WordsFilters(props: WordsFiltersProps) {
         </div>
 
         <div className="relative mt-4">
-          <Search className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-gray-400" />
+          <Search className="absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60" />
           <input
             type="search"
             value={props.searchTerm}
             onChange={(event) => props.onSearchChange(event.target.value)}
-            placeholder="단어 또는 한국어·영어 의미 검색"
+            placeholder="단어, 읽기(후리가나), 로마자 또는 한국어·영어 의미 검색"
             aria-label="단어 검색"
-            className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-blue-500 dark:focus:bg-gray-850 dark:focus:ring-blue-950/50"
+            className="w-full rounded-lg border border-editorial-border bg-editorial-surfaceLow py-2.5 pl-10 pr-3 font-sans text-sm text-editorial-ink outline-none transition-colors placeholder:text-editorial-inkMuted/60 focus:border-editorial-primary focus:bg-editorial-surface focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInk dark:placeholder:text-editorial-darkInkMuted/60 dark:focus:border-editorial-darkPrimary dark:focus:bg-editorial-darkSurfaceLow dark:focus:ring-editorial-darkSecondaryBg/50"
           />
         </div>
 
@@ -132,7 +133,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
             <option value="pending">검수 대기</option>
           </FilterSelect>
 
-          <FilterSelect label="난이도" value={props.filterDifficulty} onChange={props.onDifficultyChange}>
+          <FilterSelect label="난이도 (JLPT)" value={props.filterDifficulty} onChange={props.onDifficultyChange}>
             <option value="all">모든 난이도</option>
             {DIFFICULTY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>{option.value}단계 ({option.label})</option>
@@ -150,7 +151,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
           </FilterSelect>
         </div>
 
-        <div className="mt-4 flex flex-col gap-2 border-t border-gray-100 pt-4 dark:border-gray-800 sm:flex-row sm:flex-wrap">
+        <div className="mt-4 flex flex-col gap-2 border-t border-editorial-border/70 pt-4 dark:border-editorial-darkBorder sm:flex-row sm:flex-wrap">
           <Toggle
             checked={props.filterLowDistractors}
             onChange={props.onLowDistractorsChange}
@@ -164,25 +165,25 @@ export default function WordsFilters(props: WordsFiltersProps) {
         </div>
       </section>
 
-      <section className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+      <section className="rounded-lg border border-editorial-border bg-editorial-surface p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <h2 className="text-sm font-bold text-gray-900 dark:text-gray-100">관리 작업</h2>
-            <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+            <h2 className="font-editorial text-sm font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">관리 작업</h2>
+            <p className="mt-0.5 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               생성 및 자동 검수 작업은 단어 데이터를 변경합니다.
             </p>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-            <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-lg bg-blue-50 p-1 dark:bg-blue-950/30">
-              <label htmlFor="auto-verify-size" className="pl-2 text-xs font-bold text-blue-700 dark:text-blue-300">
+            <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow p-1.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+              <label htmlFor="auto-verify-size" className="pl-2 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 검수 단위
               </label>
               <select
                 id="auto-verify-size"
                 value={props.autoVerifyBatchSize}
                 onChange={(event) => props.onAutoVerifyBatchSizeChange(Number(event.target.value))}
-                className="rounded-md border border-blue-100 bg-white px-2 py-1.5 text-xs font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-blue-900 dark:bg-gray-800 dark:text-gray-100"
+                className="rounded-md border border-editorial-border bg-editorial-surface px-2 py-1.5 font-mono text-xs font-semibold tabular-nums text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
               >
                 {[5, 10].map((size) => <option key={size} value={size}>{size}개</option>)}
               </select>
@@ -190,7 +191,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
                 type="button"
                 onClick={props.onStartAutoVerify}
                 disabled={props.autoVerifyDisabled}
-                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
+                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
               >
                 <Sparkles className="h-4 w-4" />
                 자동 검수
@@ -216,11 +217,11 @@ function FilterSelect({
 }) {
   return (
     <label className="block min-w-0">
-      <span className="mb-1.5 block text-xs font-semibold text-gray-500 dark:text-gray-400">{label}</span>
+      <span className="mb-1.5 block font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-900 outline-none transition-all focus:border-blue-400 focus:ring-4 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100 dark:focus:border-blue-500 dark:focus:ring-blue-950/50"
+        className="w-full rounded-lg border border-editorial-border bg-editorial-surface px-3 py-2.5 font-sans text-sm font-medium text-editorial-ink outline-none transition-colors focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
       >
         {children}
       </select>

@@ -174,3 +174,104 @@ test('all migrations create expected tables, Japanese columns, RLS, RPC function
     await db.close();
   }
 });
+
+test('words_distractor links bidirectionally to unique words with safety guards', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      CREATE ROLE service_role;
+      CREATE SCHEMA IF NOT EXISTS auth;
+      CREATE TABLE IF NOT EXISTS auth.users(id uuid PRIMARY KEY);
+      CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$ SELECT current_user::text $$;
+    `);
+    const migrationsDir = new URL('../supabase/migrations/', import.meta.url);
+    const migrationFiles = fs
+      .readdirSync(migrationsDir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort();
+    for (const file of migrationFiles) {
+      await db.exec(fs.readFileSync(new URL(file, migrationsDir), 'utf8'));
+    }
+
+    // Confirm FK constraint names match PostgREST embed hints
+    const fkNames = (
+      await db.query(`
+        SELECT conname
+        FROM pg_constraint
+        WHERE conrelid = 'public.words_distractor'::regclass AND contype = 'f'
+        ORDER BY conname
+      `)
+    ).rows.map((row) => row.conname);
+    assert.deepEqual(fkNames, [
+      'words_distractor_distractor_word_id_fkey',
+      'words_distractor_word_id_fkey',
+    ]);
+
+    // Seed base Japanese words
+    const eatId = (await db.query(`INSERT INTO public.words (word, lang_code, reading) VALUES ('食べる', 'ja', 'たべる') RETURNING id`)).rows[0].id;
+    const drinkId = (await db.query(`INSERT INTO public.words (word, lang_code, reading) VALUES ('飲む', 'ja', 'のむ') RETURNING id`)).rows[0].id;
+
+    // 1. Forward auto-link on distractor insert
+    const forwardRow = (await db.query(
+      `INSERT INTO public.words_distractor (word_id, distractor, meaning_ko, meaning_en) VALUES ($1, ' 飲む ', '마시다', 'to drink') RETURNING id, distractor_word_id`,
+      [eatId],
+    )).rows[0];
+    assert.equal(Number(forwardRow.distractor_word_id), Number(drinkId));
+
+    // 2. Self-link prevention
+    const selfRow = (await db.query(
+      `INSERT INTO public.words_distractor (word_id, distractor, meaning_ko, meaning_en) VALUES ($1, '食べる', '먹다', 'to eat') RETURNING distractor_word_id`,
+      [eatId],
+    )).rows[0];
+    assert.equal(selfRow.distractor_word_id, null);
+
+    // 3. Unmatched distractor stays NULL, then reverse auto-links when matching word is inserted
+    const reverseRow = (await db.query(
+      `INSERT INTO public.words_distractor (word_id, distractor, meaning_ko, meaning_en) VALUES ($1, '走る', '달리다', 'to run') RETURNING id, distractor_word_id`,
+      [eatId],
+    )).rows[0];
+    assert.equal(reverseRow.distractor_word_id, null);
+
+    // 4. lang_code isolation: inserting same text in 'en' must NOT link to 'ja' distractor
+    await db.query(`INSERT INTO public.words (word, lang_code) VALUES ('走る', 'en')`);
+    let checked = (await db.query(`SELECT distractor_word_id FROM public.words_distractor WHERE id = $1`, [reverseRow.id])).rows[0];
+    assert.equal(checked.distractor_word_id, null);
+
+    // Now insert matching 'ja' word -> reverse link fires!
+    const runId = (await db.query(`INSERT INTO public.words (word, lang_code, reading) VALUES ('走る', 'ja', 'はしる') RETURNING id`)).rows[0].id;
+    checked = (await db.query(`SELECT distractor_word_id FROM public.words_distractor WHERE id = $1`, [reverseRow.id])).rows[0];
+    assert.equal(Number(checked.distractor_word_id), Number(runId));
+
+    // 5. Homograph guard: inserting a second '走る' in 'ja' clears ambiguous link
+    await db.query(`INSERT INTO public.words (word, lang_code, reading) VALUES ('走る', 'ja', 'わしる')`);
+    checked = (await db.query(`SELECT distractor_word_id FROM public.words_distractor WHERE id = $1`, [reverseRow.id])).rows[0];
+    assert.equal(checked.distractor_word_id, null);
+
+    const homographRow = (await db.query(
+      `INSERT INTO public.words_distractor (word_id, distractor, meaning_ko, meaning_en) VALUES ($1, '走る', '달리다', 'to run') RETURNING distractor_word_id`,
+      [eatId],
+    )).rows[0];
+    assert.equal(homographRow.distractor_word_id, null);
+
+    // 6. Word text update unlinks stale distractor and links newly matching ones
+    const walkDistRow = (await db.query(
+      `INSERT INTO public.words_distractor (word_id, distractor, meaning_ko, meaning_en) VALUES ($1, '歩く', '걷다', 'to walk') RETURNING id, distractor_word_id`,
+      [eatId],
+    )).rows[0];
+    assert.equal(walkDistRow.distractor_word_id, null);
+
+    await db.query(`UPDATE public.words SET word = '歩く' WHERE id = $1`, [drinkId]);
+    const staleForward = (await db.query(`SELECT distractor_word_id FROM public.words_distractor WHERE id = $1`, [forwardRow.id])).rows[0];
+    const newlyLinkedWalk = (await db.query(`SELECT distractor_word_id FROM public.words_distractor WHERE id = $1`, [walkDistRow.id])).rows[0];
+    assert.equal(staleForward.distractor_word_id, null);
+    assert.equal(Number(newlyLinkedWalk.distractor_word_id), Number(drinkId));
+
+    // 7. ON DELETE SET NULL keeps distractor row intact
+    await db.query(`DELETE FROM public.words WHERE id = $1`, [drinkId]);
+    const afterDelete = (await db.query(`SELECT id, distractor_word_id FROM public.words_distractor WHERE id = $1`, [walkDistRow.id])).rows[0];
+    assert.ok(afterDelete, 'distractor row must remain after linked word deletion');
+    assert.equal(afterDelete.distractor_word_id, null);
+  } finally {
+    await db.close();
+  }
+});

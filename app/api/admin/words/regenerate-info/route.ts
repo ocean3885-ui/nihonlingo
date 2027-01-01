@@ -3,6 +3,7 @@ import { getAppUserFromRequest } from '@/lib/auth/app-user';
 import { isSuperAdmin } from '@/lib/auth/super-admin';
 import { generateWordInfoDeepseek } from '@/lib/generator';
 import { getWordById, updateWord } from '@/lib/supabase/services/words';
+import { normalizeJlptLevel, normalizeKanjiInfo } from '@/lib/words/auto-verify';
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,19 +32,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `단어 정보 생성 실패: ${wordInfo.error}` }, { status: 500 });
     }
 
+    const reading = typeof wordInfo.reading === 'string' && wordInfo.reading.trim()
+      ? wordInfo.reading.trim()
+      : existingWord.reading ?? null;
+    const romaji = typeof wordInfo.romaji === 'string' && wordInfo.romaji.trim()
+      ? wordInfo.romaji.trim().toLowerCase()
+      : existingWord.romaji ?? null;
+    const jlptLevel = normalizeJlptLevel(wordInfo.jlpt_level) ?? existingWord.jlpt_level ?? null;
+    const kanjiInfo = wordInfo.kanji_info !== undefined
+      ? normalizeKanjiInfo(wordInfo.kanji_info, 'kanji_info')
+      : existingWord.kanji_info ?? {};
+
     const updates = {
       word: wordInfo.word || existingWord.word,
+      reading,
+      romaji,
+      jlptLevel,
+      kanjiInfo,
       langCode: existingWord.lang_code,
       pos: Array.isArray(wordInfo.pos) ? wordInfo.pos : [],
       meaning_ko: wordInfo.meaning_ko as any || {},
       meaning_en: wordInfo.meaning_en as any || {},
-      gender: wordInfo.gender ?? null,
+      gender: existingWord.lang_code === 'ja' ? null : (wordInfo.gender ?? null),
       difficulty: Number.isInteger(wordInfo.difficulty) &&
         Number(wordInfo.difficulty) >= 1 &&
-        Number(wordInfo.difficulty) <= 7
+        Number(wordInfo.difficulty) <= 6
         ? Number(wordInfo.difficulty)
         : existingWord.difficulty || 1,
-      declensions: wordInfo.declensions as any || {},
+      declensions: existingWord.lang_code === 'ja' ? {} : (wordInfo.declensions as any || {}),
       conjugations: wordInfo.conjugations as any || {},
     };
 
@@ -53,6 +69,10 @@ export async function POST(request: NextRequest) {
       success: true,
       ...existingWord,
       word: updates.word,
+      reading: updates.reading,
+      romaji: updates.romaji,
+      jlpt_level: updates.jlptLevel,
+      kanji_info: updates.kanjiInfo,
       lang_code: updates.langCode,
       pos: updates.pos,
       meaning_ko: updates.meaning_ko,

@@ -322,7 +322,7 @@ export async function getReviewSentences(userId: string, limit = 20, scope: Scop
   const data: { id: number; word_sentence_map: ReviewSentenceWordMap[] }[] = [];
   for (let offset = 0; offset < items.length; offset += 100) {
     data.push(...await readAll<{ id: number; word_sentence_map: ReviewSentenceWordMap[] }>((from, to) => createAdminClient().from('sentences')
-      .select('id, word_sentence_map(id, used_as, word_id, words(id, word, reading, romaji, jlpt_level, meaning_ko, meaning_en, pos, words_distractor(distractor, meaning_ko, meaning_en)))')
+      .select('id, word_sentence_map(id, used_as, word_id, words(id, word, reading, romaji, jlpt_level, meaning_ko, meaning_en, pos, words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)))')
       .in('id', items.slice(offset, offset + 100).map(item => item.id)).order('id').range(from, to)));
   }
   const wordIds = [...new Set(
@@ -372,7 +372,7 @@ export async function getReviewWords(userId: string, limit = 20, scope: Scope = 
   }
   const items = pool.filter(row => inScope(row.interaction, scope, now)).slice(0, Math.floor(limit)).map(row => row.item);
   if (!items.length) return items;
-  const data = await readAll<{ id: number; words_distractor: NonNullable<ReviewWordItem['distractors']> }>((from, to) => createAdminClient().from('words').select('id, words_distractor(distractor, meaning_ko, meaning_en)')
+  const data = await readAll<{ id: number; words_distractor: NonNullable<ReviewWordItem['distractors']> }>((from, to) => createAdminClient().from('words').select('id, words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)')
     .in('id', items.map(item => item.id)).order('id').range(from, to));
   const byId = new Map((data || []).map(row => [Number(row.id), row.words_distractor]));
   return items.map(item => ({ ...item, distractors: byId.get(item.id) || [] }));
@@ -387,7 +387,7 @@ export async function getReviewWordOptionPool(userId: string, limit = 40): Promi
   const { candidates } = await wordCatalog(userId);
   const items = candidates.slice(0, limit).map(row => row.item);
   if (!items.length) return items;
-  const data = await readAll<{ id: number; words_distractor: NonNullable<ReviewWordItem['distractors']> }>((from, to) => createAdminClient().from('words').select('id, words_distractor(distractor, meaning_ko, meaning_en)')
+  const data = await readAll<{ id: number; words_distractor: NonNullable<ReviewWordItem['distractors']> }>((from, to) => createAdminClient().from('words').select('id, words_distractor!words_distractor_word_id_fkey(distractor, meaning_ko, meaning_en)')
     .in('id', items.map(item => item.id)).order('id').range(from, to));
   const byId = new Map((data || []).map(row => [Number(row.id), row.words_distractor]));
   return items.map(item => ({ ...item, distractors: byId.get(item.id) || [] }));

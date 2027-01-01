@@ -33,10 +33,10 @@ export function WordUsageBadges({
               key={`${word.sentence_id}-${word.word_id}`}
               type="button"
               onClick={() => setSelectedWordId(word.word_id)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:bg-[#dff1e5] hover:text-[#2f7d4a] focus:outline-none focus:ring-2 focus:ring-[#8bbf87] dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-emerald-950/70 dark:hover:text-emerald-300"
+              className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border/80 bg-editorial-surfaceLow px-3 py-1.5 font-sans text-sm font-medium text-editorial-ink transition-colors hover:border-editorial-primary/50 hover:bg-editorial-secondaryBg/70 hover:text-editorial-primary focus:outline-none focus:ring-2 focus:ring-editorial-primary/40 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50 dark:hover:bg-editorial-darkSecondaryBg/50 dark:hover:text-editorial-darkPrimary"
             >
               {word.used_as || word.word}
-              {meaning && <span className="font-medium text-zinc-500 dark:text-zinc-400">· {meaning}</span>}
+              {meaning && <span className="font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">· {meaning}</span>}
             </button>
           );
         })}

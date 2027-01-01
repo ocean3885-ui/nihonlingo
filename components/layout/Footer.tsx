@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Instagram, Youtube, Mail } from 'lucide-react';
@@ -104,13 +105,21 @@ export default function Footer({ language = 'ko' }: Props) {
           <div className="lg:col-span-4 space-y-6 flex flex-col justify-between h-full min-h-[140px] lg:border-r lg:border-editorial-border lg:dark:border-editorial-darkBorder lg:pr-8">
             <div className="space-y-4">
               {/* 로고 */}
-              <Link href="/" className="flex items-center gap-2.5 active:scale-95 transition-transform group w-fit">
-                <span className="w-8 h-8 rounded bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk flex items-center justify-center font-editorial text-base font-semibold leading-none transition-colors group-hover:bg-editorial-primaryHover dark:group-hover:opacity-90">
-                  に
-                </span>
-                <span className="font-editorial text-2xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">
-                  NihonLingo
-                </span>
+              <Link href="/" className="flex items-center active:scale-95 transition-transform w-fit">
+                <Image
+                  src="/logo.svg"
+                  alt="NihonLingo"
+                  width={283}
+                  height={64}
+                  className="block h-8 w-auto dark:hidden"
+                />
+                <Image
+                  src="/logo-dark.svg"
+                  alt="NihonLingo"
+                  width={283}
+                  height={64}
+                  className="hidden h-8 w-auto dark:block"
+                />
               </Link>
 
               {/* 태그라인 & 설명 */}

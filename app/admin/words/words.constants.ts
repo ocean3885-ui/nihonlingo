@@ -32,10 +32,11 @@ export const POS_OPTIONS = [
   { value: 'verb', label: '동사 (Verb)' },
   { value: 'adjective', label: '형용사 (Adjective)' },
   { value: 'adverb', label: '부사 (Adverb)' },
+  { value: 'particle', label: '조사 (Particle)' },
+  { value: 'auxiliary', label: '조동사 (Auxiliary)' },
   { value: 'pronoun', label: '대명사 (Pronoun)' },
   { value: 'preposition', label: '전치사 (Preposition)' },
   { value: 'conjunction', label: '접속사 (Conjunction)' },
-  { value: 'article', label: '관사 (Article)' },
   { value: 'numeral', label: '수사 (Numeral)' },
   { value: 'interjection', label: '감탄사 (Interjection)' },
 ];
@@ -48,14 +49,13 @@ export const GENDER_OPTIONS = [
 ];
 
 export const DIFFICULTY_OPTIONS = [
-  { value: 1, label: 'Beginner' },
-  { value: 2, label: 'A1' },
-  { value: 3, label: 'A2' },
-  { value: 4, label: 'B1' },
-  { value: 5, label: 'B2' },
-  { value: 6, label: 'C1' },
-  { value: 7, label: 'C2' },
+  { value: 1, label: '입문' },
+  { value: 2, label: 'N5' },
+  { value: 3, label: 'N4' },
+  { value: 4, label: 'N3' },
+  { value: 5, label: 'N2' },
+  { value: 6, label: 'N1' },
 ];
 
-export const TARGET_DISTRACTOR_COUNT = 6;
+export const TARGET_DISTRACTOR_COUNT = 8;
 export const WORDS_PER_PAGE = 100;

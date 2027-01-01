@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await supabase
       .from('words_distractor')
       .insert(insertData)
-      .select();
+      .select('*, linked_word:words!words_distractor_distractor_word_id_fkey(id, word, reading, jlpt_level)');
 
     if (error) {
       throw new Error(`혼동 어휘 저장 실패: ${error.message}`);
@@ -88,9 +88,9 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: '혼동 어휘 ID를 입력해주세요.' }, { status: 400 });
     }
 
-    await updateDistractor(Number(id), { distractor, meaning_ko, meaning_en });
+    const updated = await updateDistractor(Number(id), { distractor, meaning_ko, meaning_en });
 
-    return NextResponse.json({ message: '혼동 어휘가 수정되었습니다.' });
+    return NextResponse.json({ message: '혼동 어휘가 수정되었습니다.', distractor: updated });
   } catch (error) {
     console.error('API 오류:', error);
     return NextResponse.json({ error: '서버 오류가 발생했습니다.' }, { status: 500 });

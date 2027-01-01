@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, BookOpen, Info, Layers, MessageSquare, Pencil, Trash2, X, Save, Loader2, Zap, Volume2, RotateCw, Copy, Check, ChevronRight } from 'lucide-react';
+import { ArrowLeft, BookOpen, Info, Layers, Link2, MessageSquare, Pencil, Trash2, X, Save, Loader2, Zap, Volume2, RotateCw, Copy, Check, ChevronRight } from 'lucide-react';
 import AudioButton from '@/components/AudioButton';
 import { JapaneseText } from '@/components/japanese/JapaneseText';
 import { extractJapaneseConjugationRows } from '@/lib/japanese/text';
@@ -82,6 +82,8 @@ const POS_OPTIONS = [
   { value: 'verb', label: '동사 (Verb)' },
   { value: 'adjective', label: '형용사 (Adjective)' },
   { value: 'adverb', label: '부사 (Adverb)' },
+  { value: 'particle', label: '조사 (Particle)' },
+  { value: 'auxiliary', label: '조동사 (Auxiliary)' },
   { value: 'pronoun', label: '대명사 (Pronoun)' },
   { value: 'preposition', label: '전치사 (Preposition)' },
   { value: 'conjunction', label: '접속사 (Conjunction)' },
@@ -142,7 +144,7 @@ function highlightWord(sentence: string, wordToHighlight: string) {
       <>
         {parts.map((part, i) => 
           part.toLowerCase() === wordToHighlight.toLowerCase() ? (
-            <span key={i} className="text-blue-600 font-black underline decoration-2 underline-offset-4">{part}</span>
+            <span key={i} className="font-bold text-editorial-primary underline decoration-2 underline-offset-4 dark:text-editorial-darkPrimary">{part}</span>
           ) : part
         )}
       </>
@@ -557,7 +559,7 @@ export default function WordDetail({
   const handleCopyDistractorPrompt = async () => {
     const languageName = word.lang_code === 'ja' ? 'Japanese' : `language code "${word.lang_code}"`;
     const prompt = `You are a Japanese language education expert designing vocabulary quiz distractors.
-Create exactly 6 incorrect answer choices for a quiz asking for the specified English meaning of the source word below.
+Create exactly 8 incorrect answer choices for a quiz asking for the specified English meaning of the source word below.
 
 Source:
 - word: ${JSON.stringify(word.word)}
@@ -572,7 +574,7 @@ Requirements:
 3. Exclude synonyms or words that could also be accepted as the correct answer.
 4. Exclude conjugated/inflected forms and simple spelling variants of the source word.
 5. Use only real and natural ${languageName} words in standard dictionary form.
-6. All 6 choices must be distinct.
+6. All 8 choices must be distinct.
 7. Provide accurate Korean and English meanings for each distractor.
 8. Do not include the source word itself.
 
@@ -686,10 +688,13 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
 
       if (!res.ok) throw new Error('수정 실패');
 
+      const payload = await res.json().catch(() => null);
       setWord({
         ...word,
-        distractors: word.distractors.map((d: any) => 
-          d.id === id ? { ...d, ...distractorEditForm } : d
+        distractors: word.distractors.map((d: any) =>
+          d.id === id
+            ? (payload?.distractor ? { ...d, ...payload.distractor } : { ...d, ...distractorEditForm })
+            : d
         )
       });
       setEditingDistractorId(null);
@@ -709,7 +714,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
         <div className="flex items-center justify-between mb-4">
           <Link
             href="/admin/words"
-            className="inline-flex items-center text-sm text-gray-500 hover:text-blue-600 transition-colors group"
+            className="inline-flex items-center font-sans text-sm font-medium text-editorial-inkMuted hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkPrimary transition-colors group"
           >
             <ArrowLeft className="w-4 h-4 mr-1 group-hover:-translate-x-1 transition-transform" />
             목록으로 돌아가기
@@ -720,7 +725,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               <button
                 onClick={handleMarkVerified}
                 disabled={loading}
-                className="p-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-xl transition-all shadow-sm disabled:opacity-50"
+                className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 dark:hover:text-emerald-300 dark:hover:bg-emerald-950/40 dark:hover:border-emerald-900/50 rounded-lg transition-colors disabled:opacity-50"
                 title="검수 완료 처리"
               >
                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
@@ -729,7 +734,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             <button
               onClick={handleRegenerateInfo}
               disabled={loading || infoLoading}
-              className="p-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-xl transition-all shadow-sm disabled:opacity-50 group"
+              className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-secondaryInk hover:bg-editorial-secondaryBg/60 hover:border-editorial-primary/40 dark:hover:text-editorial-darkSecondaryInk dark:hover:bg-editorial-darkSecondaryBg/40 dark:hover:border-editorial-darkPrimary/40 rounded-lg transition-colors disabled:opacity-50 group"
               title="단어 정보 재생성"
             >
               {infoLoading ? (
@@ -740,7 +745,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             </button>
             <button
               onClick={() => setIsEditing(!isEditing)}
-              className={`p-2 rounded-xl transition-all ${isEditing ? 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300' : 'bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 shadow-sm'}`}
+              className={`p-2 rounded-lg border transition-colors ${isEditing ? 'bg-editorial-secondaryBg border-editorial-primary/40 text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:border-editorial-darkPrimary/40 dark:text-editorial-darkSecondaryInk' : 'bg-editorial-surface dark:bg-editorial-darkSurface border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary hover:border-editorial-primary/60 dark:hover:text-editorial-darkPrimary dark:hover:border-editorial-darkPrimary/60'}`}
               title={isEditing ? '취소' : '수정'}
             >
               {isEditing ? <X className="w-5 h-5" /> : <Pencil className="w-5 h-5" />}
@@ -748,7 +753,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             <button
               onClick={handleDelete}
               disabled={loading}
-              className="p-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-all shadow-sm shadow-red-50"
+              className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-red-700 hover:bg-red-50 hover:border-red-200 dark:hover:text-red-300 dark:hover:bg-red-950/30 dark:hover:border-red-900/50 rounded-lg transition-colors disabled:opacity-50"
               title="삭제"
             >
               <Trash2 className="w-5 h-5" />
@@ -756,7 +761,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             {nextUnverifiedWordId && (
               <Link
                 href={`/admin/words/${nextUnverifiedWordId}`}
-                className="p-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl transition-all shadow-sm"
+                className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary hover:border-editorial-primary/60 dark:hover:text-editorial-darkPrimary dark:hover:border-editorial-darkPrimary/60 rounded-lg transition-colors"
                 title="다음 검수 단어로 이동"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -766,53 +771,53 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
         </div>
 
         {isEditing ? (
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6 space-y-4">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <Pencil className="w-5 h-5 text-blue-500" />
+          <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6 space-y-4">
+            <h2 className="font-editorial text-xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+              <Pencil className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
               단어 정보 수정
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">단어</label>
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">단어</label>
                 <input
                   type="text"
                   value={formData.word}
                   onChange={(e) => setFormData({ ...formData, word: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
+                  className="w-full px-4 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 outline-none font-jp text-editorial-ink dark:text-editorial-darkInk"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">언어</label>
-                <div className="w-full px-4 py-2.5 bg-gray-100 dark:bg-gray-850 border border-gray-200 dark:border-gray-700 rounded-xl text-gray-500 dark:text-gray-400 text-sm">
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">언어</label>
+                <div className="w-full px-4 py-2.5 bg-editorial-surfaceMid/70 dark:bg-editorial-darkSurfaceHigh border border-editorial-border dark:border-editorial-darkBorder rounded-lg font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted text-sm">
                   {languages.find(l => l.code === formData.lang_code)?.name_ko || formData.lang_code}
                 </div>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">읽기 (후리가나)</label>
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">읽기 (후리가나)</label>
                 <input
                   type="text"
                   value={formData.reading}
                   onChange={(e) => setFormData({ ...formData, reading: e.target.value })}
                   placeholder="예: たべる"
-                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100 font-jp"
+                  className="w-full px-4 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 outline-none text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60 font-jp"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">로마자</label>
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">로마자</label>
                 <input
                   type="text"
                   value={formData.romaji}
                   onChange={(e) => setFormData({ ...formData, romaji: e.target.value })}
                   placeholder="예: taberu"
-                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
+                  className="w-full px-4 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 outline-none font-sans text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">JLPT 레벨</label>
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">JLPT 레벨</label>
                 <select
                   value={formData.jlpt_level}
                   onChange={(e) => setFormData({ ...formData, jlpt_level: e.target.value })}
-                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
+                  className="w-full px-4 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 outline-none font-sans text-editorial-ink dark:text-editorial-darkInk"
                 >
                   <option value="">미지정</option>
                   <option value="N5">N5</option>
@@ -823,11 +828,11 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-400 uppercase ml-1">난이도</label>
+                <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">난이도</label>
                 <select
                   value={formData.difficulty}
                   onChange={(e) => setFormData({ ...formData, difficulty: Number(e.target.value) })}
-                  className="w-full px-4 py-2 bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-900/20 outline-none text-gray-900 dark:text-gray-100"
+                  className="w-full px-4 py-2 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 outline-none font-sans text-editorial-ink dark:text-editorial-darkInk"
                 >
                   <option value="1">1단계 (입문/Beginner)</option>
                   <option value="2">2단계 (N5 초급)</option>
@@ -838,33 +843,33 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 </select>
               </div>
               <div className="space-y-1 flex items-center pt-5">
-                <label className="flex items-center gap-2 cursor-pointer select-none text-sm font-semibold text-gray-700 dark:text-gray-300">
+                <label className="flex items-center gap-2 cursor-pointer select-none font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
                   <input
                     type="checkbox"
                     checked={formData.is_verified}
                     onChange={(e) => setFormData({ ...formData, is_verified: e.target.checked })}
-                    className="w-5 h-5 accent-blue-600 rounded"
+                    className="w-5 h-5 accent-editorial-primary dark:accent-editorial-darkPrimary rounded"
                   />
                   검수 완료 표시
                 </label>
               </div>
               <div className="md:col-span-2 space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <label className="text-xs font-bold text-gray-400 uppercase ml-1">품사별 의미</label>
+                  <label className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted ml-1">품사별 의미</label>
                   <button
                     type="button"
                     onClick={() => setFormData({
                       ...formData,
                       meaningRows: [...formData.meaningRows, { pos: 'noun', koText: '', enText: '' }]
                     })}
-                    className="text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                    className="font-sans text-xs font-semibold text-editorial-primary hover:text-editorial-primaryHover dark:text-editorial-darkPrimary dark:hover:opacity-80"
                   >
                     품사 추가
                   </button>
                 </div>
-                <div className="space-y-2 rounded-2xl border border-gray-100 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
+                <div className="space-y-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
                   {formData.meaningRows.map((row, index) => (
-                    <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[150px_1fr_1fr_36px]">
+                    <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[160px_1fr_1fr_36px]">
                       <select
                         value={row.pos}
                         onChange={(e) => {
@@ -872,7 +877,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                           nextRows[index] = { ...row, pos: e.target.value };
                           setFormData({ ...formData, meaningRows: nextRows });
                         }}
-                        className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-xl outline-none text-sm text-gray-900 dark:text-gray-100"
+                        className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk"
                       >
                         {POS_OPTIONS.map(opt => (
                           <option key={opt.value} value={normalizePosKey(opt.value)}>{opt.label}</option>
@@ -887,7 +892,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                           setFormData({ ...formData, meaningRows: nextRows });
                         }}
                         placeholder="한국어 뜻, 쉼표로 구분"
-                        className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-xl outline-none text-sm text-gray-900 dark:text-gray-100"
+                        className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
                       />
                       <input
                         type="text"
@@ -898,7 +903,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                           setFormData({ ...formData, meaningRows: nextRows });
                         }}
                         placeholder="English meanings, comma-separated"
-                        className="w-full px-3 py-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-xl outline-none text-sm text-gray-900 dark:text-gray-100"
+                        className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk placeholder:text-editorial-inkMuted/60 dark:placeholder:text-editorial-darkInkMuted/60"
                       />
                       <button
                         type="button"
@@ -910,7 +915,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                           });
                         }}
                         disabled={formData.meaningRows.length <= 1}
-                        className="flex h-10 w-full items-center justify-center rounded-xl text-gray-300 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-900/20 md:w-9"
+                        className="flex h-10 w-full items-center justify-center rounded-lg text-editorial-inkMuted transition-colors hover:bg-red-50 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40 dark:text-editorial-darkInkMuted dark:hover:bg-red-950/30 dark:hover:text-red-300 md:w-9"
                         title="품사 행 삭제"
                       >
                         <X className="w-4 h-4" />
@@ -920,14 +925,14 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 </div>
               </div>
               <div className="md:col-span-2 py-2">
-                <div className="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-800 rounded-2xl border border-gray-100 dark:border-gray-700">
+                <div className="flex items-center justify-between p-4 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border/80 dark:border-editorial-darkBorder">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${word.audio_url ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'}`}>
+                    <div className={`p-2 rounded-lg border ${word.audio_url ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'}`}>
                       <Volume2 className="w-5 h-5" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-gray-900 dark:text-white">오디오 데이터</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                      <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">오디오 데이터</p>
+                      <p className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                         {word.audio_url ? '이미 등록된 오디오가 있습니다.' : '등록된 오디오가 없습니다. AI 음성을 생성해보세요.'}
                       </p>
                     </div>
@@ -939,7 +944,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                         <button
                           onClick={handleGenerateTTS}
                           disabled={ttsLoading}
-                          className="p-2 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 text-gray-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded-xl transition-all shadow-sm disabled:opacity-50 group"
+                          className="p-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary hover:border-editorial-primary/60 dark:hover:text-editorial-darkPrimary dark:hover:border-editorial-darkPrimary/60 rounded-lg transition-colors disabled:opacity-50 group"
                           title="오디오 재생성"
                         >
                           {ttsLoading ? (
@@ -953,9 +958,9 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                       <button
                         onClick={handleGenerateTTS}
                         disabled={ttsLoading}
-                        className="px-4 py-2 bg-white dark:bg-gray-900 border border-orange-200 dark:border-orange-900 text-orange-600 dark:text-orange-400 font-bold rounded-xl hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50"
+                        className="px-4 py-2 rounded-full border border-editorial-primary/25 bg-editorial-secondaryBg/75 text-editorial-secondaryInk hover:bg-editorial-secondaryBg dark:border-editorial-darkPrimary/30 dark:bg-editorial-darkSecondaryBg/70 dark:text-editorial-darkSecondaryInk dark:hover:bg-editorial-darkSecondaryBg font-sans text-sm font-semibold transition-colors flex items-center gap-2 disabled:opacity-50"
                       >
-                        {ttsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4 text-orange-400" />}
+                        {ttsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
                         오디오 생성
                       </button>
                     )}
@@ -966,14 +971,14 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setIsEditing(false)}
-                className="px-6 py-2 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+                className="px-5 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary font-sans text-sm font-semibold transition-colors"
               >
                 취소
               </button>
               <button
                 onClick={handleUpdate}
                 disabled={loading}
-                className="px-6 py-2 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-100 flex items-center gap-2"
+                className="px-6 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold flex items-center gap-2 transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
               >
                 {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 저장하기
@@ -982,29 +987,29 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
-              <div className="flex items-center gap-3">
-                <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-editorial-border dark:border-editorial-darkBorder pb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="border border-editorial-border/80 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted px-3 py-1 rounded-full font-mono text-xs font-semibold uppercase tracking-wider">
                   {word.lang_code}
                 </span>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {word.pos.map((p: string, idx: number) => (
-                    <span key={idx} className="bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 px-2.5 py-1 rounded-md text-xs font-semibold">
+                    <span key={idx} className="border border-editorial-border/80 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted px-2.5 py-1 rounded-full font-sans text-xs font-medium">
                       {formatPOS(p)}
                     </span>
                   ))}
                 </div>
                 {word.is_verified ? (
-                  <span className="bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-300 px-3 py-1 rounded-md text-xs font-semibold">
+                  <span className="border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300 px-3 py-1 rounded-full font-sans text-xs font-semibold">
                     검수 완료
                   </span>
                 ) : (
-                  <span className="bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 px-3 py-1 rounded-md text-xs font-semibold">
+                  <span className="border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 px-3 py-1 rounded-full font-sans text-xs font-semibold">
                     검수 대기
                   </span>
                 )}
-                {word.difficulty && (
-                  <span className="bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300 px-3 py-1 rounded-md text-xs font-semibold">
+                {(word.jlpt_level || word.difficulty) && (
+                  <span className="bg-editorial-secondaryBg text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk px-3 py-1 rounded-full font-sans text-xs font-semibold">
                     {(() => {
                       const levels: Record<number, string> = {
                         1: '입문', 2: 'N5', 3: 'N4', 4: 'N3', 5: 'N2', 6: 'N1'
@@ -1014,15 +1019,15 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-4 text-xs text-gray-400 dark:text-gray-500">
+              <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <span>ID: {word.id}</span>
-                <span className="w-px h-3 bg-gray-200 dark:bg-gray-800" />
-                <span>등록일: {new Date(word.created_at).toLocaleDateString('ko-KR')}</span>
+                <span className="w-px h-3 bg-editorial-border dark:bg-editorial-darkBorder" />
+                <span><span className="font-sans">등록일:</span> {new Date(word.created_at).toLocaleDateString('ko-KR')}</span>
               </div>
             </div>
 
             <div className="flex items-center gap-4">
-              <h1 className="text-4xl font-bold text-gray-900 dark:text-white tracking-tight flex items-baseline gap-3 leading-tight break-words">
+              <h1 className="font-jp text-4xl font-bold text-editorial-ink dark:text-editorial-darkInk tracking-tight flex items-baseline gap-3 leading-tight break-words">
                 <JapaneseText text={word.word} reading={word.reading} romaji={word.romaji} showFuriganaOverride={true} showRomajiOverride={Boolean(word.romaji)} />
               </h1>
               {word.audio_url && (
@@ -1035,46 +1040,46 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
 
       {!isEditing && (
         <div className="space-y-6">
-          <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
+          <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
             <div className="mb-5 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-blue-500" />
+              <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-editorial-primary dark:text-editorial-darkPrimary" />
                 뜻과 의미
               </h2>
-              <span className="rounded-full bg-gray-50 px-3 py-1 text-[11px] font-bold text-gray-400 dark:bg-gray-800 dark:text-gray-500">
+              <span className="rounded-full border border-editorial-border/80 bg-editorial-surfaceLow px-3 py-1 font-sans text-[11px] font-semibold text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
                 품사별 KO/EN 비교
               </span>
             </div>
 
             {meaningRows.length > 0 ? (
-              <div className="divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+              <div className="divide-y divide-editorial-border/80 overflow-hidden rounded-lg border border-editorial-border dark:divide-editorial-darkBorder dark:border-editorial-darkBorder">
                 {meaningRows.map((row) => (
-                  <div key={row.pos} className="grid grid-cols-1 gap-2 bg-white px-4 py-3 dark:bg-gray-900 md:grid-cols-[96px_1fr_1fr] md:items-start md:gap-4">
+                  <div key={row.pos} className="grid grid-cols-1 gap-2 bg-editorial-surface px-4 py-3 dark:bg-editorial-darkSurface md:grid-cols-[104px_1fr_1fr] md:items-start md:gap-4">
                     <div className="flex items-center gap-2 md:block">
-                      <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                      <span className="inline-flex items-center rounded-full bg-editorial-secondaryBg px-2.5 py-0.5 font-sans text-xs font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
                         {formatPOS(row.pos)}
                       </span>
-                      <span className="text-[10px] font-bold uppercase text-gray-300 dark:text-gray-600 md:mt-1 md:block">
+                      <span className="font-mono text-[10px] font-semibold uppercase text-editorial-inkMuted/70 dark:text-editorial-darkInkMuted/70 md:mt-1 md:block">
                         {row.pos}
                       </span>
                     </div>
                     <div className="flex min-w-0 gap-2">
-                      <span className="mt-0.5 shrink-0 text-[11px] font-bold text-blue-500">KO</span>
-                      <p className="min-w-0 text-sm font-semibold leading-relaxed text-gray-900 dark:text-gray-100">
-                        {row.ko.length > 0 ? row.ko.join(', ') : <span className="text-gray-300 dark:text-gray-600">-</span>}
+                      <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold text-editorial-primary dark:text-editorial-darkPrimary">KO</span>
+                      <p className="min-w-0 font-sans text-sm font-semibold leading-relaxed text-editorial-ink dark:text-editorial-darkInk">
+                        {row.ko.length > 0 ? row.ko.join(', ') : <span className="text-editorial-inkMuted/50 dark:text-editorial-darkInkMuted/50">-</span>}
                       </p>
                     </div>
                     <div className="flex min-w-0 gap-2">
-                      <span className="mt-0.5 shrink-0 text-[11px] font-bold text-gray-400">EN</span>
-                      <p className="min-w-0 text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-300">
-                        {row.en.length > 0 ? row.en.join(', ') : <span className="text-gray-300 dark:text-gray-600">-</span>}
+                      <span className="mt-0.5 shrink-0 font-mono text-[11px] font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">EN</span>
+                      <p className="min-w-0 font-sans text-sm font-medium leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                        {row.en.length > 0 ? row.en.join(', ') : <span className="text-editorial-inkMuted/50 dark:text-editorial-darkInkMuted/50">-</span>}
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-6 text-center text-sm font-medium text-gray-400 dark:border-gray-800 dark:bg-gray-800/40 dark:text-gray-500">
+              <div className="rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 p-6 text-center font-sans text-sm font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted">
                 등록된 뜻 정보가 없습니다.
               </div>
             )}
@@ -1083,16 +1088,16 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
           {(validDeclensions.length > 0 || validConjugations.length > 0) && (
             <div className="flex flex-col gap-4">
               {validDeclensions.length > 0 && (
-                <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-purple-500" />
+                <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+                  <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk mb-4 flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk" />
                     성·수 변화
                   </h2>
                   <div className="space-y-2">
                     {validDeclensions.map(([key, val]: [string, any]) => (
-                      <div key={key} className="flex justify-between items-center py-1.5 border-b border-gray-50 dark:border-gray-800 last:border-0">
-                        <span className="text-sm font-semibold text-gray-500 dark:text-gray-400">{formatGrammarKey(key)}</span>
-                        <span className="text-sm font-bold text-gray-900 dark:text-gray-100">{String(val)}</span>
+                      <div key={key} className="flex justify-between items-center py-1.5 border-b border-editorial-border/60 dark:border-editorial-darkBorder last:border-0">
+                        <span className="font-sans text-sm font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{formatGrammarKey(key)}</span>
+                        <span className="font-jp text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">{String(val)}</span>
                       </div>
                     ))}
                   </div>
@@ -1100,9 +1105,9 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               )}
 
               {validConjugations.length > 0 && (
-                <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-                  <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                    <Info className="w-4 h-4 text-orange-500" />
+                <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+                  <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk mb-4 flex items-center gap-2">
+                    <Info className="w-4 h-4 text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk" />
                     활용형
                   </h2>
                   {(() => {
@@ -1111,15 +1116,15 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                       return (
                         <div className="space-y-3">
                           {jpConjugations.groupLabel && (
-                            <span className="inline-flex rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700 dark:bg-orange-950/30 dark:text-orange-300">
+                            <span className="inline-flex rounded-full bg-editorial-secondaryBg px-3 py-1 font-sans text-xs font-semibold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
                               {jpConjugations.groupLabel}
                             </span>
                           )}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             {jpConjugations.rows.map((row) => (
-                              <div key={row.key} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700">
-                                <div className="text-xs font-bold text-orange-600 dark:text-orange-400 mb-1">{row.label}</div>
-                                <div className="text-base font-bold text-gray-900 dark:text-gray-100 font-jp">{row.value}</div>
+                              <div key={row.key} className="p-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border/80 dark:border-editorial-darkBorder">
+                                <div className="font-sans text-xs font-semibold text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk mb-1">{row.label}</div>
+                                <div className="text-base font-bold text-editorial-ink dark:text-editorial-darkInk font-jp">{row.value}</div>
                               </div>
                             ))}
                           </div>
@@ -1135,10 +1140,10 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                             return orderA - orderB;
                           })
                           .map(([key, val]: [string, any]) => (
-                            <div key={key} className="p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 hover:border-orange-100 dark:hover:border-orange-900 transition-colors">
-                              <h3 className="text-xs font-bold text-orange-600 dark:text-orange-400 uppercase mb-2 pb-1 border-b border-orange-100 dark:border-orange-900/30 flex justify-between items-baseline">
+                            <div key={key} className="p-3 bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border/80 dark:border-editorial-darkBorder">
+                              <h3 className="font-sans text-xs font-semibold text-editorial-secondaryInk dark:text-editorial-darkSecondaryInk uppercase mb-2 pb-1 border-b border-editorial-border/70 dark:border-editorial-darkBorder flex justify-between items-baseline">
                                 {formatGrammarKey(key)}
-                                <span className="text-[9px] text-gray-400 dark:text-gray-500 font-normal uppercase">{key}</span>
+                                <span className="font-mono text-[9px] text-editorial-inkMuted dark:text-editorial-darkInkMuted font-normal uppercase">{key}</span>
                               </h3>
                               {typeof val === 'object' && val !== null ? (
                                 <div className="space-y-1">
@@ -1150,13 +1155,13 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                                     })
                                     .map(([subKey, subVal]: [string, any]) => (
                                       <div key={subKey} className="flex justify-between items-center py-0.5">
-                                        <span className="text-xs font-bold text-gray-500 dark:text-gray-400">{formatGrammarKey(subKey)}</span>
-                                        <span className="text-base font-medium text-gray-900 dark:text-gray-100">{String(subVal)}</span>
+                                        <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{formatGrammarKey(subKey)}</span>
+                                        <span className="font-jp text-base font-medium text-editorial-ink dark:text-editorial-darkInk">{String(subVal)}</span>
                                       </div>
                                     ))}
                                 </div>
                               ) : (
-                                <div className="text-base font-bold text-gray-900 dark:text-gray-100">{String(val)}</div>
+                                <div className="font-jp text-base font-bold text-editorial-ink dark:text-editorial-darkInk">{String(val)}</div>
                               )}
                             </div>
                           ))}
@@ -1168,15 +1173,26 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             </div>
           )}
 
-          <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <Zap className="w-4 h-4 text-yellow-500" />
-                혼동 어휘 (Distractors)
-              </h2>
+          <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-editorial-primary dark:text-editorial-darkPrimary" />
+                  혼동 어휘 (Distractors)
+                </h2>
+                {word.distractors && word.distractors.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-editorial-tertiaryBg px-2.5 py-0.5 font-sans text-[11px] font-semibold text-editorial-tertiaryInk dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk">
+                    <Link2 className="h-3 w-3" />
+                    단어 연결{' '}
+                    <span className="font-mono tabular-nums">
+                      {word.distractors.filter((d: any) => Boolean(d.distractor_word_id)).length} / {word.distractors.length}
+                    </span>
+                  </span>
+                )}
+              </div>
               <button
                 onClick={openDistractorModal}
-                className="px-3 py-1.5 bg-yellow-50 dark:bg-yellow-900/20 text-yellow-700 dark:text-yellow-400 text-xs font-bold rounded-lg border border-yellow-100 dark:border-yellow-900 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                className="px-3.5 py-1.5 rounded-full border border-editorial-primary/25 bg-editorial-secondaryBg/75 text-editorial-secondaryInk hover:bg-editorial-secondaryBg dark:border-editorial-darkPrimary/30 dark:bg-editorial-darkSecondaryBg/70 dark:text-editorial-darkSecondaryInk dark:hover:bg-editorial-darkSecondaryBg font-sans text-xs font-semibold transition-colors flex items-center gap-1.5 disabled:opacity-50"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 혼동 어휘 생성
@@ -1185,69 +1201,88 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             {word.distractors && word.distractors.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {word.distractors.map((d: any, idx: number) => (
-                  <div key={idx} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 hover:border-yellow-100 dark:hover:border-yellow-900 transition-colors group relative">
+                  <div key={idx} className="p-4 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border/80 dark:border-editorial-darkBorder hover:border-editorial-primary/50 dark:hover:border-editorial-darkPrimary/50 transition-colors group relative">
                     {editingDistractorId === d.id ? (
                       <div className="space-y-3">
                         <input
                           type="text"
                           value={distractorEditForm.distractor}
                           onChange={(e) => setDistractorEditForm({ ...distractorEditForm, distractor: e.target.value })}
-                          className="w-full px-3 py-2 text-sm font-bold border dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                          className="w-full px-3 py-2 font-jp text-sm font-bold border border-editorial-border dark:border-editorial-darkBorder rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-ink dark:text-editorial-darkInk focus:border-editorial-primary outline-none"
                           placeholder="단어"
                         />
                         <input
                           type="text"
                           value={distractorEditForm.meaning_ko}
                           onChange={(e) => setDistractorEditForm({ ...distractorEditForm, meaning_ko: e.target.value })}
-                          className="w-full px-3 py-2 text-xs border dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                          className="w-full px-3 py-2 font-sans text-xs border border-editorial-border dark:border-editorial-darkBorder rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-ink dark:text-editorial-darkInk focus:border-editorial-primary outline-none"
                           placeholder="한국어 뜻"
                         />
                         <input
                           type="text"
                           value={distractorEditForm.meaning_en}
                           onChange={(e) => setDistractorEditForm({ ...distractorEditForm, meaning_en: e.target.value })}
-                          className="w-full px-3 py-2 text-xs border dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+                          className="w-full px-3 py-2 font-sans text-xs border border-editorial-border dark:border-editorial-darkBorder rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface text-editorial-ink dark:text-editorial-darkInk focus:border-editorial-primary outline-none"
                           placeholder="영어 뜻"
                         />
                         <div className="flex justify-end gap-2">
                           <button
                             onClick={() => setEditingDistractorId(null)}
-                            className="px-3 py-1 text-xs text-gray-500 hover:bg-gray-100 rounded-md"
+                            className="px-3 py-1 rounded-full border border-editorial-border bg-editorial-surface font-sans text-xs font-semibold text-editorial-inkMuted hover:text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted"
                           >
                             취소
                           </button>
                           <button
                             onClick={() => handleUpdateDistractor(d.id)}
-                            className="px-3 py-1 text-xs bg-yellow-600 text-white rounded-md hover:bg-yellow-700"
+                            className="px-3.5 py-1 rounded-full font-sans text-xs font-semibold bg-editorial-primary hover:bg-editorial-primaryHover text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
                           >
                             저장
                           </button>
                         </div>
                       </div>
                     ) : (
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                          <p className="text-lg font-bold text-gray-900 dark:text-gray-100 group-hover:text-yellow-700 dark:group-hover:text-yellow-400 transition-colors">
-                            {d.distractor}
-                          </p>
+                      <div className="flex justify-between items-start gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">
+                              {d.distractor}
+                            </p>
+                            {d.distractor_word_id ? (
+                              <Link
+                                href={`/admin/words/${d.distractor_word_id}`}
+                                className="inline-flex items-center gap-1 rounded-full bg-editorial-tertiaryBg px-2.5 py-0.5 font-sans text-[11px] font-semibold text-editorial-tertiaryInk transition-opacity hover:opacity-85 dark:bg-editorial-darkTertiaryBg dark:text-editorial-darkTertiaryInk"
+                              >
+                                <Link2 className="h-3 w-3" />
+                                <span>단어 연결</span>
+                                <span className="font-mono tabular-nums">#{d.distractor_word_id}</span>
+                                {d.linked_word?.reading && d.linked_word.reading !== d.distractor && (
+                                  <span className="font-jp font-normal opacity-85">({d.linked_word.reading})</span>
+                                )}
+                              </Link>
+                            ) : (
+                              <span className="rounded-full border border-editorial-border/80 bg-editorial-surface px-2 py-0.5 font-sans text-[11px] font-medium text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted">
+                                미연결
+                              </span>
+                            )}
+                          </div>
                           {d.meaning_ko && (
-                            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{d.meaning_ko}</p>
+                            <p className="font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">{d.meaning_ko}</p>
                           )}
                           {d.meaning_en && (
-                            <p className="text-xs text-gray-400 dark:text-gray-500 italic mt-0.5">{d.meaning_en}</p>
+                            <p className="font-sans text-xs text-editorial-inkMuted/80 dark:text-editorial-darkInkMuted/80 italic mt-0.5">{d.meaning_en}</p>
                           )}
                         </div>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={() => startEditingDistractor(d)}
-                            className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
+                            className="p-1.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-editorial-primary dark:hover:text-editorial-darkPrimary hover:bg-editorial-secondaryBg/60 dark:hover:bg-editorial-darkSecondaryBg/40 rounded-lg transition-colors"
                             title="수정"
                           >
                             <Pencil className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteDistractor(d.id)}
-                            className="p-1.5 text-gray-400 dark:text-gray-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"
+                            className="p-1.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
                             title="삭제"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1259,27 +1294,27 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 ))}
               </div>
             ) : (
-              <div className="text-center py-8 bg-gray-50 dark:bg-gray-800/50 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700">
-                <p className="text-gray-400 dark:text-gray-500">등록된 혼동 어휘가 없습니다.</p>
+              <div className="text-center py-8 bg-editorial-surfaceLow/60 dark:bg-editorial-darkSurfaceLow rounded-lg border border-dashed border-editorial-border dark:border-editorial-darkBorder">
+                <p className="font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">등록된 혼동 어휘가 없습니다.</p>
               </div>
             )}
           </section>
 
-          <section className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-            <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-green-500" />
-              관련 문장 ({word.sentences?.length || 0})
+          <section className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6">
+            <h2 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk mb-4 flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk" />
+              관련 문장 (<span className="font-mono tabular-nums">{word.sentences?.length || 0}</span>)
             </h2>
             {word.sentences && word.sentences.length > 0 ? (
               <div className="space-y-3">
                 {word.sentences.map((s: any, idx: number) => (
-                  <div key={idx} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 hover:border-blue-200 dark:hover:border-blue-900 transition-all duration-200 group relative">
+                  <div key={idx} className="p-4 rounded-lg bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border border-editorial-border/80 dark:border-editorial-darkBorder hover:border-editorial-primary/60 dark:hover:border-editorial-darkPrimary/60 transition-colors group relative">
                     <div className="flex justify-between items-start">
                       <Link href={`/admin/sentences/${s.id}`} className="flex-1 min-w-0">
-                        <p className="text-lg font-bold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-1 break-words">
+                        <p className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors mb-1 break-words">
                           {highlightWord(s.sentence, s.used_as || word.word)}
                         </p>
-                        <p className="text-base text-gray-600 dark:text-gray-400 break-words">{s.translation}</p>
+                        <p className="font-sans text-base text-editorial-inkMuted dark:text-editorial-darkInkMuted break-words">{s.translation}</p>
                       </Link>
                       {s.audio_url && (
                         <div className="ml-3 flex-shrink-0 relative z-10">
@@ -1291,8 +1326,8 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                 ))}
               </div>
             ) : (
-              <div className="text-center py-12 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
-                <p className="text-gray-400">연결된 문장이 아직 없습니다.</p>
+              <div className="text-center py-12 bg-editorial-surfaceLow/60 dark:bg-editorial-darkSurfaceLow rounded-lg border border-dashed border-editorial-border dark:border-editorial-darkBorder">
+                <p className="font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">연결된 문장이 아직 없습니다.</p>
               </div>
             )}
           </section>
@@ -1302,21 +1337,21 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
       {isDistractorModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-gray-900/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-editorial-ink/60 backdrop-blur-sm"
             onClick={() => !isSavingDistractors && setIsDistractorModalOpen(false)}
           />
-          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 shadow-2xl">
-            <div className="flex items-center justify-between gap-4 px-6 py-5 border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/40">
+          <div className="relative w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-lg bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder shadow-2xl">
+            <div className="flex items-center justify-between gap-4 px-6 py-5 border-b border-editorial-border dark:border-editorial-darkBorder bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow">
               <div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white">혼동 어휘 JSON 등록</h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {word.word}에 연결할 혼동 어휘 배열을 입력하세요.
+                <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">혼동 어휘 JSON 등록</h3>
+                <p className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">
+                  <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">{word.word}</span>에 연결할 혼동 어휘 배열을 입력하세요.
                 </p>
               </div>
               <button
                 onClick={() => setIsDistractorModalOpen(false)}
                 disabled={isSavingDistractors}
-                className="p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-white dark:hover:bg-gray-800 rounded-xl transition-colors disabled:opacity-50"
+                className="p-2 text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors disabled:opacity-50"
                 title="닫기"
               >
                 <X className="w-5 h-5" />
@@ -1324,17 +1359,17 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
             </div>
 
             <div className="p-6 space-y-4 overflow-y-auto max-h-[calc(90vh-150px)]">
-              <div className="flex flex-col justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4 dark:border-blue-900/40 dark:bg-blue-950/20 sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-editorial-border bg-editorial-tertiaryBg/45 p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/35 sm:flex-row sm:items-center">
                 <div>
-                  <p className="text-sm font-bold text-gray-900 dark:text-white">ChatGPT로 JSON 생성</p>
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">ChatGPT로 JSON 생성</p>
+                  <p className="mt-1 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                     단어·품사·영어 뜻을 포함한 생성 프롬프트를 복사합니다.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleCopyDistractorPrompt()}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-editorial-primary px-4 py-2 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                 >
                   {isDistractorPromptCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {isDistractorPromptCopied ? '프롬프트 복사됨' : '프롬프트 생성'}
@@ -1347,7 +1382,7 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                   setDistractorJsonInput(e.target.value);
                   setDistractorJsonError(null);
                 }}
-                className="w-full h-[420px] p-4 font-mono text-xs sm:text-sm bg-gray-900 text-gray-200 rounded-xl border-0 outline-none resize-none focus:ring-4 focus:ring-yellow-500/20"
+                className="w-full h-[420px] p-4 font-mono text-xs sm:text-sm bg-editorial-darkSurfaceLowest text-editorial-darkInk rounded-lg border border-editorial-border dark:border-editorial-darkBorder outline-none resize-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
                 spellCheck={false}
                 placeholder={`[
   {
@@ -1359,24 +1394,24 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
               />
 
               {distractorJsonError && (
-                <div className="px-4 py-3 rounded-xl bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/50 text-sm font-medium text-red-700 dark:text-red-400">
+                <div className="px-4 py-3 rounded-lg bg-red-50 dark:bg-red-950/25 border border-red-200 dark:border-red-900/50 font-sans text-sm font-medium text-red-700 dark:text-red-300">
                   {distractorJsonError}
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
+            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-editorial-border dark:border-editorial-darkBorder bg-editorial-surface dark:bg-editorial-darkSurface">
               <button
                 onClick={() => setIsDistractorModalOpen(false)}
                 disabled={isSavingDistractors}
-                className="px-5 py-2 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 text-sm font-bold rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
+                className="px-5 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 취소
               </button>
               <button
                 onClick={handleCreateDistractors}
                 disabled={isSavingDistractors || !distractorJsonInput.trim()}
-                className="inline-flex items-center gap-2 px-5 py-2 bg-yellow-600 text-white text-sm font-bold rounded-xl hover:bg-yellow-700 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
               >
                 {isSavingDistractors ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 등록하기

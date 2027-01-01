@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
@@ -90,13 +91,23 @@ export default function HeaderClient({ isLoggedIn, userEmail, isAdmin, language 
       <div className="max-w-[1240px] mx-auto px-5 sm:px-8 lg:px-16 h-20 flex items-center justify-between gap-4">
 
         {/* Left: Logo */}
-        <Link href="/" prefetch={false} className="flex items-center gap-2.5 shrink-0 active:scale-95 transition-transform group">
-          <span className="w-9 h-9 rounded bg-editorial-primary dark:bg-editorial-darkPrimary text-white dark:text-editorial-darkPrimaryInk flex items-center justify-center font-editorial text-lg font-semibold leading-none transition-colors group-hover:bg-editorial-primaryHover dark:group-hover:opacity-90">
-            に
-          </span>
-          <span className="font-editorial text-2xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk group-hover:text-editorial-primary dark:group-hover:text-editorial-darkPrimary transition-colors">
-            NihonLingo
-          </span>
+        <Link href="/" prefetch={false} className="flex items-center shrink-0 active:scale-95 transition-transform">
+          <Image
+            src="/logo.svg"
+            alt="NihonLingo"
+            width={283}
+            height={64}
+            priority
+            className="block h-8 w-auto dark:hidden sm:h-9"
+          />
+          <Image
+            src="/logo-dark.svg"
+            alt="NihonLingo"
+            width={283}
+            height={64}
+            priority
+            className="hidden h-8 w-auto dark:block sm:h-9"
+          />
         </Link>
 
         {/* Center: Desktop Nav */}
