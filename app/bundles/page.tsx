@@ -47,23 +47,27 @@ export default async function BundlesPage({ searchParams }: BundlesPageProps) {
 
   if (publishedBundles.length === 0) {
     return (
-      <div className="mx-auto max-w-7xl px-2 pb-12 text-[#1f1b18] dark:text-zinc-100">
-        <EmptyState title={copy.noBundlesTitle} description={copy.noBundlesDesc} />
+      <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] min-h-[calc(100vh-5rem)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
+        <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-16 pb-16 sm:pb-20 pt-8">
+          <EmptyState title={copy.noBundlesTitle} description={copy.noBundlesDesc} />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-2 pb-12 text-[#1f1b18] dark:text-zinc-100">
-      <ExploreBundlesClient
-        bundles={publishedBundles}
-        categories={bundleCategories}
-        bundleProgress={bundleProgress}
-        isLoggedIn={Boolean(user)}
-        copy={copy}
-        language={lang}
-        initialCategory={initialCategory}
-      />
+    <div className="-my-4 sm:-my-8 w-screen ml-[calc(50%-50vw)] min-h-[calc(100vh-5rem)] bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk transition-colors duration-300">
+      <div className="mx-auto max-w-[1240px] px-5 sm:px-8 lg:px-16 pb-16 sm:pb-20">
+        <ExploreBundlesClient
+          bundles={publishedBundles}
+          categories={bundleCategories}
+          bundleProgress={bundleProgress}
+          isLoggedIn={Boolean(user)}
+          copy={copy}
+          language={lang}
+          initialCategory={initialCategory}
+        />
+      </div>
     </div>
   );
 }

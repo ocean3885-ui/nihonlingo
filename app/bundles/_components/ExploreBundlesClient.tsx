@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getBundleLevelDisplay } from '@/lib/bundle-level';
+import { bundleLevelOptions, getBundleLevelDisplay } from '@/lib/bundle-level';
 import { BundlesHero } from './BundlesHero';
 import { BundleRowCard } from './BundleRowCard';
 import { categoryStyles } from '../bundle-data';
@@ -17,8 +17,6 @@ import {
 import type { BundleCategoryRow, BundleCopy, BundleProgressSnapshot, BundleRow, Language } from '../types';
 
 type BundleProgressStatus = 'in_progress' | 'not_started' | 'completed';
-
-const levelFilterValues = ['1', '2', '3', '4', '5', '6', '7'];
 
 function getProgressStatus(progress?: BundleProgressSnapshot | null): BundleProgressStatus {
   const ratio = Number(progress?.progress_ratio || 0);
@@ -220,24 +218,24 @@ export function ExploreBundlesClient({
       />
 
       {/* Category Tabs & Sort Filter */}
-      <div className="border-b border-zinc-200/50 pb-5 dark:border-zinc-800">
+      <div className="border-b border-editorial-border/80 pb-5 dark:border-editorial-darkBorder">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           {/* Horizontal tabs */}
           <div className="hidden flex-wrap items-center gap-2 md:flex">
             {/* "All" Tab */}
             <button
               onClick={() => handleCategoryChange('all')}
-              className={`rounded-full px-4 py-2 text-xs font-semibold md:text-sm transition-all duration-200 ${
+              className={`rounded-full px-4 py-2 font-sans text-xs font-semibold md:text-sm transition-colors duration-200 ${
                 activeCategory === 'all'
-                  ? 'bg-[#4e8d53] text-white shadow-sm shadow-emerald-700/20'
-                  : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750'
+                  ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                  : 'border border-editorial-border bg-editorial-surfaceLow text-editorial-ink hover:border-editorial-primary/50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50'
               }`}
             >
               <span>{language === 'ko' ? '전체' : 'All'}</span>
-              <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] ${
+              <span className={`ml-2 rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
                 activeCategory === 'all'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300'
+                  ? 'bg-white/20 text-white dark:bg-editorial-darkPrimaryInk/15 dark:text-editorial-darkPrimaryInk'
+                  : 'bg-editorial-surfaceMid text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
               }`}>
                 {bundles.length}
               </span>
@@ -254,17 +252,17 @@ export function ExploreBundlesClient({
                 <button
                   key={catKey}
                   onClick={() => handleCategoryChange(catKey)}
-                  className={`rounded-full px-4 py-2 text-xs font-semibold md:text-sm transition-all duration-200 ${
+                  className={`rounded-full px-4 py-2 font-sans text-xs font-semibold md:text-sm transition-colors duration-200 ${
                     isActive
-                      ? 'bg-[#4e8d53] text-white shadow-sm shadow-emerald-700/20'
-                      : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750'
+                      ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                      : 'border border-editorial-border bg-editorial-surfaceLow text-editorial-ink hover:border-editorial-primary/50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50'
                   }`}
                 >
                   <span>{title}</span>
-                  <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] ${
+                  <span className={`ml-2 rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300'
+                      ? 'bg-white/20 text-white dark:bg-editorial-darkPrimaryInk/15 dark:text-editorial-darkPrimaryInk'
+                      : 'bg-editorial-surfaceMid text-editorial-inkMuted dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
                   }`}>
                     {categoryCount}
                   </span>
@@ -274,16 +272,16 @@ export function ExploreBundlesClient({
           </div>
 
           {/* Filters & Sort Dropdown */}
-          <div className="grid grid-cols-2 gap-2 rounded-xl border border-zinc-200/70 bg-zinc-50/70 p-2 shadow-sm md:flex md:flex-wrap md:items-center md:justify-end md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+          <div className="grid grid-cols-2 gap-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow/80 p-2 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface md:flex md:flex-wrap md:items-center md:justify-end md:border-0 md:bg-transparent md:p-0 dark:md:bg-transparent">
             <div className="relative md:hidden">
-              <label htmlFor="bundle-category-filter" className="mb-1 block text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400">
+              <label htmlFor="bundle-category-filter" className="mb-1 block font-sans text-[11px] font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 {language === 'ko' ? '카테고리' : 'Category'}
               </label>
               <select
                 id="bundle-category-filter"
                 value={activeCategory}
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white pl-3 pr-8 text-xs font-semibold text-zinc-700 shadow-sm outline-none transition-colors hover:bg-zinc-50 focus:border-[#559c63] focus:ring-1 focus:ring-[#559c63] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750"
+                className="h-10 w-full appearance-none rounded-lg border border-editorial-border bg-editorial-surface pl-3 pr-8 font-sans text-xs font-semibold text-editorial-ink outline-none transition-colors hover:border-editorial-primary/50 focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/40"
                 aria-label={language === 'ko' ? '카테고리 필터' : 'Category filter'}
               >
                 <option value="all">{language === 'ko' ? `전체 (${bundles.length})` : `All (${bundles.length})`}</option>
@@ -299,12 +297,12 @@ export function ExploreBundlesClient({
                   );
                 })}
               </select>
-              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-zinc-500 dark:text-zinc-400">
+              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <ChevronDown className="h-4 w-4" />
               </div>
             </div>
             <div className="relative">
-              <label htmlFor="bundle-level-filter" className="mb-1 block text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400 md:sr-only">
+              <label htmlFor="bundle-level-filter" className="mb-1 block font-sans text-[11px] font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted md:sr-only">
                 {language === 'ko' ? '난이도' : 'Level'}
               </label>
               <select
@@ -314,23 +312,23 @@ export function ExploreBundlesClient({
                   setSelectedLevel(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white pl-3 pr-8 text-xs font-semibold text-zinc-700 shadow-sm outline-none transition-colors hover:bg-zinc-50 focus:border-[#559c63] focus:ring-1 focus:ring-[#559c63] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750 md:w-auto md:text-sm"
+                className="h-10 w-full appearance-none rounded-lg border border-editorial-border bg-editorial-surface pl-3 pr-8 font-sans text-xs font-semibold text-editorial-ink outline-none transition-colors hover:border-editorial-primary/50 focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/40 md:w-auto md:text-sm"
                 aria-label={language === 'ko' ? '난이도 필터' : 'Level filter'}
               >
                 <option value="">{language === 'ko' ? '모든 난이도' : 'All levels'}</option>
-                {levelFilterValues.map((levelValue) => (
-                  <option key={levelValue} value={levelValue}>
-                    {getBundleLevelDisplay(Number(levelValue), language).shortLabel}
+                {bundleLevelOptions.map((option) => (
+                  <option key={option.value} value={String(option.value)}>
+                    {getBundleLevelDisplay(option.value, language).shortLabel}
                   </option>
                 ))}
               </select>
-              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-zinc-500 dark:text-zinc-400">
+              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <ChevronDown className="h-4 w-4" />
               </div>
             </div>
             {isLoggedIn && (
               <div className="relative">
-                <label htmlFor="bundle-status-filter" className="mb-1 block text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400 md:sr-only">
+                <label htmlFor="bundle-status-filter" className="mb-1 block font-sans text-[11px] font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted md:sr-only">
                   {language === 'ko' ? '진행단계' : 'Status'}
                 </label>
                 <select
@@ -340,7 +338,7 @@ export function ExploreBundlesClient({
                     setSelectedStatus(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white pl-3 pr-8 text-xs font-semibold text-zinc-700 shadow-sm outline-none transition-colors hover:bg-zinc-50 focus:border-[#559c63] focus:ring-1 focus:ring-[#559c63] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750 md:w-auto md:text-sm"
+                  className="h-10 w-full appearance-none rounded-lg border border-editorial-border bg-editorial-surface pl-3 pr-8 font-sans text-xs font-semibold text-editorial-ink outline-none transition-colors hover:border-editorial-primary/50 focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/40 md:w-auto md:text-sm"
                   aria-label={language === 'ko' ? '진행단계 필터' : 'Progress status filter'}
                 >
                   <option value="">{language === 'ko' ? '모든 진행단계' : 'All statuses'}</option>
@@ -348,13 +346,13 @@ export function ExploreBundlesClient({
                   <option value="not_started">{language === 'ko' ? '시작 전' : 'Not Started'}</option>
                   <option value="completed">{language === 'ko' ? '완료' : 'Completed'}</option>
                 </select>
-                <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-zinc-500 dark:text-zinc-400">
+                <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                   <ChevronDown className="h-4 w-4" />
                 </div>
               </div>
             )}
             <div className="relative">
-              <label htmlFor="bundle-sort-filter" className="mb-1 block text-[10px] font-bold uppercase text-zinc-500 dark:text-zinc-400 md:sr-only">
+              <label htmlFor="bundle-sort-filter" className="mb-1 block font-sans text-[11px] font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted md:sr-only">
                 {language === 'ko' ? '정렬' : 'Sort'}
               </label>
               <select
@@ -364,13 +362,13 @@ export function ExploreBundlesClient({
                   setSortBy(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-10 w-full appearance-none rounded-lg border border-zinc-200 bg-white pl-3 pr-8 text-xs font-semibold text-zinc-700 shadow-sm outline-none transition-colors hover:bg-zinc-50 focus:border-[#559c63] focus:ring-1 focus:ring-[#559c63] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-750 md:w-auto md:text-sm"
+                className="h-10 w-full appearance-none rounded-lg border border-editorial-border bg-editorial-surface pl-3 pr-8 font-sans text-xs font-semibold text-editorial-ink outline-none transition-colors hover:border-editorial-primary/50 focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/50 dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/40 md:w-auto md:text-sm"
                 aria-label={language === 'ko' ? '정렬 기준' : 'Sort bundles'}
               >
                 <option value="latest">{language === 'ko' ? '최신순' : 'Latest'}</option>
                 <option value="oldest">{language === 'ko' ? '오래된순' : 'Oldest'}</option>
               </select>
-              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-zinc-500 dark:text-zinc-400">
+              <div className="pointer-events-none absolute bottom-0 right-0 flex h-10 items-center pr-2.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                 <ChevronDown className="h-4 w-4" />
               </div>
             </div>
@@ -378,10 +376,22 @@ export function ExploreBundlesClient({
         </div>
 
         <div className="mt-4 flex justify-end">
-          <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 md:text-sm">
-            {language === 'ko'
-              ? `${totalItems} / ${bundles.length}개 번들`
-              : `${totalItems} / ${bundles.length} ${copy.bundles}`}
+          <p className="font-sans text-xs font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted md:text-sm">
+            {language === 'ko' ? (
+              <>
+                <span className="font-mono tabular-nums font-semibold text-editorial-ink dark:text-editorial-darkInk">{totalItems}</span>
+                {' / '}
+                <span className="font-mono tabular-nums">{bundles.length}</span>
+                개 번들
+              </>
+            ) : (
+              <>
+                <span className="font-mono tabular-nums font-semibold text-editorial-ink dark:text-editorial-darkInk">{totalItems}</span>
+                {' / '}
+                <span className="font-mono tabular-nums">{bundles.length}</span>{' '}
+                {copy.bundles}
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -413,8 +423,8 @@ export function ExploreBundlesClient({
             );
           })
         ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50">
-            <p className="text-zinc-500 dark:text-zinc-400 font-medium">
+          <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-editorial-border bg-editorial-surfaceLow/60 py-20 text-center dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+            <p className="font-sans text-sm font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               {language === 'ko' ? '일치하는 번들이 없습니다.' : 'No bundles found.'}
             </p>
           </div>
@@ -428,7 +438,7 @@ export function ExploreBundlesClient({
           <button
             onClick={() => handlePageChange(currentPage - 1)}
             disabled={currentPage === 1}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm transition hover:bg-zinc-50 disabled:opacity-50 disabled:hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-750"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-40 disabled:hover:border-editorial-border disabled:hover:text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -439,7 +449,7 @@ export function ExploreBundlesClient({
               return (
                 <span
                   key={`dots-${idx}`}
-                  className="flex h-9 w-9 items-center justify-center text-sm font-medium text-zinc-400"
+                  className="flex h-9 w-9 items-center justify-center font-mono text-sm font-medium text-editorial-inkMuted/60 dark:text-editorial-darkInkMuted/60"
                 >
                   ...
                 </span>
@@ -451,10 +461,10 @@ export function ExploreBundlesClient({
               <button
                 key={`page-${page}`}
                 onClick={() => handlePageChange(Number(page))}
-                className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold transition-all ${
+                className={`flex h-9 w-9 items-center justify-center rounded-full font-mono text-sm font-semibold tabular-nums transition-colors ${
                   isCurrent
-                    ? 'bg-[#4e8d53] text-white shadow-sm shadow-emerald-700/20'
-                    : 'border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-750'
+                    ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                    : 'border border-editorial-border bg-editorial-surface text-editorial-inkMuted hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary'
                 }`}
               >
                 {page}
@@ -466,7 +476,7 @@ export function ExploreBundlesClient({
           <button
             onClick={() => handlePageChange(currentPage + 1)}
             disabled={currentPage === totalPages}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-sm transition hover:bg-zinc-50 disabled:opacity-50 disabled:hover:bg-white dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-750"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-40 disabled:hover:border-editorial-border disabled:hover:text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

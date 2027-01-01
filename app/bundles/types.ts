@@ -42,6 +42,7 @@ export type BundleCopy = {
   title: string;
   description: string;
   search: string;
+  clearSearch: string;
   categories: string;
   featured: string;
   start: string;
@@ -55,4 +56,5 @@ export type BundleCopy = {
   beginner: string;
   journey: string;
   journeySub: string;
+  journeySteps: readonly [string, string, string];
 };
