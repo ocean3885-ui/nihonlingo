@@ -916,3 +916,102 @@ export function buildAutoVerifyPrompt(params: {
 
   return rendered;
 }
+
+export const AUTO_VERIFY_SESSION_DRAFT_TYPE_PREFIX = 'word_auto_verify_session';
+
+export type AutoVerifyBatchSize = 5 | 10 | 20 | 'all';
+
+export function buildAutoVerifySessionDraftType(scope?: string | null): string {
+  const raw = typeof scope === 'string' ? scope.trim() : '';
+  if (!raw || raw === 'words') {
+    return AUTO_VERIFY_SESSION_DRAFT_TYPE_PREFIX;
+  }
+  const sanitized = raw.replace(/[^a-zA-Z0-9:_-]/g, '_').slice(0, 80);
+  if (!sanitized || sanitized === 'words') {
+    return AUTO_VERIFY_SESSION_DRAFT_TYPE_PREFIX;
+  }
+  return `${AUTO_VERIFY_SESSION_DRAFT_TYPE_PREFIX}:${sanitized}`;
+}
+
+export function resolveAutoVerifyRequestCount(
+  batchSize: AutoVerifyBatchSize,
+  pendingCount: number
+): number {
+  const safePending = Math.max(0, pendingCount);
+  if (batchSize === 'all') {
+    return safePending;
+  }
+  return Math.min(batchSize, safePending);
+}
+
+export function chunkArray<T>(items: T[], size: number): T[][] {
+  const chunkSize = Math.max(1, Math.floor(size));
+  const chunks: T[][] = [];
+  for (let index = 0; index < items.length; index += chunkSize) {
+    chunks.push(items.slice(index, index + chunkSize));
+  }
+  return chunks;
+}
+
+export function reconcileSavedSessionResults<
+  TItem extends { id: number },
+  TAction extends string,
+>(
+  session: {
+    results: TItem[];
+    decisionsByWordId: Record<number, TAction>;
+    currentIndex: number;
+  },
+  existingWordsById?: Map<number, { is_verified?: boolean | null }>
+): {
+  results: TItem[];
+  decisionsByWordId: Record<number, TAction>;
+  currentIndex: number;
+  unresolvedCount: number;
+  totalCount: number;
+} {
+  const filteredResults = existingWordsById
+    ? session.results.filter((item) => existingWordsById.has(item.id))
+    : [...session.results];
+
+  const nextDecisions: Record<number, TAction> = {};
+  for (const item of filteredResults) {
+    const existingDecision = session.decisionsByWordId[item.id];
+    if (existingDecision) {
+      nextDecisions[item.id] = existingDecision;
+      continue;
+    }
+    if (existingWordsById?.get(item.id)?.is_verified === true) {
+      nextDecisions[item.id] = 'confirm' as TAction;
+    }
+  }
+
+  let unresolvedCount = 0;
+  let firstUnresolvedIndex = -1;
+  filteredResults.forEach((item, index) => {
+    if (!nextDecisions[item.id]) {
+      unresolvedCount += 1;
+      if (firstUnresolvedIndex === -1) {
+        firstUnresolvedIndex = index;
+      }
+    }
+  });
+
+  let nextIndex = 0;
+  if (filteredResults.length > 0) {
+    const clampedIndex = Math.max(0, Math.min(session.currentIndex || 0, filteredResults.length - 1));
+    if (!nextDecisions[filteredResults[clampedIndex].id]) {
+      nextIndex = clampedIndex;
+    } else if (firstUnresolvedIndex !== -1) {
+      nextIndex = firstUnresolvedIndex;
+    }
+  }
+
+  return {
+    results: filteredResults,
+    decisionsByWordId: nextDecisions,
+    currentIndex: nextIndex,
+    unresolvedCount,
+    totalCount: filteredResults.length,
+  };
+}

@@ -20,9 +20,11 @@ function loadModule(entryPath) {
 }
 
 const {
+  RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT,
   filterUnderusedWords,
   selectUnderusedWordPool,
   selectOverusedWordPool,
+  mapBundleLevelToVocabBand,
   buildVocabularyGuidanceSuffix,
   upsertVocabularyGuidanceInPrompt,
   analyzeDraftVocabularyCoverage,
@@ -233,4 +235,50 @@ test('analyzeDraftVocabularyCoverage supports Japanese sentences with Intl.Segme
   assert.deepEqual(result.matchedUnderusedWords, ['週末', '旅行']);
   assert.ok(result.estimatedNewTokens.includes('準備'));
   assert.equal(result.estimatedNewTokens.includes('ます'), false);
+});
+
+test('excludes Japanese grammatical POS, numerals, and core scaffold words while mapping bundle levels', () => {
+  const jaWords = [
+    { id: 1, word: 'は', pos: ['particle'], difficulty: 1, sentenceCount: 1 },
+    { id: 2, word: 'ます', pos: ['auxiliary'], difficulty: 1, sentenceCount: 15 },
+    { id: 3, word: 'ああ', pos: ['interj'], difficulty: 1, sentenceCount: 1 },
+    { id: 4, word: '三つ', pos: ['num'], difficulty: 2, sentenceCount: 1 },
+    { id: 5, word: 'する', pos: ['verb'], difficulty: 1, sentenceCount: 25 },
+    { id: 6, word: '行く', pos: ['verb'], difficulty: 2, sentenceCount: 18 },
+    { id: 7, word: 'しまう', pos: ['verb'], difficulty: 2, sentenceCount: 14 },
+    { id: 8, word: 'みる', pos: ['verb'], difficulty: 2, sentenceCount: 12 },
+    { id: 9, word: 'ため', pos: ['noun'], difficulty: 3, sentenceCount: 16 },
+    { id: 10, word: '方', pos: ['noun'], difficulty: 2, sentenceCount: 11 },
+    { id: 11, word: 'いい', pos: ['adj'], difficulty: 1, sentenceCount: 20 },
+    { id: 12, word: 'ない', pos: ['adj'], difficulty: 1, sentenceCount: 22 },
+    { id: 13, word: 'とても', pos: ['adv'], difficulty: 1, sentenceCount: 19 },
+    { id: 14, word: 'ちょっと', pos: ['adv'], difficulty: 1, sentenceCount: 17 },
+    { id: 15, word: 'お願いします', pos: ['expr'], difficulty: 1, sentenceCount: 15 },
+    { id: 16, word: 'コーヒー', pos: ['noun'], difficulty: 2, sentenceCount: 10 },
+    { id: 17, word: '牛乳', pos: ['noun'], difficulty: 2, sentenceCount: 1 },
+    { id: 18, word: '会議', pos: ['noun'], difficulty: 3, sentenceCount: 8 },
+    { id: 19, word: '食べる', pos: ['verb'], difficulty: 1, sentenceCount: 13 },
+    { id: 20, word: '美味しい', pos: ['adj'], difficulty: 1, sentenceCount: 9 },
+  ];
+
+  assert.deepEqual(
+    filterUnderusedWords(jaWords, { levelBand: 'all' }).map((w) => w.word),
+    ['牛乳'],
+  );
+
+  assert.deepEqual(
+    selectOverusedWordPool(jaWords, {
+      levelBand: 'all',
+      minSentenceCount: RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT,
+    }).pool.map((w) => w.word),
+    ['食べる', 'コーヒー', '美味しい', '会議'],
+  );
+
+  assert.equal(mapBundleLevelToVocabBand('auto'), 'all');
+  assert.equal(mapBundleLevelToVocabBand(1), 'beginner_a1');
+  assert.equal(mapBundleLevelToVocabBand(2), 'beginner_a1');
+  assert.equal(mapBundleLevelToVocabBand(3), 'a2_b1');
+  assert.equal(mapBundleLevelToVocabBand(4), 'a2_b1');
+  assert.equal(mapBundleLevelToVocabBand(5), 'b2_plus');
+  assert.equal(mapBundleLevelToVocabBand(6), 'b2_plus');
 });

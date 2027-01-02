@@ -4,7 +4,11 @@ import { isSuperAdmin } from '@/lib/auth/super-admin';
 import { listLanguages } from '@/lib/supabase/services/languages';
 import { getAdminDraft } from '@/lib/supabase/services/admin-drafts';
 import { listWords } from '@/lib/supabase/services/words';
-import { AUTO_VERIFY_PROMPT_DRAFT_TYPE } from '@/lib/words/auto-verify';
+import {
+  AUTO_VERIFY_PROMPT_DRAFT_TYPE,
+  buildAutoVerifySessionDraftType,
+} from '@/lib/words/auto-verify';
+import type { SavedAutoVerifySession } from './hooks/useAutoVerification';
 import WordsManager from './WordsManager';
 import type { Language, Word } from './words.types';
 import AdminSidebar from '../AdminSidebar';
@@ -25,10 +29,11 @@ export default async function WordsPage() {
     redirect('/');
   }
   
-  const [sbLanguages, sbWords, promptDraft] = await Promise.all([
+  const [sbLanguages, sbWords, promptDraft, sessionDraft] = await Promise.all([
     listLanguages(),
     listWords(),
     getAdminDraft(user.id, AUTO_VERIFY_PROMPT_DRAFT_TYPE),
+    getAdminDraft(user.id, buildAutoVerifySessionDraftType('words')),
   ]);
   const languages: Language[] = sbLanguages.map((language) => ({
     id: language.id,
@@ -46,6 +51,34 @@ export default async function WordsPage() {
     typeof promptDraft?.data?.prompt === 'string' && promptDraft.data.prompt.trim()
       ? promptDraft.data.prompt
       : null;
+
+  const rawSessionData = sessionDraft?.data;
+  const initialVerifySession: SavedAutoVerifySession | null =
+    rawSessionData &&
+    typeof rawSessionData === 'object' &&
+    Array.isArray(rawSessionData.results) &&
+    rawSessionData.results.length > 0
+      ? {
+          results: rawSessionData.results,
+          decisionsByWordId:
+            rawSessionData.decisionsByWordId &&
+            typeof rawSessionData.decisionsByWordId === 'object' &&
+            !Array.isArray(rawSessionData.decisionsByWordId)
+              ? rawSessionData.decisionsByWordId
+              : {},
+          currentIndex:
+            typeof rawSessionData.currentIndex === 'number' && Number.isFinite(rawSessionData.currentIndex)
+              ? rawSessionData.currentIndex
+              : 0,
+          modelProvider:
+            rawSessionData.modelProvider === 'deepseek' ||
+            rawSessionData.modelProvider === 'gemini' ||
+            rawSessionData.modelProvider === 'chatgpt'
+              ? rawSessionData.modelProvider
+              : 'chatgpt',
+          updatedAt: sessionDraft?.updated_at ?? null,
+        }
+      : null;
   
   return (
     <>
@@ -54,6 +87,7 @@ export default async function WordsPage() {
         initialWords={words}
         languages={languages}
         initialCustomPrompt={initialCustomPrompt}
+        initialVerifySession={initialVerifySession}
       />
     </>
   );

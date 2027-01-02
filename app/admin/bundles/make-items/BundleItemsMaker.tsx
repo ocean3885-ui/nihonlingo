@@ -25,6 +25,7 @@ import {
   BundleGenerationDraft,
   BundleGenerationDraftCount,
   BundleGenerationDraftStatus,
+  BundleGenerationPayload,
   RegisteredBundleSource,
   createBundleGenerationDrafts,
   deleteBundleGenerationDraft,
@@ -34,15 +35,19 @@ import {
   saveBundleGenerationPrompt,
   updateBundleGenerationDraft,
 } from '@/lib/supabase/services/bundle-generation-drafts';
+import { getBundleLevelDisplay } from '@/lib/bundle-level';
+import TwoStageGeneratorPanel from './TwoStageGeneratorPanel';
 import {
   DEFAULT_OVERUSED_LIMIT,
   DEFAULT_UNDERUSED_LIMIT,
+  RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT,
   VOCAB_LEVEL_BAND_OPTIONS,
   type VocabLevelBand,
   type VocabWordEntry,
   analyzeDraftVocabularyCoverage,
   buildVocabularyGuidanceSuffix,
   filterUnderusedWords,
+  mapBundleLevelToVocabBand,
   selectOverusedWordPool,
   selectUnderusedWordPool,
   upsertVocabularyGuidanceInPrompt,
@@ -306,6 +311,7 @@ export default function BundleItemsMaker({
   const [includeOverusedWords, setIncludeOverusedWords] = useState(true);
   const [vocabLevelBand, setVocabLevelBand] = useState<VocabLevelBand>('all');
   const [underusedPoolPage, setUnderusedPoolPage] = useState(0);
+  const [generatorMode, setGeneratorMode] = useState<'auto' | 'manual'>('auto');
 
   const selectedCategory = categories.find(category => category.id === selectedCategoryId);
 
@@ -334,6 +340,7 @@ export default function BundleItemsMaker({
     () =>
       selectOverusedWordPool(vocabWords, {
         levelBand: vocabLevelBand,
+        minSentenceCount: RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT,
         limit: DEFAULT_OVERUSED_LIMIT,
       }),
     [vocabWords, vocabLevelBand]
@@ -490,6 +497,24 @@ export default function BundleItemsMaker({
     router.push('/admin/bundles/new?from=make-items');
   };
 
+  const handleSaveGeneratedDraft = async (
+    payload: BundleGenerationPayload,
+    openAfterSave: boolean
+  ) => {
+    if (!selectedCategoryId) {
+      throw new Error('카테고리를 선택해주세요.');
+    }
+    const created = await createBundleGenerationDrafts(userId, selectedCategoryId, [payload]);
+    const savedDraft = Array.isArray(created) ? (created[0] as BundleGenerationDraft | undefined) : undefined;
+    await loadCategoryData(selectedCategoryId);
+    if (openAfterSave && savedDraft) {
+      startBundleCreation({
+        ...savedDraft,
+        payload,
+      });
+    }
+  };
+
   return (
     <div className="md:ml-64 min-h-[calc(100vh-5rem)] bg-editorial-bg p-4 pt-20 text-editorial-ink transition-colors duration-300 dark:bg-editorial-darkBg dark:text-editorial-darkInk md:p-8 md:pt-8">
       <div className="mx-auto max-w-7xl space-y-6">
@@ -534,23 +559,37 @@ export default function BundleItemsMaker({
         <section className="rounded-3xl border border-editorial-border bg-editorial-surface p-6 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
-              <h2 className="flex items-center gap-2 font-extrabold text-editorial-ink dark:text-editorial-darkInk">
+              <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk">
                 <Sparkles className="h-5 w-5 text-editorial-primary" />
-                ChatGPT 생성 자료
+                번들 생성 워크스페이스
               </h2>
-              <p className="mt-1 text-xs text-editorial-inkMuted">기존 등록 자료와 대기 자료를 함께 복사하여 중복 생성을 줄입니다.</p>
+              <p className="mt-1 text-xs text-editorial-inkMuted">
+                교육 콘텐츠 생성(API 1)과 학습 데이터 가공(API 2)을 분리해 품질과 정합성을 높입니다.
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <CopyButton
-                label={copied === 'source' ? '복사됨' : '자료 JSON 복사'}
-                active={copied === 'source'}
-                onClick={() => void copyText('source')}
-              />
-              <CopyButton
-                label={copied === 'prompt' ? '복사됨' : 'ChatGPT 프롬프트 복사'}
-                active={copied === 'prompt'}
-                onClick={() => void copyText('prompt')}
-              />
+            <div className="inline-flex rounded-full border border-editorial-border bg-editorial-surfaceLow p-1 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+              <button
+                type="button"
+                onClick={() => setGeneratorMode('auto')}
+                className={`rounded-full px-4 py-1.5 font-sans text-xs font-semibold transition-colors ${
+                  generatorMode === 'auto'
+                    ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                    : 'text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk'
+                }`}
+              >
+                2단계 AI 자동 생성
+              </button>
+              <button
+                type="button"
+                onClick={() => setGeneratorMode('manual')}
+                className={`rounded-full px-4 py-1.5 font-sans text-xs font-semibold transition-colors ${
+                  generatorMode === 'manual'
+                    ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
+                    : 'text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk'
+                }`}
+              >
+                수동 프롬프트 · JSON 입력
+              </button>
             </div>
           </div>
 
@@ -564,7 +603,7 @@ export default function BundleItemsMaker({
                     onChange={event => setIncludeUnderusedWords(event.target.checked)}
                     className="h-4 w-4 rounded border-editorial-border text-editorial-primary focus:ring-editorial-secondaryBg/70"
                   />
-                  저빈도 단어 풀 포함 (1문장 우선 · {underusedSelection.pool.length}개)
+                  저빈도 내용어 풀 포함 (1문장 우선 · {underusedSelection.pool.length}개)
                 </label>
 
                 <div className="flex items-center gap-1.5">
@@ -603,7 +642,7 @@ export default function BundleItemsMaker({
                     onChange={event => setIncludeOverusedWords(event.target.checked)}
                     className="h-4 w-4 rounded border-editorial-border text-editorial-primary focus:ring-editorial-secondaryBg/70"
                   />
-                  다빈도 단어 회피 포함 (상위 {overusedSelection.pool.length}개)
+                  다빈도 내용어 회피 포함 ({RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT}문장 이상 · 상위 {overusedSelection.pool.length}개)
                 </label>
               </div>
 
@@ -615,70 +654,109 @@ export default function BundleItemsMaker({
             </div>
           )}
 
-          <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_auto]">
-            <textarea
-              value={jsonInput}
-              onChange={event => setJsonInput(event.target.value)}
-              placeholder='ChatGPT가 생성한 단일 번들 JSON 객체를 붙여넣으세요.'
-              className="min-h-64 w-full resize-y rounded-2xl border border-editorial-darkBorder bg-editorial-darkSurfaceLowest p-4 font-mono text-xs text-editorial-darkInk outline-none ring-editorial-secondaryBg/70 focus:ring-4"
-            />
-            <button
-              type="button"
-              onClick={() => void saveJsonDrafts()}
-              disabled={!jsonInput.trim() || isSaving}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-editorial-primary px-6 py-4 font-bold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 lg:self-end"
-            >
-              {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
-              대기 목록에 추가
-            </button>
-          </div>
-          <div className="mt-5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-black uppercase tracking-wide text-editorial-inkMuted">
-                  ChatGPT 프롬프트
-                </label>
-                {promptInput !== savedPrompt && (
-                  <span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
-                    저장되지 않은 변경
-                  </span>
-                )}
+          {generatorMode === 'auto' ? (
+            <div className="mt-5">
+              <TwoStageGeneratorPanel
+                categoryId={selectedCategoryId}
+                categoryName={selectedCategory?.name || selectedCategory?.name_en || ''}
+                underusedWords={
+                  includeUnderusedWords ? underusedSelection.pool.map(entry => entry.word) : []
+                }
+                overusedWords={
+                  includeOverusedWords ? overusedSelection.pool.map(entry => entry.word) : []
+                }
+                existingSentences={existingSentenceSet}
+                onPreferredLevelChange={(level) => {
+                  setVocabLevelBand(mapBundleLevelToVocabBand(level));
+                  setUnderusedPoolPage(0);
+                }}
+                onSaveDraft={handleSaveGeneratedDraft}
+              />
+            </div>
+          ) : (
+            <div className="mt-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-editorial-inkMuted">기존 등록 자료와 대기 자료를 함께 복사해 외부 LLM에서 직접 생성할 수 있습니다.</p>
+                <div className="flex flex-wrap gap-2">
+                  <CopyButton
+                    label={copied === 'source' ? '복사됨' : '자료 JSON 복사'}
+                    active={copied === 'source'}
+                    onClick={() => void copyText('source')}
+                  />
+                  <CopyButton
+                    label={copied === 'prompt' ? '복사됨' : 'ChatGPT 프롬프트 복사'}
+                    active={copied === 'prompt'}
+                    onClick={() => void copyText('prompt')}
+                  />
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {vocabGuidanceSuffix && (
-                  <button
-                    type="button"
-                    onClick={insertVocabularyGuidance}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-editorial-primary/35 bg-editorial-secondaryBg/70 px-3 py-1.5 text-xs font-bold text-editorial-primary hover:bg-editorial-secondaryBg dark:border-editorial-darkPrimary/45 dark:bg-editorial-darkSecondaryBg/50 dark:text-editorial-darkPrimary"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    어휘 가이드 삽입
-                  </button>
-                )}
+
+              <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+                <textarea
+                  value={jsonInput}
+                  onChange={event => setJsonInput(event.target.value)}
+                  placeholder='ChatGPT가 생성한 단일 번들 JSON 객체를 붙여넣으세요.'
+                  className="min-h-64 w-full resize-y rounded-2xl border border-editorial-darkBorder bg-editorial-darkSurfaceLowest p-4 font-mono text-xs text-editorial-darkInk outline-none ring-editorial-secondaryBg/70 focus:ring-4"
+                />
                 <button
                   type="button"
-                  onClick={resetPrompt}
-                  className="rounded-lg px-3 py-1.5 text-xs font-bold text-editorial-inkMuted hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh"
+                  onClick={() => void saveJsonDrafts()}
+                  disabled={!jsonInput.trim() || isSaving}
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-editorial-primary px-6 py-4 font-bold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 lg:self-end"
                 >
-                  기본값
+                  {isSaving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
+                  대기 목록에 추가
                 </button>
-                <button
-                  type="button"
-                  onClick={() => void savePrompt()}
-                  disabled={isSavingPrompt || !promptInput.trim() || promptInput === savedPrompt}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-editorial-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
-                >
-                  {isSavingPrompt ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  프롬프트 저장
-                </button>
+              </div>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-black uppercase tracking-wide text-editorial-inkMuted">
+                      ChatGPT 프롬프트
+                    </label>
+                    {promptInput !== savedPrompt && (
+                      <span className="rounded-full bg-amber-50 px-2 py-1 text-[10px] font-black text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+                        저장되지 않은 변경
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {vocabGuidanceSuffix && (
+                      <button
+                        type="button"
+                        onClick={insertVocabularyGuidance}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-editorial-primary/35 bg-editorial-secondaryBg/70 px-3 py-1.5 text-xs font-bold text-editorial-primary hover:bg-editorial-secondaryBg dark:border-editorial-darkPrimary/45 dark:bg-editorial-darkSecondaryBg/50 dark:text-editorial-darkPrimary"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        어휘 가이드 삽입
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={resetPrompt}
+                      className="rounded-lg px-3 py-1.5 text-xs font-bold text-editorial-inkMuted hover:bg-editorial-surfaceMid dark:hover:bg-editorial-darkSurfaceHigh"
+                    >
+                      기본값
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void savePrompt()}
+                      disabled={isSavingPrompt || !promptInput.trim() || promptInput === savedPrompt}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-editorial-primary px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40"
+                    >
+                      {isSavingPrompt ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                      프롬프트 저장
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  value={promptInput}
+                  onChange={event => setPromptInput(event.target.value)}
+                  className="min-h-72 w-full resize-y rounded-2xl border border-editorial-border bg-editorial-surfaceLow p-4 font-mono text-xs text-editorial-inkMuted outline-none ring-editorial-secondaryBg/70 focus:border-editorial-primary focus:ring-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInk"
+                />
               </div>
             </div>
-            <textarea
-              value={promptInput}
-              onChange={event => setPromptInput(event.target.value)}
-              className="min-h-72 w-full resize-y rounded-2xl border border-editorial-border bg-editorial-surfaceLow p-4 font-mono text-xs text-editorial-inkMuted outline-none ring-editorial-secondaryBg/70 focus:border-editorial-primary focus:ring-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInk"
-            />
-          </div>
+          )}
         </section>
 
         <section className="space-y-4">
@@ -895,6 +973,24 @@ function DraftCard({
                     conversation
                   </span>
                 )}
+                {typeof draft.payload.level === 'number' && draft.payload.level >= 1 && draft.payload.level <= 6 && (
+                  <span className="rounded-full bg-editorial-secondaryBg px-2 py-1 text-[10px] font-black text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg/60 dark:text-editorial-darkSecondaryInk">
+                    {getBundleLevelDisplay(draft.payload.level, 'ko').shortLabel}
+                  </span>
+                )}
+                {draft.payload.items.length > 0 &&
+                  draft.payload.items.every(
+                    item =>
+                      Boolean(item.reading) &&
+                      Array.isArray(item.ruby_tokens) &&
+                      item.ruby_tokens.length > 0 &&
+                      Array.isArray(item.scramble_chunks) &&
+                      item.scramble_chunks.length > 0
+                  ) && (
+                    <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-black text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">
+                      2단계 가공 완료
+                    </span>
+                  )}
                 {duplicateCount > 0 && (
                   <span className="rounded-full bg-red-50 px-2 py-1 text-[10px] font-black text-red-600 dark:bg-red-900/20">
                     기존 문장 중복 {duplicateCount}

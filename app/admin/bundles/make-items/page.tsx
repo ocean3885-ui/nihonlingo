@@ -25,7 +25,7 @@ export default async function MakeBundleItemsPage() {
   const [categories, draftCounts, vocabWords] = await Promise.all([
     listCategories(),
     listBundleGenerationDraftCounts(),
-    listBundleGenerationVocabSummary('es'),
+    listBundleGenerationVocabSummary('ja'),
   ]);
 
   return (

@@ -43,8 +43,10 @@ import {
   type TTSProvider,
   TTS_PROVIDERS,
   defaultAdminTtsOptions,
+  getVoiceForSpeakerGender,
   normalizeTtsSelection,
 } from '@/lib/admin-tts-options';
+import { normalizeSpeakerGender } from '@/lib/admin/bundle-items-pipeline';
 import TTSSettingsFields from '@/components/admin/TTSSettingsFields';
 import {
   BUNDLE_IMAGE_STYLE_OPTIONS,
@@ -82,6 +84,7 @@ interface ConversationSpeakerInput {
   key: string;
   name?: string | null;
   role?: string | null;
+  gender?: 'female' | 'male' | null;
   voice?: string | null;
   provider?: TTSProvider;
   model?: string | null;
@@ -410,14 +413,20 @@ export default function BundleCreateForm({ userId }: Props) {
 
     setSpeakerTtsOptions(prev => {
       const next: SpeakerTtsOptions = {};
+      const usedVoices = new Set<string>();
 
       for (const speaker of parsedData.speakers || []) {
         const current = prev[speaker.key];
-        const selection = normalizeTtsSelection(
-          speaker.provider || current?.provider || defaultAdminTtsOptions.provider,
-          speaker.model || current?.model,
-          speaker.voice || current?.voice
-        );
+        const provider = (speaker.provider || current?.provider || defaultAdminTtsOptions.provider) as TTSProvider;
+        const model = speaker.model || current?.model || TTS_PROVIDERS[provider].models[0].id;
+        const preferredVoice =
+          speaker.voice ||
+          current?.voice ||
+          getVoiceForSpeakerGender(provider, model, speaker.gender, usedVoices);
+        const selection = normalizeTtsSelection(provider, model, preferredVoice);
+        if (selection.voice) {
+          usedVoices.add(selection.voice);
+        }
         next[speaker.key] = {
           ...selection,
           speed: speaker.speed ?? prev[speaker.key]?.speed ?? defaultAdminTtsOptions.speed,
@@ -876,6 +885,7 @@ export default function BundleCreateForm({ userId }: Props) {
           key,
           name: getTrimmedString(speaker.name) || key,
           role: getTrimmedString(speaker.role) || null,
+          gender: normalizeSpeakerGender(speaker.gender) ?? null,
           voice: getTrimmedString(speaker.voice) || undefined,
           provider: speaker.provider,
           model: getTrimmedString(speaker.model) || undefined,
@@ -2354,7 +2364,14 @@ export default function BundleCreateForm({ userId }: Props) {
                             <div key={speaker.key} className="rounded-2xl border border-white/80 dark:border-emerald-900/30 bg-editorial-surface/90 dark:bg-editorial-darkSurface/70 p-4">
                               <div className="mb-4 flex items-center justify-between gap-3">
                                 <div>
-                                  <p className="text-sm font-black text-editorial-ink dark:text-editorial-darkInk">{speaker.name || speaker.key}</p>
+                                  <div className="flex items-center gap-2">
+                                    <p className="text-sm font-black text-editorial-ink dark:text-editorial-darkInk">{speaker.name || speaker.key}</p>
+                                    {speaker.gender && (
+                                      <span className="rounded-full bg-editorial-secondaryBg px-2 py-0.5 text-[10px] font-bold text-editorial-secondaryInk dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk">
+                                        {speaker.gender === 'female' ? '여성' : '남성'}
+                                      </span>
+                                    )}
+                                  </div>
                                   <p className="text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">{speaker.role || speaker.key}</p>
                                 </div>
                                 <span className="text-[10px] font-black uppercase text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/40 px-2 py-1 rounded-full">

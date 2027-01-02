@@ -15,6 +15,7 @@ import {
   CheckCheck,
   Check,
   Layers,
+  Square,
 } from 'lucide-react';
 import {
   classifyAutoVerifyResult,
@@ -25,6 +26,7 @@ import {
   normalizeOptionalText,
 } from '@/lib/words/auto-verify';
 import type { AutoVerifyReviewCategory } from '@/lib/words/auto-verify';
+import type { AutoVerifyScanProgress } from './hooks/useAutoVerification';
 import { formatDifficulty, formatPOS } from './words.utils';
 
 interface DistractorData {
@@ -93,6 +95,9 @@ interface AutoVerifyWizardProps {
   onRetryItem?: (wordId: number) => Promise<void>;
   isBulkSaving?: boolean;
   retryingWordId?: number | null;
+  scanProgress?: AutoVerifyScanProgress | null;
+  onStopScanning?: () => void;
+  hasPersistedSession?: boolean;
 }
 
 type ChangeSelection = {
@@ -865,6 +870,9 @@ export default function AutoVerifyWizard({
   onRetryItem,
   isBulkSaving = false,
   retryingWordId = null,
+  scanProgress = null,
+  onStopScanning,
+  hasPersistedSession = false,
 }: AutoVerifyWizardProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const lastResultRefById = useRef<Map<number, AutoVerifyResult>>(new Map());
@@ -1023,6 +1031,12 @@ export default function AutoVerifyWizard({
           <div className="flex items-center gap-3">
             {!isScanning && results.length > 0 && (
               <>
+                {hasPersistedSession && (
+                  <span className="hidden sm:inline-flex items-center gap-1 font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 px-2.5 py-1 rounded-full">
+                    <Check className="h-3 w-3" />
+                    자동 저장됨
+                  </span>
+                )}
                 <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
                   완료 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{resolvedCount} / {results.length}</span>
                 </span>
@@ -1033,9 +1047,14 @@ export default function AutoVerifyWizard({
             )}
             <button
               onClick={() => {
-                if (confirm('검수를 중단하시겠습니까? 지금까지 반영한 내역은 DB에 보존됩니다.')) {
-                  onClose();
+                if (isScanning) {
+                  if (confirm('스캔을 중지하시겠습니까? 이미 완료된 스캔 결과는 자동 저장되어 이어서 검수할 수 있습니다.')) {
+                    onStopScanning?.();
+                    onClose();
+                  }
+                  return;
                 }
+                onClose();
               }}
               className="p-1.5 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors"
             >
@@ -1120,14 +1139,56 @@ export default function AutoVerifyWizard({
         {/* Modal Content */}
         <div className="flex-1 overflow-y-auto py-5">
           {isScanning ? (
-            <div className="flex flex-col items-center justify-center py-20 space-y-4">
+            <div className="flex flex-col items-center justify-center py-20 space-y-5 px-4">
               <Loader2 className="w-12 h-12 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
-              <h4 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                AI가 단어 및 오답 데이터를 정밀 검수하는 중입니다...
-              </h4>
+              <div className="text-center space-y-1.5">
+                <h4 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                  AI가 단어 및 오답 데이터를 정밀 검수하는 중입니다...
+                </h4>
+                {scanProgress && (
+                  <p className="font-mono text-sm font-semibold tabular-nums text-editorial-primary dark:text-editorial-darkPrimary">
+                    {scanProgress.completed} / {scanProgress.total}개 완료
+                    {scanProgress.totalChunks > 1 && (
+                      <span className="ml-2 text-xs font-sans font-medium text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                        (청크 {scanProgress.currentChunk} / {scanProgress.totalChunks})
+                      </span>
+                    )}
+                  </p>
+                )}
+              </div>
+
+              {scanProgress && scanProgress.total > 0 && (
+                <div className="w-full max-w-md space-y-2">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh">
+                    <div
+                      className="h-full rounded-full bg-editorial-primary transition-all duration-300 dark:bg-editorial-darkPrimary"
+                      style={{
+                        width: `${Math.min(100, Math.round((scanProgress.completed / scanProgress.total) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <p className="font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted max-w-md text-center leading-relaxed">
-                선택한 AI 모델이 표기, 읽기, 로마자, JLPT 레벨, 한자 정보, 뜻, 활용형 및 오답의 복수 정답 가능성을 검증하고 있습니다. 잠시만 기다려주세요.
+                선택한 AI 모델이 표기, 읽기, 로마자, JLPT 레벨, 한자 정보, 뜻, 활용형 및 오답의 복수 정답 가능성을 검증하고 있습니다.
               </p>
+
+              {onStopScanning && (
+                <div className="flex flex-col items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={onStopScanning}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-editorial-border bg-editorial-surface px-4 py-2 font-sans text-xs font-semibold text-editorial-ink transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                  >
+                    <Square className="h-3 w-3 fill-current" />
+                    스캔 중지
+                  </button>
+                  <p className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                    중지해도 이미 완료된 스캔 결과는 자동 저장되어 바로 검수할 수 있습니다.
+                  </p>
+                </div>
+              )}
             </div>
           ) : results.length === 0 ? (
             <div className="text-center py-20 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">

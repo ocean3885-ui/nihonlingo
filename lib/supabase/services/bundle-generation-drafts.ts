@@ -11,6 +11,10 @@ export type BundleGenerationPayloadItem = {
   sentence: string;
   translation: string;
   translation_en: string;
+  reading?: string;
+  romaji?: string;
+  ruby_tokens?: Array<{ surface: string; reading?: string | null }>;
+  scramble_chunks?: string[];
   speaker?: string;
   speaker_key?: string;
   speaker_name?: string;
@@ -23,6 +27,14 @@ export type BundleGenerationPayload = {
   title_en: string;
   description: string;
   description_en: string;
+  level?: number;
+  learning_goal?: string;
+  target_vocabulary?: string[];
+  review_summary?: {
+    naturalness_check?: string;
+    flow_notes?: string;
+    adjustments?: string[];
+  };
   type?: string;
   speakers?: Record<string, unknown>[];
   items: BundleGenerationPayloadItem[];
@@ -118,12 +130,19 @@ function normalizePayload(value: unknown): BundleGenerationPayload | null {
     return null;
   }
 
+  const rawLevel = Number(source.level);
+  const level =
+    Number.isInteger(rawLevel) && rawLevel >= 1 && rawLevel <= 6
+      ? rawLevel
+      : undefined;
+
   return {
     ...source,
     title,
     title_en: titleEn,
     description,
     description_en: descriptionEn,
+    ...(level !== undefined ? { level } : {}),
     ...(type ? { type } : {}),
     ...(speakers ? { speakers } : {}),
     items,

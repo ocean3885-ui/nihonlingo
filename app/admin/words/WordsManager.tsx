@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { FileText } from 'lucide-react';
-import { DEFAULT_AUTO_VERIFY_PROMPT_TEMPLATE } from '@/lib/words/auto-verify';
+import {
+  DEFAULT_AUTO_VERIFY_PROMPT_TEMPLATE,
+  MAX_VERIFY_BATCH_SIZE,
+  resolveAutoVerifyRequestCount,
+} from '@/lib/words/auto-verify';
 import AutoVerifyPromptModal from './AutoVerifyPromptModal';
 import AutoVerifyWizard from './AutoVerifyWizard';
 import WordCard from './WordCard';
 import WordsFilters from './WordsFilters';
 import { useAutoVerification } from './hooks/useAutoVerification';
-import type { AutoVerifyModelProvider } from './hooks/useAutoVerification';
+import type { AutoVerifyModelProvider, SavedAutoVerifySession } from './hooks/useAutoVerification';
 import type { Language, SentenceSortOrder, VerificationFilter, Word } from './words.types';
 import { TARGET_DISTRACTOR_COUNT, WORDS_PER_PAGE } from './words.constants';
 import { getCanonicalPOS, getMeaningDisplay } from './words.utils';
@@ -17,12 +21,14 @@ interface WordsManagerProps {
   initialWords: Word[];
   languages: Language[];
   initialCustomPrompt?: string | null;
+  initialVerifySession?: SavedAutoVerifySession | null;
 }
 
 export default function WordsManager({
   initialWords,
   languages,
   initialCustomPrompt = null,
+  initialVerifySession = null,
 }: WordsManagerProps) {
   const [words, setWords] = useState<Word[]>(initialWords);
   const [deletingWordId, setDeletingWordId] = useState<number | null>(null);
@@ -80,9 +86,18 @@ export default function WordsManager({
     filterDifficulty !== 'all' ||
     sortOrder !== 'none';
 
-  const autoVerification = useAutoVerification({ words, setWords, targetWords: filteredWords });
+  const autoVerification = useAutoVerification({
+    words,
+    setWords,
+    targetWords: filteredWords,
+    sessionScope: 'words',
+    initialSession: initialVerifySession,
+  });
   const pendingAutoVerifyWords = filteredWords.filter((word) => !word.is_verified);
-  const autoVerifyRequestSize = Math.min(autoVerification.batchSize, pendingAutoVerifyWords.length);
+  const autoVerifyRequestSize = resolveAutoVerifyRequestCount(
+    autoVerification.batchSize,
+    pendingAutoVerifyWords.length
+  );
 
   const sortedWords = [...filteredWords].sort((a, b) => {
     if (sortOrder === 'none') return 0;
@@ -175,12 +190,16 @@ export default function WordsManager({
             setCurrentPage(1);
           }}
           filteredWords={filteredWords}
+          pendingAutoVerifyCount={pendingAutoVerifyWords.length}
           autoVerifyBatchSize={autoVerification.batchSize}
           onAutoVerifyBatchSizeChange={autoVerification.setBatchSize}
           onStartAutoVerify={() => setIsAutoVerifyModelModalOpen(true)}
           onOpenPromptEditor={() => setIsPromptModalOpen(true)}
           hasCustomPrompt={Boolean(customPrompt)}
-          autoVerifyDisabled={autoVerification.isSaving || autoVerification.isScanning}
+          savedSessionSummary={autoVerification.savedSessionSummary}
+          onResumeSavedSession={() => void autoVerification.resumeSavedSession()}
+          onDiscardSavedSession={() => void autoVerification.discardSavedSession()}
+          autoVerifyDisabled={autoVerification.isSaving || autoVerification.isScanning || autoVerification.isBulkSaving}
           totalWordCount={words.length}
           onResetFilters={() => {
             setSearchTerm('');
@@ -274,7 +293,18 @@ export default function WordsManager({
                 </p>
                 {hasActiveFilters && (
                   <p className="mt-1 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                    필터 적용됨 · 미검수 대상 <span className="font-mono tabular-nums">{pendingAutoVerifyWords.length}</span>개 중 최대 <span className="font-mono tabular-nums">{autoVerification.batchSize}</span>개
+                    필터 적용됨 · 미검수 대상 <span className="font-mono tabular-nums">{pendingAutoVerifyWords.length}</span>개 중{' '}
+                    {autoVerification.batchSize === 'all' ? '전체' : `최대 ${autoVerification.batchSize}개`}
+                  </p>
+                )}
+                {autoVerifyRequestSize > MAX_VERIFY_BATCH_SIZE && (
+                  <p className="mt-1 font-sans text-xs text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                    {MAX_VERIFY_BATCH_SIZE}개씩 나누어 순차 스캔하며, 청크 완료 시마다 자동 저장됩니다.
+                  </p>
+                )}
+                {autoVerification.savedSessionSummary && (
+                  <p className="mt-1.5 font-sans text-xs font-medium text-amber-800 dark:text-amber-300">
+                    새 검수를 시작하면 저장된 이전 검수 세션({autoVerification.savedSessionSummary.unresolvedCount}건 미처리)이 교체됩니다.
                   </p>
                 )}
               </div>
@@ -361,6 +391,9 @@ export default function WordsManager({
           onRetryItem={autoVerification.retryItem}
           isBulkSaving={autoVerification.isBulkSaving}
           retryingWordId={autoVerification.retryingWordId}
+          scanProgress={autoVerification.scanProgress}
+          onStopScanning={autoVerification.stopScanning}
+          hasPersistedSession={autoVerification.hasPersistedSession}
         />
       )}
 

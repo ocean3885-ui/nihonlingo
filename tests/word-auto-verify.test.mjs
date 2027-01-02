@@ -7,12 +7,16 @@ const {
   DEFAULT_AUTO_VERIFY_PROMPT_TEMPLATE,
   MIN_DISTRACTOR_COUNT,
   buildAutoVerifyPrompt,
+  buildAutoVerifySessionDraftType,
+  chunkArray,
   classifyAutoVerifyResult,
   deriveDifficultyFromJlpt,
   getWordBodyFieldChanges,
   isAutoVerifySafeCategory,
   normalizeMeaningRecord,
   normalizePosList,
+  reconcileSavedSessionResults,
+  resolveAutoVerifyRequestCount,
   validateAutoVerifyAiResult,
   validateCorrectedWordData,
 } = loadModules()('lib/words/auto-verify.ts');
@@ -572,4 +576,54 @@ test('validateAutoVerifyAiResult supports lightweight top-level distractors and 
   );
   assert.equal(omittedJa.gender, null);
   assert.deepEqual(omittedJa.declensions, {});
+});
+
+test('auto-verify session and chunking helpers handle scopes, counts, slicing, and reconciliation', () => {
+  assert.equal(buildAutoVerifySessionDraftType(), 'word_auto_verify_session');
+  assert.equal(buildAutoVerifySessionDraftType('words'), 'word_auto_verify_session');
+  assert.equal(buildAutoVerifySessionDraftType('bundle:abc-123'), 'word_auto_verify_session:bundle:abc-123');
+  assert.equal(buildAutoVerifySessionDraftType('bundle/invalid?x'), 'word_auto_verify_session:bundle_invalid_x');
+
+  assert.equal(resolveAutoVerifyRequestCount(5, 3), 3);
+  assert.equal(resolveAutoVerifyRequestCount(10, 42), 10);
+  assert.equal(resolveAutoVerifyRequestCount(20, 42), 20);
+  assert.equal(resolveAutoVerifyRequestCount('all', 42), 42);
+  assert.equal(resolveAutoVerifyRequestCount('all', 0), 0);
+
+  assert.deepEqual(chunkArray([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+  assert.deepEqual(chunkArray([], 10), []);
+
+  const existingWords = new Map([
+    [1, { is_verified: true }],  // already verified externally -> auto confirm
+    [2, { is_verified: false }], // already decided in session -> preserve decision
+    [3, { is_verified: false }], // unresolved
+    // id 4 deleted -> dropped from reconciled results
+    [5, { is_verified: false }], // unresolved
+  ]);
+
+  const reconciled = reconcileSavedSessionResults(
+    {
+      results: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }],
+      decisionsByWordId: { 2: 'approve' },
+      currentIndex: 1, // points to id 2 (already decided) -> should jump to first unresolved (id 3, index 2)
+    },
+    existingWords,
+  );
+
+  assert.deepEqual(reconciled.results.map((item) => item.id), [1, 2, 3, 5]);
+  assert.deepEqual(reconciled.decisionsByWordId, { 1: 'confirm', 2: 'approve' });
+  assert.equal(reconciled.totalCount, 4);
+  assert.equal(reconciled.unresolvedCount, 2);
+  assert.equal(reconciled.currentIndex, 2);
+
+  // When currentIndex already points to an unresolved item, preserve it
+  const preservedIndex = reconcileSavedSessionResults(
+    {
+      results: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 5 }],
+      decisionsByWordId: { 1: 'confirm', 2: 'approve' },
+      currentIndex: 3, // id 5 is unresolved
+    },
+    existingWords,
+  );
+  assert.equal(preservedIndex.currentIndex, 3);
 });

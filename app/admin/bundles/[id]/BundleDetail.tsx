@@ -13,9 +13,10 @@ import { deleteFileFromPublicUrl, uploadThumbnail } from '@/lib/supabase/service
 import { compressImageForUpload } from '@/lib/image-compression';
 import { defaultAdminTtsOptions } from '@/lib/admin-tts-options';
 import TTSSettingsFields from '@/components/admin/TTSSettingsFields';
+import { MAX_VERIFY_BATCH_SIZE, resolveAutoVerifyRequestCount } from '@/lib/words/auto-verify';
 import AutoVerifyWizard from '../../words/AutoVerifyWizard';
 import { useAutoVerification } from '../../words/hooks/useAutoVerification';
-import type { AutoVerifyModelProvider } from '../../words/hooks/useAutoVerification';
+import type { AutoVerifyBatchSize, AutoVerifyModelProvider } from '../../words/hooks/useAutoVerification';
 import type { Word } from '../../words/words.types';
 import BundleImageMapper from './BundleImageMapper';
 
@@ -99,8 +100,16 @@ export default function BundleDetail({
     items.reduce((acc, item) => ({ ...acc, [item.id]: item.image_url || null }), {})
   );
   const [bundleWords, setBundleWords] = useState<Word[]>(words as Word[]);
-  const autoVerification = useAutoVerification({ words: bundleWords, setWords: setBundleWords });
+  const autoVerification = useAutoVerification({
+    words: bundleWords,
+    setWords: setBundleWords,
+    sessionScope: `bundle:${bundle.id}`,
+  });
   const unverifiedWords = bundleWords.filter((w) => !w.is_verified);
+  const bundleAutoVerifyRequestSize = resolveAutoVerifyRequestCount(
+    autoVerification.batchSize,
+    unverifiedWords.length
+  );
   const [isAutoVerifyModalOpen, setIsAutoVerifyModalOpen] = useState(false);
   const [autoVerifyModelProvider, setAutoVerifyModelProvider] = useState<AutoVerifyModelProvider>('chatgpt');
   const [isTogglingPublish, setIsTogglingPublish] = useState(false);
@@ -1726,6 +1735,31 @@ ${sentenceLines}
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto">
+              {autoVerification.savedSessionSummary && !isEditingStudyWords && (
+                <div className="inline-flex items-center overflow-hidden rounded-xl border border-editorial-border bg-editorial-tertiaryBg/60 dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/35">
+                  <button
+                    type="button"
+                    onClick={() => void autoVerification.resumeSavedSession()}
+                    disabled={autoVerification.isScanning || autoVerification.isSaving || autoVerification.isBulkSaving}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-editorial-tertiaryInk transition hover:opacity-80 disabled:opacity-50 dark:text-editorial-darkTertiaryInk"
+                  >
+                    검수 이어하기 ({autoVerification.savedSessionSummary.unresolvedCount}건)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm('저장된 검수 세션을 삭제하시겠습니까?')) {
+                        void autoVerification.discardSavedSession();
+                      }
+                    }}
+                    title="저장된 검수 세션 삭제"
+                    aria-label="저장된 검수 세션 삭제"
+                    className="border-l border-editorial-border px-2 py-2 text-editorial-inkMuted transition hover:bg-red-50 hover:text-red-700 dark:border-editorial-darkBorder dark:text-editorial-darkInkMuted dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
               {unverifiedWords.length > 0 && !isEditingStudyWords && (
                 <button
                   type="button"
@@ -2062,16 +2096,26 @@ ${sentenceLines}
             <div className="mb-4">
               <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">번들 미검수 단어 AI 검수</h3>
               <p className="mt-1 text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                이 번들의 미검수 단어 {unverifiedWords.length}개 중 최대 {Math.min(autoVerification.batchSize, unverifiedWords.length)}개를 스캔합니다.
+                이 번들의 미검수 단어 {unverifiedWords.length}개 중 {bundleAutoVerifyRequestSize}개를 스캔합니다.
               </p>
+              {bundleAutoVerifyRequestSize > MAX_VERIFY_BATCH_SIZE && (
+                <p className="mt-1 text-xs text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                  {MAX_VERIFY_BATCH_SIZE}개씩 나누어 순차 스캔하며, 청크 완료 시마다 자동 저장됩니다.
+                </p>
+              )}
+              {autoVerification.savedSessionSummary && (
+                <p className="mt-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                  새 검수를 시작하면 저장된 이전 검수 세션({autoVerification.savedSessionSummary.unresolvedCount}건 미처리)이 교체됩니다.
+                </p>
+              )}
             </div>
 
-            <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-editorial-surfaceLow p-2.5 dark:bg-editorial-darkSurfaceHigh/60">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-editorial-surfaceLow p-2.5 dark:bg-editorial-darkSurfaceHigh/60">
               <span className="text-xs font-bold text-editorial-inkMuted dark:text-editorial-darkInkMuted">한 번에 스캔할 개수</span>
-              <div className="flex items-center gap-1.5">
-                {[5, 10].map((size) => (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([5, 10, 20, 'all'] as AutoVerifyBatchSize[]).map((size) => (
                   <button
-                    key={size}
+                    key={String(size)}
                     type="button"
                     onClick={() => autoVerification.setBatchSize(size)}
                     className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
@@ -2080,7 +2124,7 @@ ${sentenceLines}
                         : 'bg-editorial-surface text-editorial-inkMuted hover:bg-editorial-surfaceMid dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted'
                     }`}
                   >
-                    {size}개
+                    {size === 'all' ? `전체 (${unverifiedWords.length}개)` : `${size}개`}
                   </button>
                 ))}
               </div>
@@ -2155,6 +2199,9 @@ ${sentenceLines}
           onRetryItem={autoVerification.retryItem}
           isBulkSaving={autoVerification.isBulkSaving}
           retryingWordId={autoVerification.retryingWordId}
+          scanProgress={autoVerification.scanProgress}
+          onStopScanning={autoVerification.stopScanning}
+          hasPersistedSession={autoVerification.hasPersistedSession}
         />
       )}
     </div>

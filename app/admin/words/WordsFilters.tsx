@@ -1,4 +1,5 @@
-import { FileText, RotateCcw, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { FileText, History, RotateCcw, Search, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
+import type { AutoVerifyBatchSize, SavedAutoVerifySessionSummary } from './hooks/useAutoVerification';
 import type { Language, SentenceSortOrder, VerificationFilter, Word } from './words.types';
 import { DIFFICULTY_OPTIONS, POS_OPTIONS, TARGET_DISTRACTOR_COUNT } from './words.constants';
 
@@ -21,11 +22,15 @@ interface WordsFiltersProps {
   sortOrder: SentenceSortOrder;
   onSortOrderChange: (value: SentenceSortOrder) => void;
   filteredWords: Word[];
-  autoVerifyBatchSize: number;
-  onAutoVerifyBatchSizeChange: (value: number) => void;
+  pendingAutoVerifyCount: number;
+  autoVerifyBatchSize: AutoVerifyBatchSize;
+  onAutoVerifyBatchSizeChange: (value: AutoVerifyBatchSize) => void;
   onStartAutoVerify: () => void;
   onOpenPromptEditor?: () => void;
   hasCustomPrompt?: boolean;
+  savedSessionSummary?: SavedAutoVerifySessionSummary | null;
+  onResumeSavedSession?: () => void;
+  onDiscardSavedSession?: () => void;
   autoVerifyDisabled: boolean;
   totalWordCount: number;
   onResetFilters: () => void;
@@ -183,11 +188,19 @@ export default function WordsFilters(props: WordsFiltersProps) {
               </label>
               <select
                 id="auto-verify-size"
-                value={props.autoVerifyBatchSize}
-                onChange={(event) => props.onAutoVerifyBatchSizeChange(Number(event.target.value))}
+                value={String(props.autoVerifyBatchSize)}
+                onChange={(event) => {
+                  const val = event.target.value;
+                  props.onAutoVerifyBatchSizeChange(
+                    val === 'all' ? 'all' : (Number(val) as AutoVerifyBatchSize)
+                  );
+                }}
                 className="rounded-md border border-editorial-border bg-editorial-surface px-2 py-1.5 font-mono text-xs font-semibold tabular-nums text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
               >
-                {[5, 10].map((size) => <option key={size} value={size}>{size}개</option>)}
+                <option value="5">5개</option>
+                <option value="10">10개</option>
+                <option value="20">20개</option>
+                <option value="all">전체 ({props.pendingAutoVerifyCount}개)</option>
               </select>
               <button
                 type="button"
@@ -218,6 +231,48 @@ export default function WordsFilters(props: WordsFiltersProps) {
             </div>
           </div>
         </div>
+
+        {props.savedSessionSummary && props.savedSessionSummary.unresolvedCount > 0 && (
+          <div className="mt-3 flex flex-col gap-2.5 rounded-lg border border-editorial-border bg-editorial-tertiaryBg/45 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/25">
+            <div className="flex items-center gap-2 text-xs font-sans text-editorial-ink dark:text-editorial-darkInk">
+              <History className="h-4 w-4 shrink-0 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk" />
+              <span>
+                저장된 자동 검수 세션 · 남은 미처리{' '}
+                <span className="font-mono font-semibold tabular-nums text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                  {props.savedSessionSummary.unresolvedCount} / {props.savedSessionSummary.totalCount}
+                </span>
+                건
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {props.onResumeSavedSession && (
+                <button
+                  type="button"
+                  onClick={props.onResumeSavedSession}
+                  disabled={props.autoVerifyDisabled}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-editorial-primary px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                >
+                  이어서 검수하기
+                </button>
+              )}
+              {props.onDiscardSavedSession && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (confirm('저장된 검수 세션을 삭제하시겠습니까? 이미 승인/저장한 단어는 유지됩니다.')) {
+                      props.onDiscardSavedSession?.();
+                    }
+                  }}
+                  disabled={props.autoVerifyDisabled}
+                  className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1.5 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  세션 삭제
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -10,6 +10,7 @@ export interface VocabWordEntry {
 
 export const DEFAULT_UNDERUSED_LIMIT = 60;
 export const DEFAULT_OVERUSED_LIMIT = 300;
+export const RECOMMENDED_JAPANESE_OVERUSED_MIN_COUNT = 8;
 
 export const VOCAB_LEVEL_BAND_OPTIONS: { value: VocabLevelBand; label: string }[] = [
   { value: 'all', label: '전체 난이도' },
@@ -18,7 +19,131 @@ export const VOCAB_LEVEL_BAND_OPTIONS: { value: VocabLevelBand; label: string }[
   { value: 'b2_plus', label: 'N2~N1' },
 ];
 
-export const FUNCTION_ONLY_POS = new Set(['det', 'prep', 'conj', 'pron']);
+export function mapBundleLevelToVocabBand(level: number | 'auto'): VocabLevelBand {
+  if (level === 'auto') return 'all';
+  if (level <= 2) return 'beginner_a1';
+  if (level <= 4) return 'a2_b1';
+  return 'b2_plus';
+}
+
+export const FUNCTION_ONLY_POS = new Set([
+  'det',
+  'prep',
+  'conj',
+  'pron',
+  'particle',
+  'auxiliary',
+  'interj',
+  'num',
+]);
+
+export const JAPANESE_CORE_SCAFFOLD_WORDS = new Set([
+  // Core / auxiliary / honorific verbs (including hiragana auxiliary variants)
+  'する',
+  'いる',
+  'ある',
+  'なる',
+  '言う',
+  'いう',
+  '思う',
+  'おもう',
+  '行く',
+  'いく',
+  '来る',
+  'くる',
+  '見る',
+  'みる',
+  'できる',
+  'くださる',
+  'くれる',
+  'もらう',
+  'あげる',
+  'おく',
+  '置く',
+  'しまう',
+  'いただく',
+  'いたす',
+  'いらっしゃる',
+  'おっしゃる',
+  'ござる',
+  '分かる',
+  'わかる',
+  '知る',
+  '使う',
+  '持つ',
+  'やる',
+  // Formal nouns & basic time/location/person frame nouns
+  'こと',
+  'もの',
+  'ところ',
+  '方',
+  'ため',
+  'よう',
+  'とき',
+  '時',
+  'わけ',
+  'はず',
+  'つもり',
+  '間',
+  'まま',
+  '人',
+  '私',
+  'わたし',
+  '自分',
+  '今',
+  '今日',
+  '明日',
+  '昨日',
+  '毎日',
+  '時間',
+  '日',
+  '年',
+  '月',
+  '分',
+  '回',
+  '中',
+  '前',
+  '後',
+  '上',
+  '下',
+  // Grammatical / structural adjectives
+  'いい',
+  'よい',
+  '良い',
+  'ない',
+  '無い',
+  'ほしい',
+  '欲しい',
+  '同じ',
+  '大丈夫',
+  // Core discourse / degree / connecting adverbs
+  'とても',
+  'ちょっと',
+  '少し',
+  'もう',
+  'まだ',
+  'よく',
+  'また',
+  'すぐ',
+  'もっと',
+  'ずっと',
+  'やはり',
+  'やっぱり',
+  '本当に',
+  'たぶん',
+  '多分',
+  'ぜひ',
+  'まず',
+  'いつも',
+  'あまり',
+  '全然',
+  // Fixed polite expressions (expr safety net)
+  'ください',
+  'お願いします',
+  'ありがとうございます',
+  'すみません',
+  'よろしくお願いします',
+]);
 
 const JAPANESE_CHAR_REGEX = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\u3400-\u4DBF々ヶ]/;
 const JAPANESE_STOPWORDS = new Set([
@@ -130,6 +255,7 @@ export function selectOverusedWordPool(
     .filter((entry) => {
       if (entry.sentenceCount < minSentenceCount) return false;
       if (isFunctionOnlyWord(entry.pos)) return false;
+      if (JAPANESE_CORE_SCAFFOLD_WORDS.has(entry.word.trim())) return false;
       return matchesLevelBand(entry.difficulty, options.levelBand);
     })
     .sort((a, b) => {
