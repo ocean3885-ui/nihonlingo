@@ -61,15 +61,14 @@ test('toWordJsonEntry preserves Japanese metadata fields and normalizes invalid 
     {
       word: ' 食べる ',
       reading: ' たべる ',
-      romaji: ' taberu ',
+      romaji: ' TABERU ',
       jlpt_level: 'n5',
-      kanji_info: { 食: { reading: 'しょく', meaning: '먹다' } },
-      pos: ['verb'],
-      meaning_ko: { verb: ['먹다'] },
+      kanji_info: { 食: { meaning_ko: '먹을 식', meaning_en: 'eat', onyomi: 'ショク', kunyomi: 'た.べる' } },
+      pos: ['Verb'],
+      meaning_ko: { verb: '먹다, 식사하다' },
       meaning_en: { verb: ['to eat'] },
-      difficulty: 2,
       conjugations: {
-        group: 'ichidan',
+        group: 'ICHIDAN',
         dictionary: '食べる',
         polite: '食べます',
         te: '食べて',
@@ -82,10 +81,12 @@ test('toWordJsonEntry preserves Japanese metadata fields and normalizes invalid 
   assert.equal(entry.reading, 'たべる');
   assert.equal(entry.romaji, 'taberu');
   assert.equal(entry.jlpt_level, 'N5');
-  assert.deepEqual(entry.kanji_info, { 食: { reading: 'しょく', meaning: '먹다' } });
+  assert.deepEqual(entry.kanji_info, {
+    食: { meaning_ko: '먹을 식', meaning_en: 'eat', onyomi: 'ショク', kunyomi: 'た.べる' },
+  });
   assert.equal(entry.difficulty, 2);
   assert.deepEqual(entry.pos, ['verb']);
-  assert.deepEqual(entry.meaning_ko, { verb: ['먹다'] });
+  assert.deepEqual(entry.meaning_ko, { verb: ['먹다', '식사하다'] });
   assert.deepEqual(entry.meaning_en, { verb: ['to eat'] });
   assert.deepEqual(entry.conjugations, {
     group: 'ichidan',
@@ -100,6 +101,7 @@ test('toWordJsonEntry preserves Japanese metadata fields and normalizes invalid 
   assert.equal(invalidEntry.reading, null);
   assert.equal(invalidEntry.romaji, null);
   assert.equal(invalidEntry.difficulty, undefined);
+  assert.deepEqual(invalidEntry.conjugations, {});
 });
 
 test('retains legacy Spanish exclusion rules and preserves mixed-case loanword text', () => {

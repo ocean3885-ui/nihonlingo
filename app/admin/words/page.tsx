@@ -2,7 +2,9 @@ import { redirect } from 'next/navigation';
 import { getAppUserFromServer, getDisplayLanguage } from '@/lib/auth/app-user';
 import { isSuperAdmin } from '@/lib/auth/super-admin';
 import { listLanguages } from '@/lib/supabase/services/languages';
+import { getAdminDraft } from '@/lib/supabase/services/admin-drafts';
 import { listWords } from '@/lib/supabase/services/words';
+import { AUTO_VERIFY_PROMPT_DRAFT_TYPE } from '@/lib/words/auto-verify';
 import WordsManager from './WordsManager';
 import type { Language, Word } from './words.types';
 import AdminSidebar from '../AdminSidebar';
@@ -23,7 +25,11 @@ export default async function WordsPage() {
     redirect('/');
   }
   
-  const sbLanguages = await listLanguages();
+  const [sbLanguages, sbWords, promptDraft] = await Promise.all([
+    listLanguages(),
+    listWords(),
+    getAdminDraft(user.id, AUTO_VERIFY_PROMPT_DRAFT_TYPE),
+  ]);
   const languages: Language[] = sbLanguages.map((language) => ({
     id: language.id,
     name_en: language.name_en ?? '',
@@ -32,16 +38,23 @@ export default async function WordsPage() {
   }));
 
   const languageMap = new Map(languages.map((l) => [l.code, l]));
-  const sbWords = await listWords();
   const words: Word[] = sbWords.map((word) => ({
     ...word,
     languages: languageMap.get(word.lang_code),
   }));
+  const initialCustomPrompt =
+    typeof promptDraft?.data?.prompt === 'string' && promptDraft.data.prompt.trim()
+      ? promptDraft.data.prompt
+      : null;
   
   return (
     <>
       <AdminSidebar userEmail={user.email ?? ''} language={lang} />
-      <WordsManager initialWords={words} languages={languages} />
+      <WordsManager
+        initialWords={words}
+        languages={languages}
+        initialCustomPrompt={initialCustomPrompt}
+      />
     </>
   );
 }

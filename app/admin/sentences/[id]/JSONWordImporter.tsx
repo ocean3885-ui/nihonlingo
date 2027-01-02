@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { FileJson, Loader2, Check, AlertCircle, Copy } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { importWordsFromJson } from '@/lib/supabase/services/sentences';
+import { PROMPT_POS_LIST } from '@/lib/words/pos';
 
 interface JSONWordImporterProps {
   sentenceId: number;
@@ -34,10 +35,9 @@ export default function JSONWordImporter({ sentenceId, sentenceText, langCode }:
       "reading": "히라가나/가타카나 읽기 (예: たべる)",
       "romaji": "로마자 표기 (예: taberu)",
       "jlpt_level": "N5" | "N4" | "N3" | "N2" | "N1" | null,
-      "pos": ["noun", "verb", "adj", "adv", "prep", "pron", "det", "conj", "num", "interj 중 해당하는 것들"],
+      "pos": [${PROMPT_POS_LIST} 중 해당하는 것들],
       "meaning_ko": { "품사": "한국어 뜻" },
       "meaning_en": { "품사": "영어 뜻" },
-      "gender": null,
       "conjugations": {
         "group": "godan" | "ichidan" | "irregular" | "i-adj" | "na-adj",
         "dictionary": "사전형",
@@ -50,8 +50,7 @@ export default function JSONWordImporter({ sentenceId, sentenceText, langCode }:
         "volitional": "의지형",
         "passive": "수동형",
         "causative": "사역형"
-      },
-      "declensions": {}
+      }
     }
   }
 }
@@ -59,9 +58,8 @@ export default function JSONWordImporter({ sentenceId, sentenceText, langCode }:
 ### [지침]
 1. 조사(は, が, を, に, で, の, と, も 등), 정중 조동사(です, ます), 사람 이름처럼 단독 학습 가치가 낮은 항목은 제외하세요.
 2. 동사·형용사인 경우에만 conjugations를 채우고, 그 외 품사는 빈 객체({})로 비워두세요.
-3. gender는 항상 null, declensions는 항상 빈 객체({})로 작성하세요.
-4. meaning_ko와 meaning_en은 pos 배열에 기입한 모든 품사를 키값으로 삼아 각각의 뜻을 기입하세요.
-5. 오직 JSON 코드 블록(\`\`\`json \`\`\` 또는 순수 JSON 텍스트)만 반환하고, 다른 서론이나 설명은 일절 포함하지 마세요.`;
+3. meaning_ko와 meaning_en은 pos 배열에 기입한 모든 품사를 키값으로 삼아 각각의 뜻을 기입하세요.
+4. 오직 JSON 코드 블록(\`\`\`json \`\`\` 또는 순수 JSON 텍스트)만 반환하고, 다른 서론이나 설명은 일절 포함하지 마세요.`;
 
     try {
       await navigator.clipboard.writeText(promptText);

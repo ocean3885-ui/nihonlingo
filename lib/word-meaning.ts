@@ -1,3 +1,5 @@
+import { getPosKeyCandidates } from '@/lib/words/pos';
+
 export function formatWordMeaning(value: unknown): string | null {
   const meanings = collectMeaningStrings(value);
   return meanings.length > 0 ? Array.from(new Set(meanings)).join(', ') : null;
@@ -22,25 +24,6 @@ export function formatWordMeaningByPos(value: unknown, posValues: unknown[]): st
   }
 
   return null;
-}
-
-function getPosKeyCandidates(value: unknown): string[] {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (!normalized) return [];
-
-  const aliases: Record<string, string[]> = {
-    adjective: ['adj'],
-    adverb: ['adv'],
-    determiner: ['det'],
-    conjunction: ['conj'],
-    interjection: ['interj'],
-    numeral: ['num'],
-    number: ['num'],
-    preposition: ['prep'],
-    pronoun: ['pron'],
-  };
-
-  return Array.from(new Set([normalized, ...(aliases[normalized] || [])]));
 }
 
 function collectMeaningStrings(value: unknown): string[] {

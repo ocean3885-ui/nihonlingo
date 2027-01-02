@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAppUserFromRequest } from '@/lib/auth/app-user';
 import { isSuperAdmin } from '@/lib/auth/super-admin';
-import { generateWordInfoDeepseek, normalizeWordGenerationProvider } from '@/lib/generator';
+import {
+  generateWordInfoDeepseek,
+  getDefaultWordGenerationProvider,
+  normalizeWordGenerationProvider,
+} from '@/lib/generator';
 import { getWordById, getWordWithSentences, updateWord } from '@/lib/supabase/services/words';
 import {
   normalizeAutoVerifyConjugations,
@@ -34,17 +38,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: '단어를 찾을 수 없습니다.' }, { status: 404 });
     }
 
-    const firstSentenceRow = Array.isArray(existingWord.sentences)
-      ? existingWord.sentences.find(
+    const sentenceRows = Array.isArray(existingWord.sentences)
+      ? existingWord.sentences.filter(
           (row: any) => typeof row?.sentence === 'string' && row.sentence.trim().length > 0
         )
-      : null;
+      : [];
+    const uniqueSentences = Array.from(
+      new Set<string>(sentenceRows.map((row: any) => row.sentence.trim()))
+    ).slice(0, 3);
+    const firstSentenceRow = sentenceRows[0] ?? null;
 
     const context = {
-      ...(firstSentenceRow
+      ...(uniqueSentences.length > 0
         ? {
-            sentence: firstSentenceRow.sentence.trim(),
-            ...(typeof firstSentenceRow.used_as === 'string' && firstSentenceRow.used_as.trim()
+            sentence: uniqueSentences[0],
+            sentences: uniqueSentences,
+            ...(typeof firstSentenceRow?.used_as === 'string' && firstSentenceRow.used_as.trim()
               ? { surface: firstSentenceRow.used_as.trim() }
               : {}),
           }
@@ -54,12 +63,9 @@ export async function POST(request: NextRequest) {
         : {}),
     };
 
-    const fallbackProvider = process.env.OPENAI_API_KEY
-      ? 'chatgpt'
-      : process.env.GEMINI_API_KEY
-        ? 'gemini'
-        : 'deepseek';
-    const provider = normalizeWordGenerationProvider(modelProvider ?? fallbackProvider);
+    const provider = normalizeWordGenerationProvider(
+      modelProvider ?? getDefaultWordGenerationProvider()
+    );
 
     const wordInfo = await generateWordInfoDeepseek(existingWord.word, context, provider);
     if (wordInfo.error) {

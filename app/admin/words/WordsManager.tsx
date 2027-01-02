@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { FileText } from 'lucide-react';
+import { DEFAULT_AUTO_VERIFY_PROMPT_TEMPLATE } from '@/lib/words/auto-verify';
+import AutoVerifyPromptModal from './AutoVerifyPromptModal';
 import AutoVerifyWizard from './AutoVerifyWizard';
 import WordCard from './WordCard';
 import WordsFilters from './WordsFilters';
@@ -13,9 +16,14 @@ import { getCanonicalPOS, getMeaningDisplay } from './words.utils';
 interface WordsManagerProps {
   initialWords: Word[];
   languages: Language[];
+  initialCustomPrompt?: string | null;
 }
 
-export default function WordsManager({ initialWords, languages }: WordsManagerProps) {
+export default function WordsManager({
+  initialWords,
+  languages,
+  initialCustomPrompt = null,
+}: WordsManagerProps) {
   const [words, setWords] = useState<Word[]>(initialWords);
   const [deletingWordId, setDeletingWordId] = useState<number | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -29,6 +37,8 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
   const [currentPage, setCurrentPage] = useState(1);
   const [isAutoVerifyModelModalOpen, setIsAutoVerifyModelModalOpen] = useState(false);
   const [autoVerifyModelProvider, setAutoVerifyModelProvider] = useState<AutoVerifyModelProvider>('chatgpt');
+  const [customPrompt, setCustomPrompt] = useState<string | null>(initialCustomPrompt);
+  const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 
   const filteredWords = words.filter((word) => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -168,6 +178,8 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
           autoVerifyBatchSize={autoVerification.batchSize}
           onAutoVerifyBatchSizeChange={autoVerification.setBatchSize}
           onStartAutoVerify={() => setIsAutoVerifyModelModalOpen(true)}
+          onOpenPromptEditor={() => setIsPromptModalOpen(true)}
+          hasCustomPrompt={Boolean(customPrompt)}
           autoVerifyDisabled={autoVerification.isSaving || autoVerification.isScanning}
           totalWordCount={words.length}
           onResetFilters={() => {
@@ -253,17 +265,34 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
       {isAutoVerifyModelModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/50 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-lg border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
-            <div className="mb-4">
-              <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">자동 검수 모델 선택</h3>
-              <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                {hasActiveFilters ? '현재 필터 결과 중 ' : ''}검수 대기 단어{' '}
-                <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{autoVerifyRequestSize}</span>개를 선택한 모델로 스캔합니다.
-              </p>
-              {hasActiveFilters && (
-                <p className="mt-1 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                  필터 적용됨 · 미검수 대상 <span className="font-mono tabular-nums">{pendingAutoVerifyWords.length}</span>개 중 최대 <span className="font-mono tabular-nums">{autoVerification.batchSize}</span>개
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">자동 검수 모델 선택</h3>
+                <p className="mt-1 font-sans text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                  {hasActiveFilters ? '현재 필터 결과 중 ' : ''}검수 대기 단어{' '}
+                  <span className="font-mono font-semibold tabular-nums text-editorial-ink dark:text-editorial-darkInk">{autoVerifyRequestSize}</span>개를 선택한 모델로 스캔합니다.
                 </p>
-              )}
+                {hasActiveFilters && (
+                  <p className="mt-1 font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                    필터 적용됨 · 미검수 대상 <span className="font-mono tabular-nums">{pendingAutoVerifyWords.length}</span>개 중 최대 <span className="font-mono tabular-nums">{autoVerification.batchSize}</span>개
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsPromptModalOpen(true)}
+                title={customPrompt ? '자동 검수 프롬프트 확인/수정 (커스텀 적용 중)' : '자동 검수 프롬프트 확인/수정'}
+                aria-label="자동 검수 프롬프트 확인/수정"
+                className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-editorial-border bg-editorial-surfaceLow text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {customPrompt && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-editorial-primary ring-2 ring-editorial-surface dark:bg-editorial-darkPrimary dark:ring-editorial-darkSurface"
+                  />
+                )}
+              </button>
             </div>
 
             <div className="space-y-2">
@@ -305,7 +334,7 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
                 type="button"
                 onClick={() => {
                   setIsAutoVerifyModelModalOpen(false);
-                  void autoVerification.start(autoVerifyModelProvider);
+                  void autoVerification.start(autoVerifyModelProvider, customPrompt);
                 }}
                 disabled={autoVerifyRequestSize === 0 || autoVerification.isScanning}
                 className="rounded-full bg-editorial-primary px-5 py-2 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
@@ -327,8 +356,21 @@ export default function WordsManager({ initialWords, languages }: WordsManagerPr
           setCurrentWizardIndex={autoVerification.setCurrentIndex}
           handleWizardAction={autoVerification.applyAction}
           loading={autoVerification.isSaving}
+          decisionsByWordId={autoVerification.decisionsByWordId}
+          onBulkApproveSafe={autoVerification.bulkApproveSafe}
+          onRetryItem={autoVerification.retryItem}
+          isBulkSaving={autoVerification.isBulkSaving}
+          retryingWordId={autoVerification.retryingWordId}
         />
       )}
+
+      <AutoVerifyPromptModal
+        isOpen={isPromptModalOpen}
+        onClose={() => setIsPromptModalOpen(false)}
+        defaultPrompt={DEFAULT_AUTO_VERIFY_PROMPT_TEMPLATE}
+        customPrompt={customPrompt}
+        onSaved={(nextCustomPrompt) => setCustomPrompt(nextCustomPrompt)}
+      />
     </div>
   );
 }

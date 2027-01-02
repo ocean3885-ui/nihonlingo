@@ -7,6 +7,7 @@ import { JapaneseText } from '@/components/japanese/JapaneseText';
 import { extractJapaneseConjugationRows } from '@/lib/japanese/text';
 import type { SentenceMappedWord, WordUsageDetail } from '@/lib/supabase/services/word-sentence-map';
 import { getPublicUrl } from '@/lib/utils';
+import { formatPosLabel } from '@/lib/words/pos';
 
 export type DisplayLanguage = 'ko' | 'en';
 
@@ -131,7 +132,9 @@ export function WordInfoSheet({
             {reading && reading !== selectedWord.word && (
               <InfoRow label={language === 'en' ? 'Reading' : '읽기'} value={reading} />
             )}
-            {selectedWord.pos.length > 0 && <InfoRow label={copy.pos} value={selectedWord.pos.join(', ')} />}
+            {selectedWord.pos.length > 0 && (
+              <InfoRow label={copy.pos} value={selectedWord.pos.map((p) => formatPosLabel(p, language)).join(', ')} />
+            )}
           </div>
 
           {conjugationInfo.rows.length > 0 && (

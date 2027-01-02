@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { PROMPT_POS_LIST, normalizePosList } from '@/lib/words/pos';
 
 const OPENAI_RESPONSES_API_URL = 'https://api.openai.com/v1/responses';
 const OPENAI_MODEL = process.env.CHATGPT_MODEL || 'gpt-5.4-mini';
@@ -10,6 +11,12 @@ export type WordGenerationProvider = 'deepseek' | 'chatgpt' | 'gemini';
 
 export function normalizeWordGenerationProvider(value: unknown): WordGenerationProvider {
   return value === 'chatgpt' || value === 'gemini' ? value : 'deepseek';
+}
+
+export function getDefaultWordGenerationProvider(): WordGenerationProvider {
+  if (process.env.OPENAI_API_KEY) return 'chatgpt';
+  if (process.env.GEMINI_API_KEY) return 'gemini';
+  return 'deepseek';
 }
 
 /**
@@ -52,36 +59,12 @@ export interface WordInfoGenerationContext {
   surface?: string;
   expectedPos?: string[];
   sentence?: string;
+  sentences?: string[];
 }
 
 export interface WordInfoGenerationRequest {
   lemma: string;
   context?: WordInfoGenerationContext;
-}
-
-function normalizePosValues(values: unknown[]) {
-  const aliases: Record<string, string> = {
-    adjective: 'adj',
-    adjetivo: 'adj',
-    noun: 'noun',
-    sustantivo: 'noun',
-    nombre: 'noun',
-    verb: 'verb',
-    verbo: 'verb',
-    adverb: 'adv',
-    adverbio: 'adv',
-    number: 'num',
-    numeral: 'num',
-    num: 'num',
-    particle: 'particle',
-    part: 'particle',
-    auxiliary: 'auxiliary',
-    aux: 'auxiliary',
-  };
-
-  return values
-    .map(pos => aliases[String(pos).toLowerCase().trim()] || String(pos).toLowerCase().trim())
-    .filter(Boolean);
 }
 
 function inferExpectedPosFromSurface(_lemma: string, _surface?: string): string[] {
@@ -447,13 +430,23 @@ export async function generateWordInfoDeepseek(
   provider: WordGenerationProvider = 'deepseek'
 ): Promise<WordInfo> {
   const surface = context.surface?.trim();
+  const contextSentences = Array.from(
+    new Set(
+      [
+        ...(Array.isArray(context.sentences) ? context.sentences : []),
+        ...(context.sentence ? [context.sentence] : []),
+      ]
+        .map((s) => String(s || '').trim())
+        .filter(Boolean)
+    )
+  ).slice(0, 3);
   const expectedPos = Array.from(new Set([
-    ...(Array.isArray(context.expectedPos) ? normalizePosValues(context.expectedPos) : []),
+    ...(Array.isArray(context.expectedPos) ? normalizePosList(context.expectedPos) : []),
     ...inferExpectedPosFromSurface(word, surface),
   ]));
   const prompt = `
 당신은 일본어 교육 전문가입니다. 단어 '${word}'에 대한 사전 데이터를 JSON으로 생성하세요.
-${context.sentence ? `문장 문맥(sentence): '${context.sentence}'` : ''}
+${contextSentences.length > 0 ? `문장 문맥(sentences): ${JSON.stringify(contextSentences)}` : ''}
 ${surface ? `문장에 실제 나온 형태(surface): '${surface}'` : ''}
 ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.stringify(expectedPos)}` : ''}
 
@@ -486,11 +479,11 @@ ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.string
 }
 
 ### [지침]
-1. 문장 문맥(sentence)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
+1. 문장 문맥(sentences)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
 2. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
 3. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
-4. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
-5. pos 값은 반드시 다음 중 하나 이상만 사용하세요: "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj", "particle", "auxiliary". 조사는 "particle", 조동사는 "auxiliary", 수사는 "num"을 사용하세요.
+4. meaning_ko와 meaning_en은 품사별 핵심 뜻 1~3개를 배열로 간결하게 작성하고, 원어(일본어) 및 불필요한 괄호 설명은 제거하세요.
+5. pos 값은 반드시 다음 중 하나 이상만 사용하세요: ${PROMPT_POS_LIST}. 조사는 "particle", 조동사는 "auxiliary", 관용 표현/인사구는 "expr", 수사는 "num"을 사용하세요.
 6. expectedPos는 문장 속 쓰임에 대한 참고 정보입니다. 자연스러운 경우 pos 배열 앞쪽에 배치하고, 주요 품사가 여러 개면 함께 포함하세요.
 7. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
 8. conjugations 규칙:
@@ -499,7 +492,7 @@ ${expectedPos.length > 0 ? `문장 내 품사 후보(expectedPos): ${JSON.string
    - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
 9. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "meaning_en", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
 10. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
-11. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
+11. difficulty는 jlpt_level과 반드시 일치시키세요(jlpt_level이 null이면 1: 입문, N5=2, N4=3, N3=4, N2=5, N1=6).
 12. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
@@ -544,15 +537,26 @@ export async function generateWordInfosDeepseek(
       const normalizedLemma = lemma.trim();
       const surface = context.surface?.trim();
       const expectedPos = Array.from(new Set([
-        ...(Array.isArray(context.expectedPos) ? normalizePosValues(context.expectedPos) : []),
+        ...(Array.isArray(context.expectedPos) ? normalizePosList(context.expectedPos) : []),
         ...inferExpectedPosFromSurface(normalizedLemma, surface),
       ]));
+
+      const contextSentences = Array.from(
+        new Set(
+          [
+            ...(Array.isArray(context.sentences) ? context.sentences : []),
+            ...(context.sentence ? [context.sentence] : []),
+          ]
+            .map((s) => String(s || '').trim())
+            .filter(Boolean)
+        )
+      ).slice(0, 3);
 
       return {
         lemma: normalizedLemma,
         surface: surface || undefined,
         expectedPos,
-        sentence: context.sentence || undefined,
+        sentences: contextSentences.length > 0 ? contextSentences : undefined,
       };
     })
     .filter(request => request.lemma);
@@ -602,11 +606,11 @@ ${JSON.stringify(normalizedRequests, null, 2)}
 
 ### [지침]
 1. 입력의 모든 lemma에 대해 결과를 하나씩 반환하고 lemma 값은 입력값을 그대로 사용하세요.
-2. 문장 문맥(sentence)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
+2. 문장 문맥(sentences)이 주어지면 동형이의어(예: 開く あく/ひらく, 辛い からい/つらい, 行く/行う 등)는 반드시 해당 문맥에 맞는 reading·romaji·뜻으로 판별하세요.
 3. reading은 한자·괄호·부가 설명 없이 순수 히라가나 또는 가타카나로만 작성하세요.
 4. romaji는 소문자 헵번식 로마자로 작성하세요(예: taberu, koohii, kaigi).
-5. meaning_ko에는 순수 한국어 뜻만, meaning_en에는 순수 영어 뜻만 작성하세요(원본 일본어 포함 금지).
-6. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj", "particle", "auxiliary" 중 하나 이상만 사용하세요. 조사는 "particle", 조동사는 "auxiliary", 수사는 "num"을 사용하세요.
+5. meaning_ko와 meaning_en은 품사별 핵심 뜻 1~3개를 배열로 간결하게 작성하고, 원어(일본어) 및 불필요한 괄호 설명은 제거하세요.
+6. pos 값은 ${PROMPT_POS_LIST} 중 하나 이상만 사용하세요. 조사는 "particle", 조동사는 "auxiliary", 관용 표현/인사구는 "expr", 수사는 "num"을 사용하세요.
 7. expectedPos는 문장 속 쓰임에 대한 참고 정보이며 자연스러운 경우 pos 배열 앞쪽에 배치하세요.
 8. meaning_ko와 meaning_en은 pos 배열의 각 품사를 키로 빠짐없이 작성하세요.
 9. conjugations 규칙:
@@ -615,7 +619,7 @@ ${JSON.stringify(normalizedRequests, null, 2)}
    - 그 외 품사(명사·부사 등): 빈 객체 {}로 반환하세요.
 10. kanji_info는 단어에 한자가 포함된 경우 각 한자 1자씩 { "meaning_ko", "meaning_en", "onyomi", "kunyomi" }로 작성하고, 가나/외래어만 있으면 빈 객체 {}로 반환하세요.
 11. jlpt_level은 "N5", "N4", "N3", "N2", "N1" 중 하나(해당 없으면 null)로 작성하세요.
-12. difficulty는 JLPT 기준 정수(1: 입문, 2: N5, 3: N4, 4: N3, 5: N2, 6: N1)로 작성하세요.
+12. difficulty는 jlpt_level과 반드시 일치시키세요(jlpt_level이 null이면 1: 입문, N5=2, N4=3, N3=4, N2=5, N1=6).
 13. 인사말이나 설명 없이 JSON만 반환하세요.
 `;
 
@@ -687,8 +691,8 @@ ${JSON.stringify(items, null, 2)}
 1. 동사는 사전형(辞書形)으로 작성하세요. 예: 飲みます -> 飲む, 食べて -> 食べる.
 2. 형용사는 기본형으로 작성하세요. 예: おいしかったです -> おいしい, 静かな -> 静か.
 3. 고유한 의미를 형성하는 복합 명사/관용 표현(예: お願いします, 気をつける)은 하나의 lemma로 추출하세요.
-4. 조사(は, が, を, に, で, の, と, も 등), 정중 조동사(です, ます), 사람 이름처럼 단독 학습 가치가 낮은 항목은 excludedWords에 넣으세요.
-5. pos 값은 "noun", "verb", "adj", "adv", "prep", "conj", "pron", "det", "num", "interj" 중에서 고르세요. 수사는 "num"을 사용하세요.
+4. 기본 단독 조사(は, が, を, に, で, の, と, も 등), 정중 조동사(です, ます), 사람 이름처럼 단독 학습 가치가 낮은 항목은 excludedWords에 넣으세요. 단, 문법 표현으로서 학습 가치가 있는 복합 조사/문법 조동사(예: について, ために, たい)나 관용 표현(예: お願いします, 気をつける)은 "particle", "auxiliary", "expr" 품사로 추출할 수 있습니다.
+5. pos 값은 ${PROMPT_POS_LIST} 중에서 고르세요. 조사는 "particle", 조동사는 "auxiliary", 관용 표현/인사구는 "expr", 수사는 "num"을 사용하세요.
 6. 중복 lemma는 같은 문장 안에서 한 번만 포함하되 surface는 대표 사용형을 유지하세요.
 7. 인사말이나 설명 없이 JSON만 반환하세요.
 `;

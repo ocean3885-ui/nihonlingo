@@ -16,19 +16,10 @@ import JSONWordImporter from './JSONWordImporter';
 import TTSRegenerator from '@/components/admin/TTSRegenerator';
 import { ACTIVE_LANGUAGE, formatDate, getPublicUrl } from '@/lib/utils';
 import { JapaneseText } from '@/components/japanese/JapaneseText';
-
-const POS_MAP: Record<string, string> = {
-  'noun': '명사', 'verb': '동사', 'adjective': '형용사', 'adverb': '부사',
-  'pronoun': '대명사', 'preposition': '전치사', 'conjunction': '접속사',
-  'interjection': '감탄사', 'article': '관사', 'determiner': '한정사',
-  'numeral': '수사', 'particle': '조사', 'auxiliary': '조동사',
-  'adj': '형용사', 'adv': '부사', 'n': '명사', 'v': '동사',
-  'prep': '전치사', 'pron': '대명사', 'conj': '접속사', 'det': '한정사',
-  'adp': '전치사', 'aux': '조동사', 'part': '조사', 'propn': '고유명사',
-};
+import { formatPosLabel } from '@/lib/words/pos';
 
 function formatPOS(pos: string): string {
-  return POS_MAP[pos.toLowerCase()] || pos;
+  return formatPosLabel(pos, 'ko');
 }
 
 function getMeaningDisplay(meaning: any): string {

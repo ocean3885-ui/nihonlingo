@@ -2150,6 +2150,11 @@ ${sentenceLines}
           setCurrentWizardIndex={autoVerification.setCurrentIndex}
           handleWizardAction={autoVerification.applyAction}
           loading={autoVerification.isSaving}
+          decisionsByWordId={autoVerification.decisionsByWordId}
+          onBulkApproveSafe={autoVerification.bulkApproveSafe}
+          onRetryItem={autoVerification.retryItem}
+          isBulkSaving={autoVerification.isBulkSaving}
+          retryingWordId={autoVerification.retryingWordId}
         />
       )}
     </div>

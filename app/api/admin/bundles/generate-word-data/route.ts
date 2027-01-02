@@ -5,6 +5,7 @@ import {
   generateSentenceWordCandidatesDeepseek,
   generateWordInfoDeepseek,
   generateWordInfosDeepseek,
+  getDefaultWordGenerationProvider,
   normalizeWordGenerationProvider,
   SentenceWordExtractionResult,
   WordGenerationProvider,
@@ -118,7 +119,9 @@ export async function POST(request: NextRequest) {
     const langCode = typeof body.langCode === 'string' && body.langCode.trim()
       ? body.langCode.trim()
       : 'ja';
-    const modelProvider = normalizeWordGenerationProvider(body.modelProvider);
+    const modelProvider = normalizeWordGenerationProvider(
+      body.modelProvider ?? getDefaultWordGenerationProvider()
+    );
 
     const validItems = items
       .map((item) => ({
@@ -192,7 +195,10 @@ export async function POST(request: NextRequest) {
       extractionResults.map(result => [result.index, result])
     );
     const lemmaByKey = new Map<string, string>();
-    const generationContextByLemmaKey = new Map<string, { surface?: string; expectedPos?: string[]; sentence?: string }>();
+    const generationContextByLemmaKey = new Map<
+      string,
+      { surface?: string; expectedPos?: string[]; sentence?: string; sentences: string[] }
+    >();
 
     for (const result of extractionResults) {
       const sentenceText = sentenceByIndex.get(result.index) || undefined;
@@ -203,12 +209,20 @@ export async function POST(request: NextRequest) {
           if (!lemmaByKey.has(lemmaKey)) {
             lemmaByKey.set(lemmaKey, lemma);
           }
-          if (!generationContextByLemmaKey.has(lemmaKey)) {
+          const existingContext = generationContextByLemmaKey.get(lemmaKey);
+          if (!existingContext) {
             generationContextByLemmaKey.set(lemmaKey, {
               surface: word.surface,
               expectedPos: word.pos,
               sentence: sentenceText,
+              sentences: sentenceText ? [sentenceText] : [],
             });
+          } else if (
+            sentenceText &&
+            existingContext.sentences.length < 3 &&
+            !existingContext.sentences.includes(sentenceText)
+          ) {
+            existingContext.sentences.push(sentenceText);
           }
         }
       }

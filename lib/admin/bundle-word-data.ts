@@ -1,4 +1,12 @@
 import type { SentenceWordExtractionResult } from '@/lib/generator';
+import {
+  deriveDifficultyFromJlpt,
+  normalizeAutoVerifyConjugations,
+  normalizeJlptLevel,
+  normalizeKanjiInfo,
+  normalizeMeaningRecord,
+  normalizePosList,
+} from '@/lib/words/auto-verify';
 
 export type JlptLevel = 'N5' | 'N4' | 'N3' | 'N2' | 'N1';
 
@@ -12,10 +20,8 @@ export type WordJsonEntry = {
   meaning_ko: Record<string, unknown>;
   meaning_en: Record<string, unknown>;
   difficulty?: number;
-  conjugations: Record<string, unknown> | null;
+  conjugations: Record<string, unknown>;
 };
-
-const VALID_JLPT_LEVELS = new Set<JlptLevel>(['N5', 'N4', 'N3', 'N2', 'N1']);
 
 const JAPANESE_EXCLUDED_LEMMAS = new Set([
   'は', 'が', 'を', 'に', 'で', 'と', 'の', 'も', 'へ', 'や',
@@ -149,18 +155,39 @@ export function filterExcludedCandidates(
   };
 }
 
-function normalizeJlptLevel(value: unknown): JlptLevel | null {
-  if (typeof value !== 'string') return null;
-  const upper = value.trim().toUpperCase() as JlptLevel;
-  return VALID_JLPT_LEVELS.has(upper) ? upper : null;
-}
-
 export function toWordJsonEntry(wordInfo: Record<string, any> | null | undefined, fallbackLemma: string): WordJsonEntry {
-  const rawDifficulty = Number(wordInfo?.difficulty);
-  const difficulty =
-    Number.isFinite(rawDifficulty) && rawDifficulty > 0
-      ? Math.max(1, Math.min(6, Math.round(rawDifficulty)))
-      : undefined;
+  const jlptLevel = normalizeJlptLevel(wordInfo?.jlpt_level) as JlptLevel | null;
+  const difficulty = deriveDifficultyFromJlpt(jlptLevel, wordInfo?.difficulty);
+  const pos = Array.isArray(wordInfo?.pos)
+    ? (() => {
+        const normalized = normalizePosList(wordInfo.pos);
+        if (normalized.length > 0) return normalized;
+        return wordInfo.pos.map((item: unknown) => String(item || '').trim()).filter(Boolean);
+      })()
+    : [];
+
+  const normalizedMeaningKo = normalizeMeaningRecord(wordInfo?.meaning_ko, pos);
+  const normalizedMeaningEn = normalizeMeaningRecord(wordInfo?.meaning_en, pos);
+  const meaning_ko = Object.keys(normalizedMeaningKo).length > 0
+    ? normalizedMeaningKo
+    : (isPlainObject(wordInfo?.meaning_ko) ? wordInfo.meaning_ko : {});
+  const meaning_en = Object.keys(normalizedMeaningEn).length > 0
+    ? normalizedMeaningEn
+    : (isPlainObject(wordInfo?.meaning_en) ? wordInfo.meaning_en : {});
+
+  let kanji_info: Record<string, unknown> = {};
+  try {
+    kanji_info = normalizeKanjiInfo(wordInfo?.kanji_info, 'kanji_info');
+  } catch {
+    kanji_info = {};
+  }
+
+  let conjugations: Record<string, unknown> = {};
+  try {
+    conjugations = normalizeAutoVerifyConjugations(wordInfo?.conjugations, 'conjugations', 'ja');
+  } catch {
+    conjugations = {};
+  }
 
   const entry: WordJsonEntry = {
     word: normalizeWordText(wordInfo?.word || fallbackLemma),
@@ -168,14 +195,14 @@ export function toWordJsonEntry(wordInfo: Record<string, any> | null | undefined
       ? wordInfo.reading.trim()
       : null,
     romaji: typeof wordInfo?.romaji === 'string' && wordInfo.romaji.trim()
-      ? wordInfo.romaji.trim()
+      ? wordInfo.romaji.trim().toLowerCase()
       : null,
-    jlpt_level: normalizeJlptLevel(wordInfo?.jlpt_level),
-    kanji_info: isPlainObject(wordInfo?.kanji_info) ? wordInfo.kanji_info : {},
-    pos: Array.isArray(wordInfo?.pos) ? wordInfo.pos : [],
-    meaning_ko: isPlainObject(wordInfo?.meaning_ko) ? wordInfo.meaning_ko : {},
-    meaning_en: isPlainObject(wordInfo?.meaning_en) ? wordInfo.meaning_en : {},
-    conjugations: isPlainObject(wordInfo?.conjugations) ? wordInfo.conjugations : null,
+    jlpt_level: jlptLevel,
+    kanji_info,
+    pos,
+    meaning_ko,
+    meaning_en,
+    conjugations,
   };
 
   if (difficulty !== undefined) {

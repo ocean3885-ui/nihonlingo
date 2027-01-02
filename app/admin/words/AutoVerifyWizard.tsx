@@ -1,7 +1,30 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { X, Sparkles, AlertTriangle, CheckCircle2, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  X,
+  Sparkles,
+  AlertTriangle,
+  CheckCircle2,
+  Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  RotateCw,
+  CheckCheck,
+  Check,
+  Layers,
+} from 'lucide-react';
+import {
+  classifyAutoVerifyResult,
+  getWordBodyFieldChanges,
+  isAutoVerifySafeCategory,
+  normalizeGrammarValue,
+  normalizeMeaningMap,
+  normalizeOptionalText,
+} from '@/lib/words/auto-verify';
+import type { AutoVerifyReviewCategory } from '@/lib/words/auto-verify';
 import { formatDifficulty, formatPOS } from './words.utils';
 
 interface DistractorData {
@@ -44,11 +67,14 @@ interface WordData {
 export interface AutoVerifyResult {
   id: number;
   status: 'valid' | 'corrected' | 'flagged';
+  review_category?: AutoVerifyReviewCategory;
   reason: string;
   context_sentences?: ContextSentence[];
   original_data: WordData;
   corrected_data: WordData | null;
 }
+
+type WizardDecisionAction = 'approve' | 'reapprove' | 'confirm' | 'reject' | 'incomplete' | 'hold';
 
 interface AutoVerifyWizardProps {
   isOpen: boolean;
@@ -58,10 +84,15 @@ interface AutoVerifyWizardProps {
   currentWizardIndex: number;
   setCurrentWizardIndex: React.Dispatch<React.SetStateAction<number>>;
   handleWizardAction: (
-    action: 'approve' | 'reapprove' | 'confirm' | 'reject' | 'incomplete' | 'hold',
+    action: WizardDecisionAction,
     selectedCorrection?: WordData
   ) => Promise<void>;
   loading: boolean;
+  decisionsByWordId?: Record<number, WizardDecisionAction>;
+  onBulkApproveSafe?: () => Promise<void>;
+  onRetryItem?: (wordId: number) => Promise<void>;
+  isBulkSaving?: boolean;
+  retryingWordId?: number | null;
 }
 
 type ChangeSelection = {
@@ -120,70 +151,59 @@ function formatDiffValue(path: string, value: string): string {
   return value;
 }
 
-function normalizeMeaningMap(meaning: unknown): Record<string, string[]> {
-  if (!meaning) return {};
+const DECISION_LABELS: Record<WizardDecisionAction, string> = {
+  approve: '승인완료',
+  reapprove: '승인재검수',
+  confirm: '확인됨',
+  reject: '반려완료',
+  incomplete: '미완료',
+  hold: '보류',
+};
 
-  if (typeof meaning === 'string') {
-    try {
-      return normalizeMeaningMap(JSON.parse(meaning));
-    } catch {
-      return { meaning: [meaning] };
-    }
+const CATEGORY_META: Record<
+  AutoVerifyReviewCategory,
+  {
+    label: string;
+    dotClass: string;
+    pillClass: string;
   }
+> = {
+  valid: {
+    label: '이상 없음',
+    dotClass: 'bg-emerald-500',
+    pillClass:
+      'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+  },
+  distractors_only: {
+    label: '오답만 추가',
+    dotClass: 'bg-editorial-tertiaryInk dark:bg-editorial-darkTertiaryInk',
+    pillClass:
+      'border-editorial-border bg-editorial-tertiaryBg text-editorial-tertiaryInk dark:border-editorial-darkBorder dark:bg-editorial-darkTertiaryBg/60 dark:text-editorial-darkTertiaryInk',
+  },
+  word_corrected: {
+    label: '본체 교정',
+    dotClass: 'bg-amber-500',
+    pillClass:
+      'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300',
+  },
+  flagged: {
+    label: '주의 요망',
+    dotClass: 'bg-red-500',
+    pillClass:
+      'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300',
+  },
+};
 
-  if (typeof meaning !== 'object' || Array.isArray(meaning)) return {};
-
-  return Object.fromEntries(
-    Object.entries(meaning as Record<string, unknown>).map(([pos, value]) => {
-      const meanings = Array.isArray(value) ? value : [value];
-      return [
-        pos,
-        meanings
-          .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-          .map((item) => item.trim()),
-      ];
-    })
-  );
-}
-
-function getMeaningSignature(meaning: unknown): string {
-  const normalized = normalizeMeaningMap(meaning);
-  return JSON.stringify(
-    Object.fromEntries(
-      Object.entries(normalized)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([pos, meanings]) => [pos, meanings])
-    )
-  );
-}
-
-function normalizeOptionalText(value: string | null | undefined): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function areWordDataFieldsChanged(original: WordData, corrected: WordData) {
-  return {
-    word: original.word !== corrected.word,
-    reading: normalizeOptionalText(original.reading) !== normalizeOptionalText(corrected.reading),
-    romaji: normalizeOptionalText(original.romaji).toLowerCase() !== normalizeOptionalText(corrected.romaji).toLowerCase(),
-    jlpt_level: normalizeOptionalText(original.jlpt_level).toUpperCase() !== normalizeOptionalText(corrected.jlpt_level).toUpperCase(),
-    kanji_info: isGrammarChanged(original.kanji_info, corrected.kanji_info),
-    pos: original.pos.join(', ') !== corrected.pos.join(', '),
-    gender: original.gender !== corrected.gender,
-    difficulty: (original.difficulty || 1) !== (corrected.difficulty || original.difficulty || 1),
-    meaning_ko: getMeaningSignature(original.meaning_ko) !== getMeaningSignature(corrected.meaning_ko),
-    meaning_en: getMeaningSignature(original.meaning_en) !== getMeaningSignature(corrected.meaning_en),
-    declensions: isGrammarChanged(original.declensions, corrected.declensions),
-    conjugations: isGrammarChanged(original.conjugations, corrected.conjugations),
-  };
+function getResultCategory(item: AutoVerifyResult): AutoVerifyReviewCategory {
+  return item.review_category ?? classifyAutoVerifyResult(item);
 }
 
 function isDistractorChanged(original: DistractorData | undefined, corrected: DistractorData) {
   if (!original) return true;
   return (
-    corrected.word !== original.word ||
-    corrected.meaning_ko !== original.meaning_ko ||
-    corrected.meaning_en !== original.meaning_en
+    normalizeOptionalText(corrected.word) !== normalizeOptionalText(original.word) ||
+    normalizeOptionalText(corrected.meaning_ko) !== normalizeOptionalText(original.meaning_ko) ||
+    normalizeOptionalText(corrected.meaning_en) !== normalizeOptionalText(original.meaning_en)
   );
 }
 
@@ -208,7 +228,7 @@ function buildDefaultSelection(result: AutoVerifyResult): ChangeSelection {
     };
   }
 
-  const changes = areWordDataFieldsChanged(original, corrected);
+  const changes = getWordBodyFieldChanges(original, corrected);
   return {
     ...changes,
     distractors: Object.fromEntries(
@@ -278,22 +298,6 @@ function MeaningByPos({
       ))}
     </div>
   );
-}
-
-function normalizeGrammarValue(value: unknown): unknown {
-  if (value === null || value === undefined) return {};
-  if (Array.isArray(value)) return value.map(normalizeGrammarValue);
-  if (typeof value !== 'object') return value;
-
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, item]) => [key, normalizeGrammarValue(item)])
-  );
-}
-
-function isGrammarChanged(original: unknown, corrected: unknown): boolean {
-  return JSON.stringify(normalizeGrammarValue(original)) !== JSON.stringify(normalizeGrammarValue(corrected));
 }
 
 function hasNonEmptyObject(value: unknown): boolean {
@@ -542,6 +546,311 @@ function ComparisonFieldCard({
   );
 }
 
+function DistractorComparisonGrid({
+  originalDistractors,
+  correctedDistractors,
+  currentSelection,
+  onToggleDistractor,
+}: {
+  originalDistractors: DistractorData[];
+  correctedDistractors: DistractorData[];
+  currentSelection: ChangeSelection | null;
+  onToggleDistractor: (index: number, checked: boolean) => void;
+}) {
+  const isAllNew = originalDistractors.length === 0;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">
+          오답 혼동 어휘 (<span className="font-mono tabular-nums">{correctedDistractors.length}</span>개){' '}
+          {isAllNew ? '신규 제안' : '검수 비교'}
+        </span>
+        {isAllNew && (
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-sans text-[11px] font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+            전 항목 신규 추가
+          </span>
+        )}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {correctedDistractors.map((corrDist, idx) => {
+          const origDist = originalDistractors[idx] || { word: '', meaning_ko: '', meaning_en: '' };
+          const hasOriginal = Boolean(originalDistractors[idx]);
+          const isDistWordChanged =
+            normalizeOptionalText(corrDist.word) !== normalizeOptionalText(origDist.word);
+          const isDistKoChanged =
+            normalizeOptionalText(corrDist.meaning_ko) !== normalizeOptionalText(origDist.meaning_ko);
+          const isDistEnChanged =
+            normalizeOptionalText(corrDist.meaning_en) !== normalizeOptionalText(origDist.meaning_en);
+          const hasAnyChanged = isDistWordChanged || isDistKoChanged || isDistEnChanged;
+
+          return (
+            <div
+              key={idx}
+              className={`p-3 border rounded-lg flex flex-col justify-between font-sans text-sm transition-colors ${
+                hasAnyChanged
+                  ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20'
+                  : 'border-editorial-border/80 bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow'
+              }`}
+            >
+              <div className="flex items-center justify-between pb-1.5 border-b border-dashed border-editorial-border dark:border-editorial-darkBorder">
+                <span className="font-sans text-sm font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                  오답 <span className="font-mono tabular-nums">#{idx + 1}</span>
+                </span>
+                <div className="flex items-center gap-2">
+                  {hasAnyChanged && currentSelection && (
+                    <ApplyChangeToggle
+                      checked={!hasOriginal || Boolean(currentSelection.distractors[idx])}
+                      disabled={!hasOriginal}
+                      onChange={(checked) => onToggleDistractor(idx, checked)}
+                    />
+                  )}
+                  <span
+                    className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                      hasAnyChanged
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : 'border-editorial-border/80 bg-editorial-surface text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
+                    }`}
+                  >
+                    {hasAnyChanged ? (hasOriginal ? '교체됨' : '신규') : '유지'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-2 space-y-1.5">
+                <div>
+                  <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">
+                    오답 단어
+                  </span>
+                  {isDistWordChanged && hasOriginal ? (
+                    <div className="flex items-center gap-1.5 font-jp text-sm font-semibold">
+                      <span className="line-through text-red-600 dark:text-red-300">
+                        {origDist.word || '없음'}
+                      </span>
+                      <span className="text-editorial-inkMuted/60">→</span>
+                      <span className="text-emerald-700 dark:text-emerald-300 font-bold">
+                        {corrDist.word}
+                      </span>
+                    </div>
+                  ) : (
+                    <span
+                      className={`font-jp font-semibold ${
+                        hasAnyChanged
+                          ? 'text-emerald-800 dark:text-emerald-300'
+                          : 'text-editorial-ink dark:text-editorial-darkInk'
+                      }`}
+                    >
+                      {corrDist.word}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">
+                    한국어 뜻
+                  </span>
+                  {isDistKoChanged && hasOriginal ? (
+                    <div className="flex items-center gap-1.5 font-sans text-sm">
+                      <span className="line-through text-red-600 dark:text-red-300">
+                        {origDist.meaning_ko || '없음'}
+                      </span>
+                      <span className="text-editorial-inkMuted/60">→</span>
+                      <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                        {corrDist.meaning_ko}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-editorial-ink dark:text-editorial-darkInk">
+                      {corrDist.meaning_ko || '-'}
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">
+                    영어 뜻
+                  </span>
+                  {isDistEnChanged && hasOriginal ? (
+                    <div className="flex items-center gap-1.5 font-sans text-sm">
+                      <span className="line-through text-red-600 dark:text-red-300">
+                        {origDist.meaning_en || '없음'}
+                      </span>
+                      <span className="text-editorial-inkMuted/60">→</span>
+                      <span className="text-emerald-700 dark:text-emerald-300 font-medium">
+                        {corrDist.meaning_en}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                      {corrDist.meaning_en || '-'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function WordBodyReadOnlySection({
+  original,
+  showGenderRow,
+}: {
+  original: WordData;
+  showGenderRow: boolean;
+}) {
+  const kanjiEntries = Object.entries(original.kanji_info || {});
+  const originalConjugations = Object.entries(original.conjugations || {}).filter(
+    ([, value]) => typeof value === 'string' && value.trim().length > 0
+  );
+
+  return (
+    <div className="space-y-4">
+      <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk pb-1.5 border-b border-editorial-border dark:border-editorial-darkBorder">
+        단어 기본 정보
+      </h4>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            단어 원형
+          </span>
+          <p className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">
+            {original.word}
+          </p>
+        </div>
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            품사
+          </span>
+          <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk mt-1">
+            {original.pos.map(formatPOS).join(', ') || '-'}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            읽기 (후리가나)
+          </span>
+          <p className="font-jp text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {normalizeOptionalText(original.reading) || '없음'}
+          </p>
+        </div>
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            로마자
+          </span>
+          <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {normalizeOptionalText(original.romaji) || '없음'}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            JLPT 레벨
+          </span>
+          <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {normalizeOptionalText(original.jlpt_level) || '미지정'}
+          </p>
+        </div>
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            난이도
+          </span>
+          <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {formatDifficulty(original.difficulty)}
+          </p>
+        </div>
+      </div>
+
+      {showGenderRow && (
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+            성별
+          </span>
+          <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
+            {original.gender || '없음'}
+          </p>
+        </div>
+      )}
+
+      <div>
+        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+          뜻 (한국어)
+        </span>
+        <MeaningByPos meaning={original.meaning_ko} pos={original.pos} />
+      </div>
+
+      <div>
+        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
+          뜻 (English)
+        </span>
+        <MeaningByPos meaning={original.meaning_en} pos={original.pos} />
+      </div>
+
+      {kanjiEntries.length > 0 && (
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
+            한자 정보
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {kanjiEntries.map(([kanji, info]) => (
+              <div
+                key={kanji}
+                className="rounded-lg border border-editorial-border bg-editorial-surface px-2.5 py-1.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
+              >
+                <span className="font-jp text-sm font-bold text-editorial-ink dark:text-editorial-darkInk mr-1.5">
+                  {kanji}
+                </span>
+                <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                  {[
+                    info?.meaning_ko,
+                    info?.meaning_en,
+                    info?.onyomi && `음:${info.onyomi}`,
+                    info?.kunyomi && `훈:${info.kunyomi}`,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '-'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {originalConjugations.length > 0 && (
+        <div>
+          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
+            활용형
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {originalConjugations.map(([key, value]) => (
+              <div
+                key={key}
+                className="rounded border border-editorial-border/80 bg-editorial-surface px-2 py-1 text-xs dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
+              >
+                <span className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
+                  {GRAMMAR_FIELD_LABELS[key] || key}:
+                </span>
+                <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
+                  {formatDiffValue(key, String(value))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AutoVerifyWizard({
   isOpen,
   onClose,
@@ -551,22 +860,37 @@ export default function AutoVerifyWizard({
   setCurrentWizardIndex,
   handleWizardAction,
   loading,
+  decisionsByWordId = {},
+  onBulkApproveSafe,
+  onRetryItem,
+  isBulkSaving = false,
+  retryingWordId = null,
 }: AutoVerifyWizardProps) {
   const modalRef = useRef<HTMLDivElement>(null);
+  const lastResultRefById = useRef<Map<number, AutoVerifyResult>>(new Map());
   const [selectionsByResultId, setSelectionsByResultId] = useState<Record<number, ChangeSelection>>({});
+  const [expandedBodyWordId, setExpandedBodyWordId] = useState<number | null>(null);
 
   const currentItem = results[currentWizardIndex];
+  const isBusy = loading || isBulkSaving || retryingWordId !== null;
 
   useEffect(() => {
     if (!currentItem || !currentItem.corrected_data) return;
-    setSelectionsByResultId((current) => {
-      if (current[currentItem.id]) return current;
-      return {
-        ...current,
-        [currentItem.id]: buildDefaultSelection(currentItem),
-      };
-    });
+    const prevRef = lastResultRefById.current.get(currentItem.id);
+    if (prevRef === currentItem) return;
+
+    lastResultRefById.current.set(currentItem.id, currentItem);
+    setSelectionsByResultId((current) => ({
+      ...current,
+      [currentItem.id]: buildDefaultSelection(currentItem),
+    }));
   }, [currentItem]);
+
+  useEffect(() => {
+    if (!isScanning && results.length === 0) {
+      lastResultRefById.current.clear();
+    }
+  }, [isScanning, results.length]);
 
   const currentSelection = currentItem
     ? selectionsByResultId[currentItem.id] || buildDefaultSelection(currentItem)
@@ -619,7 +943,7 @@ export default function AutoVerifyWizard({
   const reapproveWithSelectedChanges = () => applySelectedChanges('reapprove');
 
   useEffect(() => {
-    if (!isOpen || isScanning || results.length === 0) return;
+    if (!isOpen || isScanning || results.length === 0 || isBusy) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeEl = document.activeElement;
@@ -636,18 +960,21 @@ export default function AutoVerifyWizard({
       const item = results[currentWizardIndex];
       if (!item) return;
 
-      const isCorrected = item.status === 'corrected' && item.corrected_data;
+      const category = getResultCategory(item);
+      const needsCorrectionApproval =
+        (category === 'word_corrected' || category === 'distractors_only') &&
+        Boolean(item.corrected_data);
 
       if (e.key === 'Enter') {
         e.preventDefault();
-        if (isCorrected) {
+        if (needsCorrectionApproval) {
           approveWithSelectedChanges();
         } else {
           void handleWizardAction('confirm');
         }
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        if (isCorrected) {
+        if (needsCorrectionApproval) {
           void handleWizardAction('incomplete');
         } else {
           void handleWizardAction('hold');
@@ -659,9 +986,29 @@ export default function AutoVerifyWizard({
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, isScanning, results, currentWizardIndex, handleWizardAction, selectionsByResultId]);
+  }, [
+    isOpen,
+    isScanning,
+    isBusy,
+    results,
+    currentWizardIndex,
+    handleWizardAction,
+    selectionsByResultId,
+  ]);
 
   if (!isOpen) return null;
+
+  const categoryCounts = results.reduce<Record<AutoVerifyReviewCategory, number>>(
+    (acc, item) => {
+      acc[getResultCategory(item)] += 1;
+      return acc;
+    },
+    { valid: 0, distractors_only: 0, word_corrected: 0, flagged: 0 }
+  );
+  const resolvedCount = results.filter((item) => Boolean(decisionsByWordId[item.id])).length;
+  const unresolvedSafeCount = results.filter(
+    (item) => !decisionsByWordId[item.id] && isAutoVerifySafeCategory(getResultCategory(item))
+  ).length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/60 backdrop-blur-sm p-4" ref={modalRef}>
@@ -673,11 +1020,16 @@ export default function AutoVerifyWizard({
             <Sparkles className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
             <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">AI 단어 순차 검수 마법사</h3>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {!isScanning && results.length > 0 && (
-              <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
-                카드 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{currentWizardIndex + 1} / {results.length}</span>
-              </span>
+              <>
+                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
+                  완료 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{resolvedCount} / {results.length}</span>
+                </span>
+                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
+                  카드 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{currentWizardIndex + 1} / {results.length}</span>
+                </span>
+              </>
             )}
             <button
               onClick={() => {
@@ -692,8 +1044,81 @@ export default function AutoVerifyWizard({
           </div>
         </div>
 
+        {/* Summary Bar & Card Progress Strip */}
+        {!isScanning && results.length > 0 && (
+          <div className="py-3 border-b border-editorial-border/80 dark:border-editorial-darkBorder space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 font-sans text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
+                  전체 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{results.length}</span>건
+                </span>
+                {(['valid', 'distractors_only', 'word_corrected', 'flagged'] as const).map((cat) => (
+                  <span
+                    key={cat}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 ${CATEGORY_META[cat].pillClass} ${
+                      categoryCounts[cat] === 0 ? 'opacity-45' : ''
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${CATEGORY_META[cat].dotClass}`} />
+                    {CATEGORY_META[cat].label}
+                    <span className="font-mono tabular-nums">{categoryCounts[cat]}</span>
+                  </span>
+                ))}
+              </div>
+
+              {onBulkApproveSafe && unresolvedSafeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void onBulkApproveSafe()}
+                  disabled={isBusy}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                >
+                  {isBulkSaving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CheckCheck className="h-3.5 w-3.5" />
+                  )}
+                  안전 항목 일괄 승인 (<span className="font-mono tabular-nums">{unresolvedSafeCount}</span>건)
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {results.map((item, idx) => {
+                const itemCategory = getResultCategory(item);
+                const itemDecision = decisionsByWordId[item.id];
+                const isActive = idx === currentWizardIndex;
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setCurrentWizardIndex(idx)}
+                    disabled={isBusy}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-sans text-xs transition-colors disabled:opacity-60 ${
+                      isActive
+                        ? 'border-editorial-primary bg-editorial-surface text-editorial-ink font-semibold ring-2 ring-editorial-primary/20 dark:border-editorial-darkPrimary dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk dark:ring-editorial-darkPrimary/25'
+                        : itemDecision
+                          ? 'border-editorial-border/70 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow dark:text-editorial-darkInkMuted'
+                          : 'border-editorial-border bg-editorial-surface text-editorial-ink hover:border-editorial-primary/60 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:hover:border-editorial-darkPrimary/60'
+                    }`}
+                  >
+                    {itemDecision ? (
+                      <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <span className={`h-2 w-2 rounded-full ${CATEGORY_META[itemCategory].dotClass}`} />
+                    )}
+                    <span className="font-mono tabular-nums text-[11px] opacity-75">#{idx + 1}</span>
+                    <span className="font-jp max-w-[84px] truncate">{item.original_data.word}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto py-6">
+        <div className="flex-1 overflow-y-auto py-5">
           {isScanning ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-4">
               <Loader2 className="w-12 h-12 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
@@ -712,14 +1137,19 @@ export default function AutoVerifyWizard({
             (() => {
               const original = currentItem.original_data;
               const corrected = currentItem.corrected_data;
-              const isCorrected = currentItem.status === 'corrected' && corrected;
+              const category = getResultCategory(currentItem);
+              const currentDecision = decisionsByWordId[currentItem.id];
+              const isWordCorrected = category === 'word_corrected' && Boolean(corrected);
+              const isDistractorsOnly = category === 'distractors_only' && Boolean(corrected);
               const isJapanese = (original.lang_code ?? 'ja') === 'ja';
               const contextSentences = Array.isArray(currentItem.context_sentences)
                 ? currentItem.context_sentences
                 : [];
+              const isRetryingCurrent = retryingWordId === currentItem.id;
+              const isBodyExpanded = expandedBodyWordId === currentItem.id;
 
-              const changes = isCorrected
-                ? areWordDataFieldsChanged(original, corrected)
+              const changes = isWordCorrected && corrected
+                ? getWordBodyFieldChanges(original, corrected)
                 : null;
 
               const showGenderRow = !isJapanese || Boolean(original.gender) || Boolean(corrected?.gender);
@@ -727,32 +1157,89 @@ export default function AutoVerifyWizard({
                 !isJapanese ||
                 hasNonEmptyObject(original.declensions) ||
                 hasNonEmptyObject(corrected?.declensions);
-              const kanjiEntries = Object.entries(original.kanji_info || {});
-              const originalConjugations = Object.entries(original.conjugations || {}).filter(
-                ([, value]) => typeof value === 'string' && value.trim().length > 0
-              );
+              const primaryKoMeaning = (() => {
+                const map = normalizeMeaningMap(original.meaning_ko);
+                const firstKey = original.pos.find((p) => map[p]?.length) || Object.keys(map)[0];
+                return firstKey ? map[firstKey]?.join(', ') : '-';
+              })();
 
               return (
-                <div className="space-y-6">
+                <div className="space-y-5">
                   {/* AI 판정 라벨 및 수정 사유 */}
-                  {currentItem.status === 'corrected' ? (
+                  {category === 'distractors_only' && corrected ? (
+                    <div className="p-4 bg-editorial-tertiaryBg/60 dark:bg-editorial-darkTertiaryBg/35 border border-editorial-border dark:border-editorial-darkBorder rounded-lg">
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk font-sans font-semibold text-sm">
+                          <Layers className="w-4 h-4" />
+                          {original.distractors.length === 0
+                            ? `본체 정상 · 오답 ${corrected.distractors.length}개 신규 추가`
+                            : '본체 정상 · 오답 보완'}
+                        </div>
+                        {currentDecision && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-sans text-xs font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {DECISION_LABELS[currentDecision]}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-sans text-sm text-editorial-ink/85 dark:text-editorial-darkInk/85 leading-relaxed">
+                        {currentItem.reason || '단어 본체는 변경 사항이 없으며 오답 혼동 어휘만 추가·보완됩니다.'}
+                      </p>
+                      <p className="mt-1.5 font-sans text-xs font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
+                        상단 &ldquo;안전 항목 일괄 승인&rdquo;으로 이상 없음 카드와 함께 한 번에 저장할 수 있습니다.
+                      </p>
+                    </div>
+                  ) : category === 'word_corrected' ? (
                     <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-lg">
-                      <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-sans font-semibold text-sm mb-1">
-                        <AlertTriangle className="w-4 h-4" />
-                        AI 판단: 교정 제안 (Corrected)
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-sans font-semibold text-sm">
+                          <AlertTriangle className="w-4 h-4" />
+                          AI 판단: 본체 교정 제안 (Word Corrected)
+                        </div>
+                        {currentDecision && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-sans text-xs font-semibold text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {DECISION_LABELS[currentDecision]}
+                          </span>
+                        )}
                       </div>
                       <p className="font-sans text-sm text-amber-800/90 dark:text-amber-200 leading-relaxed font-medium">
-                        {currentItem.reason || '단어 정보 또는 오답 리스트에 개선안이 있습니다.'}
+                        {currentItem.reason || '단어 본체 정보 또는 오답 리스트에 개선안이 있습니다.'}
                       </p>
                       <p className="mt-2 font-sans text-xs font-semibold text-amber-800 dark:text-amber-300">
                         체크된 변경만 승인완료 시 DB에 반영됩니다. 체크를 해제하면 기존 값이 유지됩니다.
                       </p>
                     </div>
-                  ) : currentItem.status === 'flagged' ? (
+                  ) : category === 'flagged' ? (
                     <div className="p-4 bg-red-50 dark:bg-red-950/25 border border-red-200 dark:border-red-900/50 rounded-lg">
-                      <div className="flex items-center gap-2 text-red-700 dark:text-red-300 font-sans font-semibold text-sm mb-1">
-                        <AlertTriangle className="w-4 h-4" />
-                        AI 판단: 주의 요망 (Flagged)
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <div className="flex items-center gap-2 text-red-700 dark:text-red-300 font-sans font-semibold text-sm">
+                          <AlertTriangle className="w-4 h-4" />
+                          AI 판단: 주의 요망 (Flagged)
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {currentDecision && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-2.5 py-0.5 font-sans text-xs font-semibold text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk">
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                              {DECISION_LABELS[currentDecision]}
+                            </span>
+                          )}
+                          {onRetryItem && (
+                            <button
+                              type="button"
+                              onClick={() => void onRetryItem(currentItem.id)}
+                              disabled={isBusy}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-editorial-surface px-3 py-1 font-sans text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 dark:border-red-800 dark:bg-editorial-darkSurface dark:text-red-300 dark:hover:bg-red-950/50"
+                            >
+                              {isRetryingCurrent ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <RotateCw className="h-3.5 w-3.5" />
+                              )}
+                              이 카드만 재스캔
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <p className="font-sans text-sm text-red-700 dark:text-red-200 leading-relaxed font-medium">
                         {currentItem.reason || '수동 확인이 필요한 오류가 감지되었습니다.'}
@@ -760,10 +1247,23 @@ export default function AutoVerifyWizard({
                     </div>
                   ) : (
                     <div className="p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/50 rounded-lg">
-                      <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-sans font-semibold text-sm">
-                        <CheckCircle2 className="w-4 h-4" />
-                        AI 판단: 이상 없음 (Valid)
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-emerald-800 dark:text-emerald-300 font-sans font-semibold text-sm">
+                          <CheckCircle2 className="w-4 h-4" />
+                          AI 판단: 이상 없음 (Valid)
+                        </div>
+                        {currentDecision && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-editorial-surface px-2.5 py-0.5 font-sans text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-editorial-darkSurface dark:text-emerald-300">
+                            <Check className="h-3 w-3" />
+                            {DECISION_LABELS[currentDecision]}
+                          </span>
+                        )}
                       </div>
+                      {currentItem.status === 'corrected' && (
+                        <p className="mt-1.5 font-sans text-xs text-emerald-800/80 dark:text-emerald-200/80">
+                          실제 단어 본체 및 오답 변경 사항이 없어 &lsquo;이상 없음&rsquo;으로 분류되었습니다.
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -795,7 +1295,76 @@ export default function AutoVerifyWizard({
                     </div>
                   )}
 
-                  {isCorrected && changes ? (
+                  {isDistractorsOnly && corrected ? (
+                    <div className="space-y-4">
+                      {/* Compact word body summary strip with collapsible toggle */}
+                      <div className="rounded-lg border border-editorial-border bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+                        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
+                            <span className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">
+                              {original.word}
+                            </span>
+                            {normalizeOptionalText(original.reading) && (
+                              <span className="font-jp text-sm text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                                {normalizeOptionalText(original.reading)}
+                              </span>
+                            )}
+                            {normalizeOptionalText(original.romaji) && (
+                              <span className="font-mono text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                                {normalizeOptionalText(original.romaji)}
+                              </span>
+                            )}
+                            <span className="rounded-full border border-editorial-border bg-editorial-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-editorial-ink dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk">
+                              {normalizeOptionalText(original.jlpt_level) || '미지정'} · {formatDifficulty(original.difficulty || 1)}
+                            </span>
+                            <span className="rounded border border-editorial-border/80 bg-editorial-surface px-2 py-0.5 font-sans text-[11px] font-semibold text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
+                              {original.pos.map(formatPOS).join(', ') || '-'}
+                            </span>
+                            <span className="font-sans text-sm font-medium text-editorial-ink dark:text-editorial-darkInk truncate max-w-xs">
+                              {primaryKoMeaning}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedBodyWordId((prev) =>
+                                prev === currentItem.id ? null : currentItem.id
+                              )
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                          >
+                            {isBodyExpanded ? (
+                              <>
+                                단어 본체 접기
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              </>
+                            ) : (
+                              <>
+                                단어 본체 전체 보기
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        {isBodyExpanded && (
+                          <div className="border-t border-editorial-border px-4 py-4 dark:border-editorial-darkBorder">
+                            <WordBodyReadOnlySection
+                              original={original}
+                              showGenderRow={showGenderRow}
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <DistractorComparisonGrid
+                        originalDistractors={original.distractors}
+                        correctedDistractors={corrected.distractors}
+                        currentSelection={currentSelection}
+                        onToggleDistractor={setCurrentDistractorSelection}
+                      />
+                    </div>
+                  ) : isWordCorrected && corrected && changes ? (
                     <div className="space-y-6">
                       {/* 단어 기본 정보 항목별 비교 */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -991,248 +1560,21 @@ export default function AutoVerifyWizard({
                       )}
 
                       {/* 오답 리스트 비교 */}
-                      <div className="space-y-3">
-                        <div>
-                          <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">
-                            오답 혼동 어휘 (<span className="font-mono tabular-nums">{corrected.distractors.length}</span>개) 검수 비교
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {corrected.distractors.map((corrDist: any, idx: number) => {
-                            const origDist = original.distractors[idx] || { word: '', meaning_ko: '', meaning_en: '' };
-                            const isDistWordChanged = corrDist.word !== origDist.word;
-                            const isDistKoChanged = corrDist.meaning_ko !== origDist.meaning_ko;
-                            const isDistEnChanged = corrDist.meaning_en !== origDist.meaning_en;
-                            const hasAnyChanged = isDistWordChanged || isDistKoChanged || isDistEnChanged;
-
-                            return (
-                              <div
-                                key={idx}
-                                className={`p-3 border rounded-lg flex flex-col justify-between font-sans text-sm transition-colors ${
-                                  hasAnyChanged
-                                    ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/50 dark:bg-emerald-950/20'
-                                    : 'border-editorial-border/80 bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow'
-                                }`}
-                              >
-                                <div className="flex items-center justify-between pb-1.5 border-b border-dashed border-editorial-border dark:border-editorial-darkBorder">
-                                  <span className="font-sans text-sm font-semibold text-editorial-tertiaryInk dark:text-editorial-darkTertiaryInk">
-                                    오답 <span className="font-mono tabular-nums">#{idx + 1}</span>
-                                  </span>
-                                  <div className="flex items-center gap-2">
-                                    {hasAnyChanged && currentSelection && (
-                                      <ApplyChangeToggle
-                                        checked={!original.distractors[idx] || currentSelection.distractors[idx]}
-                                        disabled={!original.distractors[idx]}
-                                        onChange={(checked) => setCurrentDistractorSelection(idx, checked)}
-                                      />
-                                    )}
-                                    <span
-                                      className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                                        hasAnyChanged
-                                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
-                                          : 'border-editorial-border/80 bg-editorial-surface text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted'
-                                      }`}
-                                    >
-                                      {hasAnyChanged ? (original.distractors[idx] ? '교체됨' : '신규') : '유지'}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                <div className="mt-2 space-y-1.5">
-                                  <div>
-                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">오답 단어</span>
-                                    {isDistWordChanged ? (
-                                      <div className="flex items-center gap-1.5 font-jp text-sm font-semibold">
-                                        <span className="line-through text-red-600 dark:text-red-300">{origDist.word || '없음'}</span>
-                                        <span className="text-editorial-inkMuted/60">→</span>
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-bold">
-                                          {corrDist.word}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                        {corrDist.word}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div>
-                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">한국어 뜻</span>
-                                    {isDistKoChanged ? (
-                                      <div className="flex items-center gap-1.5 font-sans text-sm">
-                                        <span className="line-through text-red-600 dark:text-red-300">
-                                          {origDist.meaning_ko || '없음'}
-                                        </span>
-                                        <span className="text-editorial-inkMuted/60">→</span>
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                                          {corrDist.meaning_ko}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <span className="text-editorial-ink dark:text-editorial-darkInk">
-                                        {corrDist.meaning_ko || '-'}
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  <div>
-                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted block font-semibold">영어 뜻</span>
-                                    {isDistEnChanged ? (
-                                      <div className="flex items-center gap-1.5 font-sans text-sm">
-                                        <span className="line-through text-red-600 dark:text-red-300">
-                                          {origDist.meaning_en || '없음'}
-                                        </span>
-                                        <span className="text-editorial-inkMuted/60">→</span>
-                                        <span className="text-emerald-700 dark:text-emerald-300 font-medium">
-                                          {corrDist.meaning_en}
-                                        </span>
-                                      </div>
-                                    ) : (
-                                      <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                                        {corrDist.meaning_en || '-'}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
+                      <DistractorComparisonGrid
+                        originalDistractors={original.distractors}
+                        correctedDistractors={corrected.distractors}
+                        currentSelection={currentSelection}
+                        onToggleDistractor={setCurrentDistractorSelection}
+                      />
                     </div>
                   ) : (
                     /* Case B: 이상 없음 / 주의 요망 */
                     <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow p-5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-4">
-                          <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk pb-1.5 border-b border-editorial-border dark:border-editorial-darkBorder">
-                            단어 기본 정보
-                          </h4>
-
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                                단어 원형
-                              </span>
-                              <p className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">{original.word}</p>
-                            </div>
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">품사</span>
-                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk mt-1">
-                                {original.pos.map(formatPOS).join(', ') || '-'}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                                읽기 (후리가나)
-                              </span>
-                              <p className="font-jp text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                {normalizeOptionalText(original.reading) || '없음'}
-                              </p>
-                            </div>
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                                로마자
-                              </span>
-                              <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                {normalizeOptionalText(original.romaji) || '없음'}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-4">
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                                JLPT 레벨
-                              </span>
-                              <p className="font-mono text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                {normalizeOptionalText(original.jlpt_level) || '미지정'}
-                              </p>
-                            </div>
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                                난이도
-                              </span>
-                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                {formatDifficulty(original.difficulty)}
-                              </p>
-                            </div>
-                          </div>
-
-                          {showGenderRow && (
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">성별</span>
-                              <p className="font-sans text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                {original.gender || '없음'}
-                              </p>
-                            </div>
-                          )}
-
-                          <div>
-                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                              뜻 (한국어)
-                            </span>
-                            <MeaningByPos meaning={original.meaning_ko} pos={original.pos} />
-                          </div>
-
-                          <div>
-                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1">
-                              뜻 (English)
-                            </span>
-                            <MeaningByPos meaning={original.meaning_en} pos={original.pos} />
-                          </div>
-
-                          {kanjiEntries.length > 0 && (
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
-                                한자 정보
-                              </span>
-                              <div className="flex flex-wrap gap-2">
-                                {kanjiEntries.map(([kanji, info]) => (
-                                  <div
-                                    key={kanji}
-                                    className="rounded-lg border border-editorial-border bg-editorial-surface px-2.5 py-1.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
-                                  >
-                                    <span className="font-jp text-sm font-bold text-editorial-ink dark:text-editorial-darkInk mr-1.5">
-                                      {kanji}
-                                    </span>
-                                    <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                                      {[info?.meaning_ko, info?.meaning_en, info?.onyomi && `음:${info.onyomi}`, info?.kunyomi && `훈:${info.kunyomi}`]
-                                        .filter(Boolean)
-                                        .join(' · ') || '-'}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {originalConjugations.length > 0 && (
-                            <div>
-                              <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
-                                활용형
-                              </span>
-                              <div className="grid grid-cols-2 gap-1.5">
-                                {originalConjugations.map(([key, value]) => (
-                                  <div
-                                    key={key}
-                                    className="rounded border border-editorial-border/80 bg-editorial-surface px-2 py-1 text-xs dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
-                                  >
-                                    <span className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
-                                      {GRAMMAR_FIELD_LABELS[key] || key}:
-                                    </span>
-                                    <span className="font-jp font-semibold text-editorial-ink dark:text-editorial-darkInk">
-                                      {formatDiffValue(key, String(value))}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
+                        <WordBodyReadOnlySection
+                          original={original}
+                          showGenderRow={showGenderRow}
+                        />
 
                         <div className="space-y-4">
                           <h4 className="font-editorial text-sm font-semibold text-editorial-ink dark:text-editorial-darkInk pb-1.5 border-b border-editorial-border dark:border-editorial-darkBorder">
@@ -1266,7 +1608,7 @@ export default function AutoVerifyWizard({
           <div className="pt-4 border-t border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
             <div className="flex gap-2">
               <button
-                disabled={currentWizardIndex === 0 || loading}
+                disabled={currentWizardIndex === 0 || isBusy}
                 onClick={() => setCurrentWizardIndex((prev) => prev - 1)}
                 className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
@@ -1274,7 +1616,7 @@ export default function AutoVerifyWizard({
                 이전 카드
               </button>
               <button
-                disabled={currentWizardIndex === results.length - 1 || loading}
+                disabled={currentWizardIndex === results.length - 1 || isBusy}
                 onClick={() => setCurrentWizardIndex((prev) => prev + 1)}
                 className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
@@ -1285,35 +1627,38 @@ export default function AutoVerifyWizard({
 
             <div className="flex flex-wrap gap-2">
               {(() => {
-                  const isCorrected = currentItem.status === 'corrected' && currentItem.corrected_data;
+                  const category = getResultCategory(currentItem);
+                  const needsCorrectionApproval =
+                    (category === 'word_corrected' || category === 'distractors_only') &&
+                    Boolean(currentItem.corrected_data);
 
-                  if (isCorrected) {
+                  if (needsCorrectionApproval) {
                     return (
                       <>
                         <button
                           onClick={() => handleWizardAction('incomplete')}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           미완료
                         </button>
                         <button
                           onClick={() => handleWizardAction('reject')}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-4 py-2 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60"
                         >
                           반려완료
                         </button>
                         <button
                           onClick={reapproveWithSelectedChanges}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-4 py-2 rounded-full bg-editorial-secondaryBg hover:opacity-90 text-editorial-secondaryInk font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
                         >
                           승인재검수
                         </button>
                         <button
                           onClick={approveWithSelectedChanges}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           승인완료
@@ -1325,14 +1670,14 @@ export default function AutoVerifyWizard({
                       <>
                         <button
                           onClick={() => handleWizardAction('hold')}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-5 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           보류
                         </button>
                         <button
                           onClick={() => handleWizardAction('confirm')}
-                          disabled={loading}
+                          disabled={isBusy}
                           className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           확인

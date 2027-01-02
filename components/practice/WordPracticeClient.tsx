@@ -21,6 +21,7 @@ import type { ReviewWordItem } from '@/lib/supabase/services/learning-review';
 import type { WordUsageDetail } from '@/lib/supabase/services/word-sentence-map';
 import type { ReviewControls } from '@/lib/learning/review-controls';
 import { getPublicUrl } from '@/lib/utils';
+import { formatPosLabel } from '@/lib/words/pos';
 
 interface WordsReviewClientProps {
   reviewControls?: ReviewControls;
@@ -94,17 +95,6 @@ const copy = {
     flipCardPrompt: '카드를 탭해서 뜻을 확인하세요.',
     spellingPrompt: '뜻과 품사를 보고 스펠링을 완성해 보세요:',
     spellingHint: (firstLetter: string, count: number) => `힌트: ${firstLetter} · ${count}글자`,
-    posLabels: {
-      noun: '명사',
-      verb: '동사',
-      adjective: '형용사',
-      adverb: '부사',
-      pronoun: '대명사',
-      preposition: '전치사',
-      conjunction: '접속사',
-      interjection: '감탄사',
-      article: '관사',
-    } as Record<string, string>,
   },
   en: {
     title: 'Word Review Session',
@@ -155,17 +145,6 @@ const copy = {
     flipCardPrompt: 'Tap the card to reveal the meaning.',
     spellingPrompt: 'Complete the spelling based on the meaning and POS:',
     spellingHint: (firstLetter: string, count: number) => `Hint: ${firstLetter} · ${count} letters`,
-    posLabels: {
-      noun: 'Noun',
-      verb: 'Verb',
-      adjective: 'Adjective',
-      adverb: 'Adverb',
-      pronoun: 'Pronoun',
-      preposition: 'Preposition',
-      conjunction: 'Conjunction',
-      interjection: 'Interjection',
-      article: 'Article',
-    } as Record<string, string>,
   },
 };
 
@@ -435,8 +414,8 @@ export default function WordPracticeClient({ initialItems, wordUsageDetails, ava
   // Format Parts of Speech display
   const formatPos = (pos: string[]) => {
     if (!pos || pos.length === 0) return '';
-    const labels = pos.map((p) => t.posLabels[p.toLowerCase()] || p);
-    return `[${labels.join(', ')}]`;
+    const labels = pos.map((p) => formatPosLabel(p, isEnglish ? 'en' : 'ko')).filter(Boolean);
+    return labels.length > 0 ? `[${labels.join(', ')}]` : '';
   };
 
   usePracticeEnterKey({

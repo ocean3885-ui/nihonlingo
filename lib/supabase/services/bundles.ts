@@ -5,6 +5,14 @@ import { getHomeBundleLearning } from '@/lib/practice/bundle-home';
 import type { PracticeLanguage } from '@/lib/practice/registry';
 import { createAdminClient } from '../admin';
 import { generateTTS, generateTTSWithResult } from '@/lib/tts';
+import {
+  deriveDifficultyFromJlpt,
+  normalizeAutoVerifyConjugations,
+  normalizeJlptLevel,
+  normalizeKanjiInfo,
+  normalizeMeaningRecord,
+  normalizePosList,
+} from '@/lib/words/auto-verify';
 import { deleteFileFromPublicUrl } from './storage';
 
 export async function listBundles(options?: { publishedOnly?: boolean; limit?: number }) {
@@ -743,32 +751,76 @@ export async function createBundleWithItems(
                 }
               }
 
+              const normalizedReading =
+                typeof wordInfo.reading === 'string' && wordInfo.reading.trim()
+                  ? wordInfo.reading.trim()
+                  : null;
+              const normalizedRomaji =
+                typeof wordInfo.romaji === 'string' && wordInfo.romaji.trim()
+                  ? wordInfo.romaji.trim().toLowerCase()
+                  : null;
+              const normalizedJlptLevel = normalizeJlptLevel(wordInfo.jlpt_level);
+              const normalizedDifficulty = deriveDifficultyFromJlpt(
+                normalizedJlptLevel,
+                wordInfo.difficulty
+              );
+              const normalizedPosList = normalizePosList(wordInfo.pos);
+              const posForInsert =
+                normalizedPosList.length > 0
+                  ? normalizedPosList
+                  : Array.isArray(wordInfo.pos)
+                    ? wordInfo.pos.map((p: unknown) => String(p || '').trim()).filter(Boolean)
+                    : [];
+              const normalizedMeaningKo = normalizeMeaningRecord(wordInfo.meaning_ko, posForInsert);
+              const normalizedMeaningEn = normalizeMeaningRecord(wordInfo.meaning_en, posForInsert);
+              const incomingKanjiInfo = (() => {
+                try {
+                  return normalizeKanjiInfo(wordInfo.kanji_info, 'kanji_info');
+                } catch {
+                  return {};
+                }
+              })();
+              const incomingConjugations = (() => {
+                try {
+                  return normalizeAutoVerifyConjugations(wordInfo.conjugations, 'conjugations', 'ja');
+                } catch {
+                  return {};
+                }
+              })();
+
               if (existingWord) {
                 wordId = existingWord.id;
                 const backfillUpdates: Record<string, unknown> = {};
                 if (!existingWord.audio_url && wordAudioUrl) {
                   backfillUpdates.audio_url = wordAudioUrl;
                 }
-                if (!existingWord.reading && typeof wordInfo.reading === 'string' && wordInfo.reading.trim()) {
-                  backfillUpdates.reading = wordInfo.reading.trim();
+                if (!existingWord.reading && normalizedReading) {
+                  backfillUpdates.reading = normalizedReading;
                 }
-                if (!existingWord.romaji && typeof wordInfo.romaji === 'string' && wordInfo.romaji.trim()) {
-                  backfillUpdates.romaji = wordInfo.romaji.trim();
+                if (!existingWord.romaji && normalizedRomaji) {
+                  backfillUpdates.romaji = normalizedRomaji;
                 }
-                if (!existingWord.jlpt_level && typeof wordInfo.jlpt_level === 'string' && wordInfo.jlpt_level.trim()) {
-                  backfillUpdates.jlpt_level = wordInfo.jlpt_level.trim();
+                if (!existingWord.jlpt_level && normalizedJlptLevel) {
+                  backfillUpdates.jlpt_level = normalizedJlptLevel;
+                }
+                if (!existingWord.difficulty && normalizedDifficulty) {
+                  backfillUpdates.difficulty = normalizedDifficulty;
                 }
                 const existingKanjiEmpty =
                   !existingWord.kanji_info ||
                   typeof existingWord.kanji_info !== 'object' ||
                   Array.isArray(existingWord.kanji_info) ||
                   Object.keys(existingWord.kanji_info).length === 0;
-                const incomingKanjiInfo =
-                  wordInfo.kanji_info && typeof wordInfo.kanji_info === 'object' && !Array.isArray(wordInfo.kanji_info)
-                    ? wordInfo.kanji_info
-                    : null;
-                if (existingKanjiEmpty && incomingKanjiInfo && Object.keys(incomingKanjiInfo).length > 0) {
+                if (existingKanjiEmpty && Object.keys(incomingKanjiInfo).length > 0) {
                   backfillUpdates.kanji_info = incomingKanjiInfo;
+                }
+                const existingConjugationsEmpty =
+                  !existingWord.conjugations ||
+                  typeof existingWord.conjugations !== 'object' ||
+                  Array.isArray(existingWord.conjugations) ||
+                  Object.keys(existingWord.conjugations).length === 0;
+                if (existingConjugationsEmpty && Object.keys(incomingConjugations).length > 0) {
+                  backfillUpdates.conjugations = incomingConjugations;
                 }
 
                 if (Object.keys(backfillUpdates).length > 0) {
@@ -786,20 +838,18 @@ export async function createBundleWithItems(
                   .from('words')
                   .insert({
                     word: wordText,
-                    reading: wordInfo.reading || null,
-                    romaji: wordInfo.romaji || null,
-                    jlpt_level: wordInfo.jlpt_level || null,
-                    kanji_info: wordInfo.kanji_info || {},
-                    ...(typeof wordInfo.difficulty === 'number' && Number.isFinite(wordInfo.difficulty)
-                      ? { difficulty: Math.max(1, Math.min(6, Math.round(wordInfo.difficulty))) }
-                      : {}),
+                    reading: normalizedReading,
+                    romaji: normalizedRomaji,
+                    jlpt_level: normalizedJlptLevel,
+                    kanji_info: incomingKanjiInfo,
+                    difficulty: normalizedDifficulty ?? 1,
                     lang_code: 'ja',
-                    pos: wordInfo.pos || [],
-                    meaning_ko: wordInfo.meaning_ko || {},
-                    meaning_en: wordInfo.meaning_en || {},
-                    gender: wordInfo.gender || null,
-                    conjugations: wordInfo.conjugations || {},
-                    declensions: wordInfo.declensions || {},
+                    pos: posForInsert,
+                    meaning_ko: Object.keys(normalizedMeaningKo).length > 0 ? normalizedMeaningKo : (wordInfo.meaning_ko || {}),
+                    meaning_en: Object.keys(normalizedMeaningEn).length > 0 ? normalizedMeaningEn : (wordInfo.meaning_en || {}),
+                    gender: null,
+                    conjugations: incomingConjugations,
+                    declensions: {},
                     audio_url: wordAudioUrl
                   })
                   .select()

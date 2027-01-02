@@ -1,4 +1,4 @@
-import { RotateCcw, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { FileText, RotateCcw, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { Language, SentenceSortOrder, VerificationFilter, Word } from './words.types';
 import { DIFFICULTY_OPTIONS, POS_OPTIONS, TARGET_DISTRACTOR_COUNT } from './words.constants';
 
@@ -24,6 +24,8 @@ interface WordsFiltersProps {
   autoVerifyBatchSize: number;
   onAutoVerifyBatchSizeChange: (value: number) => void;
   onStartAutoVerify: () => void;
+  onOpenPromptEditor?: () => void;
+  hasCustomPrompt?: boolean;
   autoVerifyDisabled: boolean;
   totalWordCount: number;
   onResetFilters: () => void;
@@ -196,6 +198,23 @@ export default function WordsFilters(props: WordsFiltersProps) {
                 <Sparkles className="h-4 w-4" />
                 자동 검수
               </button>
+              {props.onOpenPromptEditor && (
+                <button
+                  type="button"
+                  onClick={props.onOpenPromptEditor}
+                  title={props.hasCustomPrompt ? '자동 검수 프롬프트 확인/수정 (커스텀 적용 중)' : '자동 검수 프롬프트 확인/수정'}
+                  aria-label="자동 검수 프롬프트 확인/수정"
+                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  {props.hasCustomPrompt && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-editorial-primary ring-2 ring-editorial-surface dark:bg-editorial-darkPrimary dark:ring-editorial-darkSurface"
+                    />
+                  )}
+                </button>
+              )}
             </div>
           </div>
         </div>

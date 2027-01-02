@@ -1,4 +1,5 @@
-import { DIFFICULTY_OPTIONS, POS_MAP } from './words.constants';
+import { formatPosLabel, normalizePosCode } from '@/lib/words/pos';
+import { DIFFICULTY_OPTIONS } from './words.constants';
 
 export function formatDifficulty(difficulty?: number, jlptLevel?: string | null): string {
   const normalizedJlpt = typeof jlptLevel === 'string' ? jlptLevel.trim() : '';
@@ -8,24 +9,11 @@ export function formatDifficulty(difficulty?: number, jlptLevel?: string | null)
 }
 
 export function formatPOS(pos: string): string {
-  return POS_MAP[pos.toLowerCase()] || pos;
+  return formatPosLabel(pos, 'ko');
 }
 
 export function getCanonicalPOS(pos: string): string {
-  const normalized = pos.toLowerCase().trim();
-  if (['n', 'noun', 'sustantivo', 'nombre'].includes(normalized)) return 'noun';
-  if (['v', 'verb', 'verbo'].includes(normalized)) return 'verb';
-  if (['adj', 'adjective', 'adjetivo'].includes(normalized)) return 'adjective';
-  if (['adv', 'adverb', 'adverbio'].includes(normalized)) return 'adverb';
-  if (['pron', 'pronoun'].includes(normalized)) return 'pronoun';
-  if (['prep', 'preposition', 'adp'].includes(normalized)) return 'preposition';
-  if (['conj', 'conjunction'].includes(normalized)) return 'conjunction';
-  if (['art', 'article', 'det', 'determiner'].includes(normalized)) return 'article';
-  if (['num', 'numeral'].includes(normalized)) return 'numeral';
-  if (['interj', 'interjection'].includes(normalized)) return 'interjection';
-  if (['part', 'particle'].includes(normalized)) return 'particle';
-  if (['aux', 'auxiliary'].includes(normalized)) return 'auxiliary';
-  return normalized;
+  return normalizePosCode(pos) ?? pos.toLowerCase().trim();
 }
 
 export function getMeaningDisplay(meaning: unknown): string {

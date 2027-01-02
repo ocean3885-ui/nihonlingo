@@ -8,50 +8,14 @@ import AudioButton from '@/components/AudioButton';
 import { JapaneseText } from '@/components/japanese/JapaneseText';
 import { extractJapaneseConjugationRows } from '@/lib/japanese/text';
 import { getPublicUrl } from '@/lib/utils';
-
-const POS_MAP: Record<string, string> = {
-  'noun': '명사', 'verb': '동사', 'adjective': '형용사', 'adverb': '부사',
-  'pronoun': '대명사', 'preposition': '전치사', 'conjunction': '접속사',
-  'interjection': '감탄사', 'article': '관사', 'determiner': '한정사',
-  'numeral': '수사', 'particle': '조사', 'auxiliary': '조동사',
-  'adj': '형용사', 'adv': '부사', 'n': '명사', 'v': '동사',
-  'prep': '전치사', 'pron': '대명사', 'conj': '접속사',
-  'det': '한정사', 'adp': '전치사', 'aux': '조동사',
-  'part': '조사', 'propn': '고유명사', 'num': '수사',
-};
-
-const POS_CANONICAL_MAP: Record<string, string> = {
-  adjective: 'adj',
-  adjetivo: 'adj',
-  adverb: 'adv',
-  adverbio: 'adv',
-  article: 'det',
-  conjunction: 'conj',
-  determiner: 'det',
-  interjection: 'interj',
-  n: 'noun',
-  nombre: 'noun',
-  numeral: 'num',
-  particle: 'part',
-  preposition: 'prep',
-  pronoun: 'pron',
-  sustantivo: 'noun',
-  v: 'verb',
-  verbo: 'verb',
-};
+import { POS_SELECT_OPTIONS, formatPosLabel, normalizePosCode } from '@/lib/words/pos';
 
 function formatPOS(pos: string): string {
-  return POS_MAP[pos.toLowerCase()] || pos;
-}
-
-function formatGender(gender: string | null | undefined) {
-  const normalized = String(gender || '').toLowerCase().trim();
-  return GENDER_OPTIONS.find(option => option.value === normalized)?.label || gender || '';
+  return formatPosLabel(pos, 'ko');
 }
 
 function normalizePosKey(pos: string) {
-  const key = String(pos || '').toLowerCase().trim();
-  return POS_CANONICAL_MAP[key] || key || 'general';
+  return normalizePosCode(pos) || String(pos || '').toLowerCase().trim() || 'general';
 }
 
 const GRAMMAR_LABEL_MAP: Record<string, string> = {
@@ -76,28 +40,6 @@ const PERSON_ORDER: Record<string, number> = {
   '1s': 1, '2s': 2, '3s': 3,
   '1p': 4, '2p': 5, '3p': 6,
 };
-
-const POS_OPTIONS = [
-  { value: 'noun', label: '명사 (Noun)' },
-  { value: 'verb', label: '동사 (Verb)' },
-  { value: 'adjective', label: '형용사 (Adjective)' },
-  { value: 'adverb', label: '부사 (Adverb)' },
-  { value: 'particle', label: '조사 (Particle)' },
-  { value: 'auxiliary', label: '조동사 (Auxiliary)' },
-  { value: 'pronoun', label: '대명사 (Pronoun)' },
-  { value: 'preposition', label: '전치사 (Preposition)' },
-  { value: 'conjunction', label: '접속사 (Conjunction)' },
-  { value: 'article', label: '관사 (Article)' },
-  { value: 'numeral', label: '수사 (Numeral)' },
-  { value: 'interjection', label: '감탄사 (Interjection)' },
-];
-
-const GENDER_OPTIONS = [
-  { value: '', label: '없음 (None)' },
-  { value: 'm', label: '남성 (m)' },
-  { value: 'f', label: '여성 (f)' },
-  { value: 'mf', label: '남/여 공통 (mf)' },
-];
 
 type MeaningEditRow = {
   pos: string;
@@ -392,7 +334,6 @@ export default function WordDetail({
     romaji: initialWord.romaji || '',
     jlpt_level: initialWord.jlpt_level || '',
     lang_code: initialWord.lang_code,
-    gender: String(initialWord.gender || '').toLowerCase(),
     meaningRows: createMeaningEditRows(initialWord),
     kanjiRows: createKanjiEditRows(initialWord.kanji_info),
     is_verified: initialWord.is_verified || false,
@@ -408,7 +349,6 @@ export default function WordDetail({
       romaji: initialWord.romaji || '',
       jlpt_level: initialWord.jlpt_level || '',
       lang_code: initialWord.lang_code,
-      gender: String(initialWord.gender || '').toLowerCase(),
       meaningRows: createMeaningEditRows(initialWord),
       kanjiRows: createKanjiEditRows(initialWord.kanji_info),
       is_verified: initialWord.is_verified || false,
@@ -425,7 +365,6 @@ export default function WordDetail({
         romaji: word.romaji || '',
         jlpt_level: word.jlpt_level || '',
         lang_code: word.lang_code,
-        gender: String(word.gender || '').toLowerCase(),
         meaningRows: createMeaningEditRows(word),
         kanjiRows: createKanjiEditRows(word.kanji_info),
         is_verified: word.is_verified || false,
@@ -470,7 +409,6 @@ export default function WordDetail({
           lang_code: formData.lang_code,
           meaning_ko: buildMeaningObject(normalizedRows, 'koText'),
           meaning_en: buildMeaningObject(normalizedRows, 'enText'),
-          gender: formData.gender || null,
           pos: posList,
           audio_url: word.audio_url,
           is_verified: formData.is_verified,
@@ -769,7 +707,9 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
     }
   };
 
-  const validDeclensions = Object.entries(word.declensions || {}).filter(([_, val]) => hasDisplayableGrammarValue(val));
+  const validDeclensions = word.lang_code === 'ja'
+    ? []
+    : Object.entries(word.declensions || {}).filter(([_, val]) => hasDisplayableGrammarValue(val));
   const validConjugations = Object.entries(word.conjugations || {}).filter(([_, val]) => hasDisplayableGrammarValue(val));
   const meaningRows = getMeaningRows(word.meaning_ko, word.meaning_en, word.pos || []);
   const kanjiEntries = createKanjiEditRows(word.kanji_info);
@@ -949,8 +889,8 @@ Return only a JSON array in this exact format. Do not use markdown code fences o
                         }}
                         className="w-full px-3 py-2 bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder rounded-lg focus:border-editorial-primary outline-none font-sans text-sm text-editorial-ink dark:text-editorial-darkInk"
                       >
-                        {POS_OPTIONS.map(opt => (
-                          <option key={opt.value} value={normalizePosKey(opt.value)}>{opt.label}</option>
+                        {POS_SELECT_OPTIONS.map(opt => (
+                          <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
                       <input
