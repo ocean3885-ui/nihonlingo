@@ -516,7 +516,7 @@ export default function BundleItemsMaker({
   };
 
   return (
-    <div className="md:ml-64 min-h-[calc(100vh-5rem)] bg-editorial-bg p-4 pt-20 text-editorial-ink transition-colors duration-300 dark:bg-editorial-darkBg dark:text-editorial-darkInk md:p-8 md:pt-8">
+    <div className="md:ml-64 min-h-[calc(100vh-5rem)] bg-editorial-bg p-4 pb-24 pt-20 text-editorial-ink transition-colors duration-300 dark:bg-editorial-darkBg dark:text-editorial-darkInk md:p-8 md:pb-8 md:pt-8">
       <div className="mx-auto max-w-7xl space-y-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div className="flex items-center gap-3">
@@ -534,7 +534,7 @@ export default function BundleItemsMaker({
           <select
             value={selectedCategoryId}
             onChange={event => setSelectedCategoryId(event.target.value)}
-            className="min-w-64 rounded-2xl border border-editorial-border bg-editorial-surface px-4 py-3 font-bold text-editorial-inkMuted outline-none focus:border-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk"
+            className="w-full md:w-auto md:min-w-64 rounded-2xl border border-editorial-border bg-editorial-surface px-4 py-3 font-bold text-editorial-inkMuted outline-none focus:border-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk"
           >
             {categories.map(category => (
               <option key={category.id} value={category.id}>
@@ -550,13 +550,13 @@ export default function BundleItemsMaker({
           </div>
         )}
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2.5 md:gap-4">
           <SummaryCard label="등록된 번들" value={registeredBundles.length} />
           <SummaryCard label="등록 대기 번들" value={drafts.length} />
           <SummaryCard label="참고 문장" value={existingSentenceSet.size} />
         </div>
 
-        <section className="rounded-3xl border border-editorial-border bg-editorial-surface p-6 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+        <section className="rounded-3xl border border-editorial-border bg-editorial-surface p-4 sm:p-6 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
               <h2 className="flex items-center gap-2 font-editorial text-xl font-semibold text-editorial-ink dark:text-editorial-darkInk">
@@ -567,11 +567,11 @@ export default function BundleItemsMaker({
                 교육 콘텐츠 생성(API 1)과 학습 데이터 가공(API 2)을 분리해 품질과 정합성을 높입니다.
               </p>
             </div>
-            <div className="inline-flex rounded-full border border-editorial-border bg-editorial-surfaceLow p-1 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+            <div className="grid w-full grid-cols-2 rounded-full border border-editorial-border bg-editorial-surfaceLow p-1 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setGeneratorMode('auto')}
-                className={`rounded-full px-4 py-1.5 font-sans text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3 sm:px-4 py-1.5 text-center font-sans text-xs font-semibold transition-colors ${
                   generatorMode === 'auto'
                     ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
                     : 'text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk'
@@ -582,7 +582,7 @@ export default function BundleItemsMaker({
               <button
                 type="button"
                 onClick={() => setGeneratorMode('manual')}
-                className={`rounded-full px-4 py-1.5 font-sans text-xs font-semibold transition-colors ${
+                className={`rounded-full px-3 sm:px-4 py-1.5 text-center font-sans text-xs font-semibold transition-colors ${
                   generatorMode === 'manual'
                     ? 'bg-editorial-primary text-white dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk'
                     : 'text-editorial-inkMuted hover:text-editorial-ink dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk'
@@ -935,7 +935,7 @@ function DraftCard({
   };
 
   return (
-    <article className="rounded-3xl border border-editorial-border bg-editorial-surface p-6 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+    <article className="rounded-3xl border border-editorial-border bg-editorial-surface p-4 sm:p-6 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
       {isEditing ? (
         <div className="space-y-3">
           <textarea
@@ -1016,17 +1016,17 @@ function DraftCard({
               <p className="mt-1 text-sm text-editorial-inkMuted">{draft.payload.description_en}</p>
               {draft.notes && <p className="mt-2 text-xs font-bold text-editorial-primary">메모: {draft.notes}</p>}
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setIsEditing(true)} className="rounded-xl border border-editorial-border px-3 py-2 text-xs font-bold dark:border-editorial-darkBorder">
                 <Pencil className="mr-1 inline h-4 w-4" /> 수정
               </button>
               <button type="button" onClick={() => void save('ready')} disabled={isWorking} className="rounded-xl border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-600">
                 <Check className="mr-1 inline h-4 w-4" /> 준비 완료
               </button>
-              <button type="button" onClick={onStart} className="rounded-xl bg-editorial-primary px-3 py-2 text-xs font-bold text-white">
+              <button type="button" onClick={onStart} className="flex-1 sm:flex-none rounded-xl bg-editorial-primary px-3 py-2 text-xs font-bold text-white">
                 <FileJson className="mr-1 inline h-4 w-4" /> 번들 등록
               </button>
-              <button type="button" onClick={() => void remove()} disabled={isWorking} className="rounded-xl px-3 py-2 text-xs font-bold text-red-500">
+              <button type="button" onClick={() => void remove()} disabled={isWorking} aria-label="초안 삭제" className="rounded-xl px-3 py-2 text-xs font-bold text-red-500">
                 <Trash2 className="inline h-4 w-4" />
               </button>
             </div>
@@ -1049,9 +1049,9 @@ function DraftCard({
 
 function SummaryCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-2xl border border-editorial-border bg-editorial-surface p-5 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
-      <p className="text-xs font-bold text-editorial-inkMuted">{label}</p>
-      <p className="mt-1 text-2xl font-black text-editorial-ink dark:text-editorial-darkInk">{value}</p>
+    <div className="rounded-2xl border border-editorial-border bg-editorial-surface p-3.5 sm:p-5 shadow-sm dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
+      <p className="text-[11px] sm:text-xs font-bold text-editorial-inkMuted truncate">{label}</p>
+      <p className="mt-1 font-mono text-xl sm:text-2xl font-black tabular-nums text-editorial-ink dark:text-editorial-darkInk">{value}</p>
     </div>
   );
 }

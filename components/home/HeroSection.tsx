@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { AudioLines, CheckCircle2, Play } from 'lucide-react';
+import { CharacterAsset } from '@/components/assets';
 
 interface HeroSectionProps {
   userCount: number;
@@ -35,6 +36,8 @@ const translations = {
     translation: '커피 한 잔 부탁드립니다.',
     prompt: '직접 어절을 눌러 문장을 완성해 보세요:',
     promptComplete: '완성! 자연스러운 주문 표현이에요.',
+    nudgeAlmost: '거의 다 됐어요! 남은 어절을 눌러 완성해 보세요.',
+    nudgeStart: '위 어절 버튼을 눌러 문장을 조립해 보세요.',
     reset: '다시하기',
     episodeTitle: '도쿄 시부야 카페 에피소드',
     episodeMeta: '원어민 음성 + 어절 조합 12문장 수록',
@@ -56,6 +59,8 @@ const translations = {
     translation: 'One coffee, please.',
     prompt: 'Tap each chunk to build the sentence:',
     promptComplete: 'Complete! Natural cafe Japanese.',
+    nudgeAlmost: 'Almost there! Tap the remaining chunk to finish.',
+    nudgeStart: 'Tap the chunk buttons above to build the sentence.',
     reset: 'Reset',
     episodeTitle: 'Tokyo Shibuya Cafe Episode',
     episodeMeta: 'Native audio + 12 chunk-builder sentences',
@@ -272,12 +277,36 @@ export default function HeroSection({
               })}
             </div>
 
-            {allSelected && (
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-editorial-success dark:text-emerald-300 pt-0.5">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{t.promptComplete}</span>
-              </p>
-            )}
+            <div
+              className={`min-h-[52px] flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
+                allSelected
+                  ? 'border-emerald-200 bg-emerald-50/70 text-editorial-success dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300'
+                  : 'border-editorial-border/70 bg-editorial-surfaceLow/80 text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh/60 dark:text-editorial-darkInkMuted'
+              }`}
+            >
+              <CharacterAsset
+                name={allSelected ? 'nikoCorrect' : 'nikoThinking'}
+                alt=""
+                size={44}
+                unoptimized
+                className="!h-10 !w-10 rounded-full bg-editorial-surface dark:bg-editorial-darkSurfaceHigh p-0.5 border border-editorial-border/60 dark:border-editorial-darkBorder"
+              />
+              {allSelected ? (
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{t.promptComplete}</span>
+                </p>
+              ) : (
+                <div className="flex flex-1 items-center justify-between gap-2 min-w-0">
+                  <span className="text-xs font-medium break-keep">
+                    {selectedIds.length === heroChunks.length - 1 ? t.nudgeAlmost : t.nudgeStart}
+                  </span>
+                  <span className="shrink-0 rounded-full border border-editorial-border bg-editorial-surface px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted">
+                    {selectedIds.length}/{heroChunks.length}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Warm Cafe Episode Strip */}

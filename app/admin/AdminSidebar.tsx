@@ -44,7 +44,7 @@ export default function AdminSidebar({ userEmail, language = 'ko' }: AdminSideba
       <button 
         onClick={() => setIsOpen(!isOpen)}
         aria-label={isOpen ? '메뉴 닫기' : '메뉴 열기'}
-        className="md:hidden fixed bottom-6 right-6 z-[60] p-4 bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk text-white rounded-full shadow-lg transition-colors"
+        className={`md:hidden fixed bottom-6 right-6 p-4 bg-editorial-primary hover:bg-editorial-primaryHover dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk text-white rounded-full shadow-lg transition-colors ${isOpen ? 'z-[65]' : 'z-[55]'}`}
       >
         {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
       </button>

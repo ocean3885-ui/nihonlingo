@@ -115,7 +115,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
           />
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3 xl:grid-cols-5">
           <FilterSelect label="언어" value={props.filterLanguage} onChange={props.onLanguageChange}>
             <option value="all">모든 언어</option>
             {props.languages.map((language) => (
@@ -151,6 +151,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
             label="정렬"
             value={props.sortOrder}
             onChange={(value) => props.onSortOrderChange(value as SentenceSortOrder)}
+            className="col-span-2 sm:col-span-1"
           >
             <option value="none">기본 단어순</option>
             <option value="asc">문장 적은 순</option>
@@ -183,51 +184,55 @@ export default function WordsFilters(props: WordsFiltersProps) {
 
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
             <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow p-1.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
-              <label htmlFor="auto-verify-size" className="pl-2 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
-                검수 단위
-              </label>
-              <select
-                id="auto-verify-size"
-                value={String(props.autoVerifyBatchSize)}
-                onChange={(event) => {
-                  const val = event.target.value;
-                  props.onAutoVerifyBatchSizeChange(
-                    val === 'all' ? 'all' : (Number(val) as AutoVerifyBatchSize)
-                  );
-                }}
-                className="rounded-md border border-editorial-border bg-editorial-surface px-2 py-1.5 font-mono text-xs font-semibold tabular-nums text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
-              >
-                <option value="5">5개</option>
-                <option value="10">10개</option>
-                <option value="20">20개</option>
-                <option value="all">전체 ({props.pendingAutoVerifyCount}개)</option>
-              </select>
-              <button
-                type="button"
-                onClick={props.onStartAutoVerify}
-                disabled={props.autoVerifyDisabled}
-                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
-              >
-                <Sparkles className="h-4 w-4" />
-                자동 검수
-              </button>
-              {props.onOpenPromptEditor && (
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <label htmlFor="auto-verify-size" className="shrink-0 pl-2 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                  검수 단위
+                </label>
+                <select
+                  id="auto-verify-size"
+                  value={String(props.autoVerifyBatchSize)}
+                  onChange={(event) => {
+                    const val = event.target.value;
+                    props.onAutoVerifyBatchSizeChange(
+                      val === 'all' ? 'all' : (Number(val) as AutoVerifyBatchSize)
+                    );
+                  }}
+                  className="flex-1 sm:flex-none rounded-md border border-editorial-border bg-editorial-surface px-2 py-1.5 font-mono text-xs font-semibold tabular-nums text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50"
+                >
+                  <option value="5">5개</option>
+                  <option value="10">10개</option>
+                  <option value="20">20개</option>
+                  <option value="all">전체 ({props.pendingAutoVerifyCount}개)</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
-                  onClick={props.onOpenPromptEditor}
-                  title={props.hasCustomPrompt ? '자동 검수 프롬프트 확인/수정 (커스텀 적용 중)' : '자동 검수 프롬프트 확인/수정'}
-                  aria-label="자동 검수 프롬프트 확인/수정"
-                  className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                  onClick={props.onStartAutoVerify}
+                  disabled={props.autoVerifyDisabled}
+                  className="inline-flex flex-1 sm:flex-none min-h-8 items-center justify-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  {props.hasCustomPrompt && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-editorial-primary ring-2 ring-editorial-surface dark:bg-editorial-darkPrimary dark:ring-editorial-darkSurface"
-                    />
-                  )}
+                  <Sparkles className="h-4 w-4" />
+                  자동 검수
                 </button>
-              )}
+                {props.onOpenPromptEditor && (
+                  <button
+                    type="button"
+                    onClick={props.onOpenPromptEditor}
+                    title={props.hasCustomPrompt ? '자동 검수 프롬프트 확인/수정 (커스텀 적용 중)' : '자동 검수 프롬프트 확인/수정'}
+                    aria-label="자동 검수 프롬프트 확인/수정"
+                    className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    {props.hasCustomPrompt && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-editorial-primary ring-2 ring-editorial-surface dark:bg-editorial-darkPrimary dark:ring-editorial-darkSurface"
+                      />
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -250,7 +255,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
                   type="button"
                   onClick={props.onResumeSavedSession}
                   disabled={props.autoVerifyDisabled}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-editorial-primary px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                  className="inline-flex flex-1 sm:flex-none justify-center items-center gap-1.5 rounded-full bg-editorial-primary px-3.5 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                 >
                   이어서 검수하기
                 </button>
@@ -264,7 +269,7 @@ export default function WordsFilters(props: WordsFiltersProps) {
                     }
                   }}
                   disabled={props.autoVerifyDisabled}
-                  className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1.5 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+                  className="inline-flex flex-1 sm:flex-none justify-center items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1.5 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
                 >
                   <Trash2 className="h-3 w-3" />
                   세션 삭제
@@ -282,15 +287,17 @@ function FilterSelect({
   label,
   value,
   onChange,
+  className = '',
   children,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <label className="block min-w-0">
+    <label className={`block min-w-0 ${className}`.trim()}>
       <span className="mb-1.5 block font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">{label}</span>
       <select
         value={value}

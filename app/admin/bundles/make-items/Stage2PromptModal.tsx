@@ -76,7 +76,7 @@ export default function Stage2PromptModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-editorial-ink/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-editorial-ink/60 p-2 sm:p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
@@ -117,7 +117,7 @@ export default function Stage2PromptModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
           <div className="rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow/80 p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
             <p className="mb-2 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               치환 변수 (클릭하면 복사)
@@ -164,11 +164,11 @@ export default function Stage2PromptModal({
               setError(null);
             }}
             spellCheck={false}
-            className="min-h-[360px] w-full resize-y rounded-lg border border-editorial-border bg-editorial-surfaceLow p-3.5 font-mono text-xs leading-relaxed text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInk"
+            className="min-h-[240px] sm:min-h-[360px] w-full resize-y rounded-lg border border-editorial-border bg-editorial-surfaceLow p-3.5 font-mono text-xs leading-relaxed text-editorial-ink outline-none focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInk"
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-editorial-border bg-editorial-surfaceLow px-5 py-3.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-editorial-border bg-editorial-surfaceLow px-4 py-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6 sm:py-3.5">
           <button
             type="button"
             onClick={() => setDraft(defaultPrompt)}

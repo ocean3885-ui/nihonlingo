@@ -794,7 +794,7 @@ ${sentenceLines}
   };
 
   return (
-    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-screen transition-colors duration-300">
+    <div className="md:ml-64 p-4 pb-24 md:p-8 md:pb-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-screen transition-colors duration-300">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* Navigation and Actions */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1216,7 +1216,7 @@ ${sentenceLines}
               </div>
               
               {/* 2. Content Row */}
-              <div className="p-8 md:p-12 pt-8">
+              <div className="p-5 sm:p-8 md:p-12 pt-6 sm:pt-8">
                 <div className="flex flex-wrap items-center gap-3 mb-6">
                   {bundle.bundle_category && (
                     <span className="px-3 py-1 bg-editorial-secondaryBg/70 dark:bg-editorial-darkSecondaryBg/60 text-editorial-primary dark:text-editorial-darkPrimary rounded-full text-[10px] font-extrabold uppercase tracking-wider">
@@ -1322,17 +1322,17 @@ ${sentenceLines}
               uploadFolder={`bundles/${bundle.id}/items`}
             />
             {/* Buttons moved here */}
-            <div className="flex justify-end gap-3">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
               <button 
                 onClick={handleCancelEdit}
-                className="px-8 py-3.5 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh transition-all active:scale-95"
+                className="w-full sm:w-auto px-6 sm:px-8 py-3.5 bg-editorial-surfaceMid dark:bg-editorial-darkSurfaceHigh text-editorial-inkMuted dark:text-editorial-darkInkMuted font-bold rounded-2xl hover:bg-editorial-surfaceHigh dark:hover:bg-editorial-darkSurfaceHigh transition-all active:scale-95"
               >
                 취소
               </button>
               <button 
                 disabled={isLoading}
                 onClick={handleUpdate}
-                className="px-8 py-3.5 bg-editorial-primary text-white font-bold rounded-2xl hover:bg-editorial-primaryHover transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-none flex items-center gap-2 active:scale-95"
+                className="w-full sm:w-auto px-6 sm:px-8 py-3.5 bg-editorial-primary text-white font-bold rounded-2xl hover:bg-editorial-primaryHover transition-all shadow-lg shadow-editorial-ink/10 dark:shadow-none flex items-center justify-center gap-2 active:scale-95"
               >
                 {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
                 모든 변경사항 저장
@@ -1343,12 +1343,12 @@ ${sentenceLines}
 
         {/* Bundle Items Section */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-xl font-bold text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
               <Book className="w-5 h-5 text-editorial-primary" />
               번들 아이템 구성
             </h2>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {isSortMode ? (
                 <>
                   <button 
@@ -1449,7 +1449,7 @@ ${sentenceLines}
                   }}
                   onDragEnd={() => setDraggedItemId(null)}
                   onClick={() => isSelectMode && toggleSelectItem(item.id)}
-                  className={`bg-editorial-surface dark:bg-editorial-darkSurface p-5 rounded-3xl border ${selectedItems.includes(item.id) ? 'border-editorial-primary ring-2 ring-editorial-secondaryBg/60' : draggedItemId === item.id ? 'border-editorial-primary/50 opacity-60' : 'border-editorial-border dark:border-editorial-darkBorder'} shadow-sm hover:shadow-md transition-all flex items-start gap-4 group ${isSortMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
+                  className={`bg-editorial-surface dark:bg-editorial-darkSurface p-4 sm:p-5 rounded-2xl sm:rounded-3xl border ${selectedItems.includes(item.id) ? 'border-editorial-primary ring-2 ring-editorial-secondaryBg/60' : draggedItemId === item.id ? 'border-editorial-primary/50 opacity-60' : 'border-editorial-border dark:border-editorial-darkBorder'} shadow-sm hover:shadow-md transition-all flex items-start gap-3 sm:gap-4 group ${isSortMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                 >
                   {isSortMode ? (
                     <div className="flex-shrink-0 flex flex-col items-center gap-2">
@@ -1648,7 +1648,7 @@ ${sentenceLines}
         </div>
 
         {ttsModalItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 px-4">
             <div className="w-full max-w-lg rounded-2xl bg-editorial-surface dark:bg-editorial-darkSurface border border-editorial-border dark:border-editorial-darkBorder shadow-2xl">
               <div className="flex items-start justify-between gap-4 border-b border-editorial-border dark:border-editorial-darkBorder px-5 py-4">
                 <div className="min-w-0">
@@ -2091,7 +2091,7 @@ ${sentenceLines}
       </div>
 
       {isAutoVerifyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
             <div className="mb-4">
               <h3 className="text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">번들 미검수 단어 AI 검수</h3>

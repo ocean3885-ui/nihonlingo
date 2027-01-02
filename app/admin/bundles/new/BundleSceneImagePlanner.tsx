@@ -134,7 +134,7 @@ export default function BundleSceneImagePlanner({
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border border-editorial-border bg-editorial-surfaceLow/60 p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
+    <div className="space-y-4 rounded-2xl border border-editorial-border bg-editorial-surfaceLow/60 p-4 sm:p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-editorial-ink dark:text-editorial-darkInk">
@@ -250,13 +250,13 @@ export default function BundleSceneImagePlanner({
                 key={group.id}
                 className="flex flex-col gap-3 rounded-xl border border-editorial-border bg-editorial-surface p-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
               >
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     type="text"
                     value={group.title}
                     onChange={(e) => handleUpdateTitle(group.id, e.target.value)}
                     placeholder="장면 제목"
-                    className="flex-1 min-w-0 rounded-lg border border-editorial-border bg-editorial-surfaceLow px-3 py-1.5 text-sm font-semibold text-editorial-ink outline-none focus:border-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
+                    className="w-full sm:w-auto sm:flex-1 min-w-0 rounded-lg border border-editorial-border bg-editorial-surfaceLow px-3 py-1.5 text-sm font-semibold text-editorial-ink outline-none focus:border-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                   />
                   <button
                     type="button"
@@ -298,7 +298,7 @@ export default function BundleSceneImagePlanner({
                         type="button"
                         title={`#${idx + 1}: ${item.sentence}`}
                         onClick={() => onToggleSentenceInGroup(group.id, idx)}
-                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors ${
+                        className={`rounded-md px-2.5 py-1.5 sm:px-2 sm:py-0.5 font-mono text-xs sm:text-[11px] font-semibold transition-colors ${
                           isInThisGroup
                             ? 'bg-editorial-primary text-white'
                             : isInOtherGroup
@@ -355,7 +355,9 @@ export default function BundleSceneImagePlanner({
                   ) : (
                     <label className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1 text-editorial-inkMuted dark:text-editorial-darkInkMuted">
                       <ImagePlus className="h-5 w-5 text-editorial-primary dark:text-editorial-darkPrimary" />
-                      <span className="text-xs font-semibold">클릭 업로드 또는 Ctrl+V 붙여넣기</span>
+                      <span className="text-xs font-semibold">
+                        탭하여 이미지 업로드<span className="hidden sm:inline"> 또는 Ctrl+V 붙여넣기</span>
+                      </span>
                       <span className="text-[10px] opacity-75">
                         등록 시 선택된 {group.sentenceIndexes.length}개 문장에 자동 연결
                       </span>

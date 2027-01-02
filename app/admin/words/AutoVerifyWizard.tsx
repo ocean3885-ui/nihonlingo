@@ -513,39 +513,41 @@ function ComparisonFieldCard({
 }) {
   return (
     <div
-      className={`p-3 rounded-lg border flex justify-between items-center gap-2 ${
+      className={`p-3 rounded-lg border space-y-1.5 ${
         changed
           ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
           : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
       }`}
     >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold truncate">{label}</span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {changed && onCheckedChange && (
+            <ApplyChangeToggle checked={checked ?? true} onChange={onCheckedChange} />
+          )}
+          <span
+            className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+              changed
+                ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+            }`}
+          >
+            {changed ? '교정됨' : '유지'}
+          </span>
+        </div>
+      </div>
       <div className="min-w-0">
-        <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">{label}</span>
         {changed ? (
-          <div className="flex flex-wrap items-center gap-2 mt-1">
+          <div className="flex flex-wrap items-center gap-2">
             <span className={`${valueClassName} line-through text-red-600 dark:text-red-300 font-medium break-all`}>{originalDisplay}</span>
             <span className="text-editorial-inkMuted/60 text-sm">→</span>
             <span className={`${valueClassName} font-semibold text-emerald-700 dark:text-emerald-300 break-all`}>{correctedDisplay}</span>
           </div>
         ) : (
-          <span className={`${valueClassName} font-semibold text-editorial-ink dark:text-editorial-darkInk mt-1 block break-all`}>
+          <span className={`${valueClassName} font-semibold text-editorial-ink dark:text-editorial-darkInk block break-all`}>
             {originalDisplay}
           </span>
         )}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {changed && onCheckedChange && (
-          <ApplyChangeToggle checked={checked ?? true} onChange={onCheckedChange} />
-        )}
-        <span
-          className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
-            changed
-              ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
-              : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
-          }`}
-        >
-          {changed ? '교정됨' : '유지'}
-        </span>
       </div>
     </div>
   );
@@ -628,7 +630,7 @@ function DistractorComparisonGrid({
                     오답 단어
                   </span>
                   {isDistWordChanged && hasOriginal ? (
-                    <div className="flex items-center gap-1.5 font-jp text-sm font-semibold">
+                    <div className="flex flex-wrap items-center gap-1.5 font-jp text-sm font-semibold break-words">
                       <span className="line-through text-red-600 dark:text-red-300">
                         {origDist.word || '없음'}
                       </span>
@@ -639,7 +641,7 @@ function DistractorComparisonGrid({
                     </div>
                   ) : (
                     <span
-                      className={`font-jp font-semibold ${
+                      className={`font-jp font-semibold break-words ${
                         hasAnyChanged
                           ? 'text-emerald-800 dark:text-emerald-300'
                           : 'text-editorial-ink dark:text-editorial-darkInk'
@@ -655,7 +657,7 @@ function DistractorComparisonGrid({
                     한국어 뜻
                   </span>
                   {isDistKoChanged && hasOriginal ? (
-                    <div className="flex items-center gap-1.5 font-sans text-sm">
+                    <div className="flex flex-wrap items-center gap-1.5 font-sans text-sm break-words">
                       <span className="line-through text-red-600 dark:text-red-300">
                         {origDist.meaning_ko || '없음'}
                       </span>
@@ -665,7 +667,7 @@ function DistractorComparisonGrid({
                       </span>
                     </div>
                   ) : (
-                    <span className="text-editorial-ink dark:text-editorial-darkInk">
+                    <span className="text-editorial-ink dark:text-editorial-darkInk break-words">
                       {corrDist.meaning_ko || '-'}
                     </span>
                   )}
@@ -676,7 +678,7 @@ function DistractorComparisonGrid({
                     영어 뜻
                   </span>
                   {isDistEnChanged && hasOriginal ? (
-                    <div className="flex items-center gap-1.5 font-sans text-sm">
+                    <div className="flex flex-wrap items-center gap-1.5 font-sans text-sm break-words">
                       <span className="line-through text-red-600 dark:text-red-300">
                         {origDist.meaning_en || '없음'}
                       </span>
@@ -686,7 +688,7 @@ function DistractorComparisonGrid({
                       </span>
                     </div>
                   ) : (
-                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted">
+                    <span className="text-editorial-inkMuted dark:text-editorial-darkInkMuted break-words">
                       {corrDist.meaning_en || '-'}
                     </span>
                   )}
@@ -835,7 +837,7 @@ function WordBodyReadOnlySection({
           <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block mb-1.5">
             활용형
           </span>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {originalConjugations.map(([key, value]) => (
               <div
                 key={key}
@@ -1019,16 +1021,34 @@ export default function AutoVerifyWizard({
   ).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/60 backdrop-blur-sm p-4" ref={modalRef}>
-      <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg p-6 shadow-2xl w-full max-w-5xl border border-editorial-border dark:border-editorial-darkBorder flex flex-col max-h-[90vh]">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-editorial-ink/60 backdrop-blur-sm p-2 sm:p-4" ref={modalRef}>
+      <div className="bg-editorial-surface dark:bg-editorial-darkSurface rounded-lg p-3.5 sm:p-6 shadow-2xl w-full max-w-5xl border border-editorial-border dark:border-editorial-darkBorder flex flex-col max-h-[95dvh] sm:max-h-[90vh]">
         
         {/* Modal Header */}
-        <div className="flex justify-between items-center pb-4 border-b border-editorial-border dark:border-editorial-darkBorder">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
-            <h3 className="font-editorial text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">AI 단어 순차 검수 마법사</h3>
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center pb-3 sm:pb-4 border-b border-editorial-border dark:border-editorial-darkBorder">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-5 h-5 shrink-0 text-editorial-primary dark:text-editorial-darkPrimary" />
+              <h3 className="font-editorial text-base sm:text-lg font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk truncate">AI 단어 순차 검수 마법사</h3>
+            </div>
+            <button
+              onClick={() => {
+                if (isScanning) {
+                  if (confirm('스캔을 중지하시겠습니까? 이미 완료된 스캔 결과는 자동 저장되어 이어서 검수할 수 있습니다.')) {
+                    onStopScanning?.();
+                    onClose();
+                  }
+                  return;
+                }
+                onClose();
+              }}
+              aria-label="닫기"
+              className="sm:hidden p-1.5 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {!isScanning && results.length > 0 && (
               <>
                 {hasPersistedSession && (
@@ -1037,10 +1057,10 @@ export default function AutoVerifyWizard({
                     자동 저장됨
                   </span>
                 )}
-                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
+                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-2.5 py-1 rounded-full">
                   완료 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{resolvedCount} / {results.length}</span>
                 </span>
-                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-3 py-1 rounded-full">
+                <span className="font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh border border-editorial-border/80 dark:border-editorial-darkBorder px-2.5 py-1 rounded-full">
                   카드 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{currentWizardIndex + 1} / {results.length}</span>
                 </span>
               </>
@@ -1056,7 +1076,8 @@ export default function AutoVerifyWizard({
                 }
                 onClose();
               }}
-              className="p-1.5 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors"
+              aria-label="닫기"
+              className="hidden sm:inline-flex p-1.5 text-editorial-inkMuted hover:text-editorial-ink hover:bg-editorial-surfaceLow dark:text-editorial-darkInkMuted dark:hover:text-editorial-darkInk dark:hover:bg-editorial-darkSurfaceHigh rounded-lg transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -1065,16 +1086,16 @@ export default function AutoVerifyWizard({
 
         {/* Summary Bar & Card Progress Strip */}
         {!isScanning && results.length > 0 && (
-          <div className="py-3 border-b border-editorial-border/80 dark:border-editorial-darkBorder space-y-2.5">
+          <div className="py-2.5 sm:py-3 border-b border-editorial-border/80 dark:border-editorial-darkBorder space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2 font-sans text-xs font-semibold">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-sans text-xs font-semibold">
                 <span className="inline-flex items-center gap-1.5 text-editorial-inkMuted dark:text-editorial-darkInkMuted mr-1">
                   전체 <span className="font-mono tabular-nums text-editorial-ink dark:text-editorial-darkInk">{results.length}</span>건
                 </span>
                 {(['valid', 'distractors_only', 'word_corrected', 'flagged'] as const).map((cat) => (
                   <span
                     key={cat}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 ${CATEGORY_META[cat].pillClass} ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2 sm:px-2.5 py-0.5 ${CATEGORY_META[cat].pillClass} ${
                       categoryCounts[cat] === 0 ? 'opacity-45' : ''
                     }`}
                   >
@@ -1090,7 +1111,7 @@ export default function AutoVerifyWizard({
                   type="button"
                   onClick={() => void onBulkApproveSafe()}
                   disabled={isBusy}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                  className="inline-flex w-full sm:w-auto justify-center items-center gap-1.5 rounded-full bg-editorial-primary px-4 py-1.5 font-sans text-xs font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                 >
                   {isBulkSaving ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1137,7 +1158,7 @@ export default function AutoVerifyWizard({
         )}
 
         {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto py-5">
+        <div className="flex-1 overflow-y-auto py-3.5 sm:py-5">
           {isScanning ? (
             <div className="flex flex-col items-center justify-center py-20 space-y-5 px-4">
               <Loader2 className="w-12 h-12 text-editorial-primary dark:text-editorial-darkPrimary animate-spin" />
@@ -1360,7 +1381,7 @@ export default function AutoVerifyWizard({
                     <div className="space-y-4">
                       {/* Compact word body summary strip with collapsible toggle */}
                       <div className="rounded-lg border border-editorial-border bg-editorial-surfaceLow dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
-                        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3">
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
                             <span className="font-jp text-lg font-bold text-editorial-ink dark:text-editorial-darkInk">
                               {original.word}
@@ -1381,7 +1402,7 @@ export default function AutoVerifyWizard({
                             <span className="rounded border border-editorial-border/80 bg-editorial-surface px-2 py-0.5 font-sans text-[11px] font-semibold text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInkMuted">
                               {original.pos.map(formatPOS).join(', ') || '-'}
                             </span>
-                            <span className="font-sans text-sm font-medium text-editorial-ink dark:text-editorial-darkInk truncate max-w-xs">
+                            <span className="font-sans text-sm font-medium text-editorial-ink dark:text-editorial-darkInk truncate max-w-full sm:max-w-xs">
                               {primaryKoMeaning}
                             </span>
                           </div>
@@ -1392,7 +1413,7 @@ export default function AutoVerifyWizard({
                                 prev === currentItem.id ? null : currentItem.id
                               )
                             }
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                            className="inline-flex w-full sm:w-auto justify-center shrink-0 items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-3 py-1 font-sans text-xs font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
                           >
                             {isBodyExpanded ? (
                               <>
@@ -1496,16 +1517,35 @@ export default function AutoVerifyWizard({
                       {/* 뜻 비교 */}
                       <div className="space-y-4">
                         <div
-                          className={`p-3 rounded-lg border flex justify-between items-center ${
+                          className={`p-3 rounded-lg border space-y-2 ${
                             changes.meaning_ko
                               ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
                               : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
                           }`}
                         >
-                          <div className="flex-1">
-                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">한국어 뜻</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold">한국어 뜻</span>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {changes.meaning_ko && currentSelection && (
+                                <ApplyChangeToggle
+                                  checked={currentSelection.meaning_ko}
+                                  onChange={(checked) => setCurrentSelectionValue('meaning_ko', checked)}
+                                />
+                              )}
+                              <span
+                                className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                                  changes.meaning_ko
+                                    ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                                    : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+                                }`}
+                              >
+                                {changes.meaning_ko ? '교정됨' : '유지'}
+                              </span>
+                            </div>
+                          </div>
+                          <div>
                             {changes.meaning_ko ? (
-                              <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div>
                                   <span className="font-sans text-xs font-semibold text-red-600 dark:text-red-300">기존</span>
                                   <MeaningByPos meaning={original.meaning_ko} pos={original.pos} tone="removed" />
@@ -1519,36 +1559,38 @@ export default function AutoVerifyWizard({
                               <MeaningByPos meaning={original.meaning_ko} pos={original.pos} />
                             )}
                           </div>
-                          <div className="ml-2 flex items-center gap-2">
-                            {changes.meaning_ko && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.meaning_ko}
-                                onChange={(checked) => setCurrentSelectionValue('meaning_ko', checked)}
-                              />
-                            )}
-                            <span
-                              className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                                changes.meaning_ko
-                                  ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
-                                  : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
-                              }`}
-                            >
-                              {changes.meaning_ko ? '교정됨' : '유지'}
-                            </span>
-                          </div>
                         </div>
 
                         <div
-                          className={`p-3 rounded-lg border flex justify-between items-center ${
+                          className={`p-3 rounded-lg border space-y-2 ${
                             changes.meaning_en
                               ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/50'
                               : 'bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow border-editorial-border/80 dark:border-editorial-darkBorder'
                           }`}
                         >
-                          <div className="flex-1">
-                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold block">영어 뜻</span>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted font-semibold">영어 뜻</span>
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {changes.meaning_en && currentSelection && (
+                                <ApplyChangeToggle
+                                  checked={currentSelection.meaning_en}
+                                  onChange={(checked) => setCurrentSelectionValue('meaning_en', checked)}
+                                />
+                              )}
+                              <span
+                                className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
+                                  changes.meaning_en
+                                    ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
+                                    : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
+                                }`}
+                              >
+                                {changes.meaning_en ? '교정됨' : '유지'}
+                              </span>
+                            </div>
+                          </div>
+                          <div>
                             {changes.meaning_en ? (
-                              <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2">
+                              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                                 <div>
                                   <span className="font-sans text-xs font-semibold text-red-600 dark:text-red-300">기존</span>
                                   <MeaningByPos meaning={original.meaning_en} pos={original.pos} tone="removed" />
@@ -1561,23 +1603,6 @@ export default function AutoVerifyWizard({
                             ) : (
                               <MeaningByPos meaning={original.meaning_en} pos={original.pos} />
                             )}
-                          </div>
-                          <div className="ml-2 flex items-center gap-2">
-                            {changes.meaning_en && currentSelection && (
-                              <ApplyChangeToggle
-                                checked={currentSelection.meaning_en}
-                                onChange={(checked) => setCurrentSelectionValue('meaning_en', checked)}
-                              />
-                            )}
-                            <span
-                              className={`font-sans text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                                changes.meaning_en
-                                  ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300'
-                                  : 'border-transparent text-editorial-inkMuted dark:text-editorial-darkInkMuted'
-                              }`}
-                            >
-                              {changes.meaning_en ? '교정됨' : '유지'}
-                            </span>
                           </div>
                         </div>
                       </div>
@@ -1630,7 +1655,7 @@ export default function AutoVerifyWizard({
                     </div>
                   ) : (
                     /* Case B: 이상 없음 / 주의 요망 */
-                    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow p-5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder space-y-6">
+                    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow p-3.5 sm:p-5 rounded-lg border border-editorial-border dark:border-editorial-darkBorder space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <WordBodyReadOnlySection
                           original={original}
@@ -1666,12 +1691,12 @@ export default function AutoVerifyWizard({
 
         {/* Modal Footer (Action Buttons) */}
         {!isScanning && results.length > 0 && (
-          <div className="pt-4 border-t border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-center">
-            <div className="flex gap-2">
+          <div className="pt-3 sm:pt-4 border-t border-editorial-border dark:border-editorial-darkBorder flex flex-col gap-2 sm:gap-3 sm:flex-row sm:justify-between sm:items-center">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <button
                 disabled={currentWizardIndex === 0 || isBusy}
                 onClick={() => setCurrentWizardIndex((prev) => prev - 1)}
-                className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                className="justify-center px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-xs sm:text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 <ChevronLeft className="w-4 h-4" />
                 이전 카드
@@ -1679,14 +1704,14 @@ export default function AutoVerifyWizard({
               <button
                 disabled={currentWizardIndex === results.length - 1 || isBusy}
                 onClick={() => setCurrentWizardIndex((prev) => prev + 1)}
-                className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+                className="justify-center px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-editorial-border bg-editorial-surface text-editorial-inkMuted font-sans text-xs sm:text-sm font-semibold hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 flex items-center gap-1 transition-colors dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
               >
                 다음 카드
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {(() => {
                   const category = getResultCategory(currentItem);
                   const needsCorrectionApproval =
@@ -1699,28 +1724,28 @@ export default function AutoVerifyWizard({
                         <button
                           onClick={() => handleWizardAction('incomplete')}
                           disabled={isBusy}
-                          className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
+                          className="justify-center px-3 py-2 sm:px-4 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           미완료
                         </button>
                         <button
                           onClick={() => handleWizardAction('reject')}
                           disabled={isBusy}
-                          className="px-4 py-2 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60"
+                          className="justify-center px-3 py-2 sm:px-4 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/60"
                         >
                           반려완료
                         </button>
                         <button
                           onClick={reapproveWithSelectedChanges}
                           disabled={isBusy}
-                          className="px-4 py-2 rounded-full bg-editorial-secondaryBg hover:opacity-90 text-editorial-secondaryInk font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
+                          className="justify-center px-3 py-2 sm:px-4 rounded-full bg-editorial-secondaryBg hover:opacity-90 text-editorial-secondaryInk font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkSecondaryInk"
                         >
                           승인재검수
                         </button>
                         <button
                           onClick={approveWithSelectedChanges}
                           disabled={isBusy}
-                          className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                          className="justify-center px-3 py-2 sm:px-5 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           승인완료
                         </button>
@@ -1732,14 +1757,14 @@ export default function AutoVerifyWizard({
                         <button
                           onClick={() => handleWizardAction('hold')}
                           disabled={isBusy}
-                          className="px-5 py-2 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
+                          className="justify-center px-3 py-2 sm:px-5 rounded-full border border-editorial-border bg-editorial-surfaceLow hover:bg-editorial-surfaceMid text-editorial-ink font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceHigh dark:text-editorial-darkInk"
                         >
                           보류
                         </button>
                         <button
                           onClick={() => handleWizardAction('confirm')}
                           disabled={isBusy}
-                          className="px-5 py-2 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+                          className="justify-center px-3 py-2 sm:px-5 rounded-full bg-editorial-primary hover:bg-editorial-primaryHover text-white font-sans text-xs sm:text-sm font-semibold transition-colors disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
                         >
                           확인
                         </button>

@@ -649,7 +649,7 @@ export default function TwoStageGeneratorPanel({
               type="button"
               onClick={() => void handleRunOneClickPipeline()}
               disabled={isBusy || !categoryId}
-              className="inline-flex items-center gap-2 rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:hover:opacity-90"
             >
               {isBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -977,8 +977,8 @@ export default function TwoStageGeneratorPanel({
                       <span className="mt-2 w-6 shrink-0 font-mono text-xs font-bold tabular-nums text-editorial-primary dark:text-editorial-darkPrimary">
                         {idx + 1}.
                       </span>
-                      <div className="grid flex-1 grid-cols-1 gap-2 lg:grid-cols-3">
-                        <div className="flex items-center gap-1.5 lg:col-span-3">
+                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 lg:grid-cols-3">
+                        <div className="flex flex-wrap items-center gap-1.5 lg:col-span-3">
                           {stage1Data.type === 'conversation' && stage1Data.speakers && (
                             <select
                               value={item.speaker || stage1Data.speakers[0]?.key || ''}
@@ -997,7 +997,7 @@ export default function TwoStageGeneratorPanel({
                             value={item.sentence}
                             onChange={(e) => updateStage1Item(idx, { sentence: e.target.value })}
                             placeholder="일본어 문장 (필수)"
-                            className={`w-full rounded-md border bg-editorial-surface px-3 py-1.5 font-jp text-sm font-semibold text-editorial-ink outline-none focus:border-editorial-primary dark:bg-editorial-darkSurface dark:text-editorial-darkInk ${
+                            className={`min-w-0 flex-1 basis-48 rounded-md border bg-editorial-surface px-3 py-1.5 font-jp text-sm font-semibold text-editorial-ink outline-none focus:border-editorial-primary dark:bg-editorial-darkSurface dark:text-editorial-darkInk ${
                               missingSentence
                                 ? 'border-amber-400 dark:border-amber-700'
                                 : 'border-editorial-border dark:border-editorial-darkBorder'
@@ -1058,7 +1058,7 @@ export default function TwoStageGeneratorPanel({
               type="button"
               onClick={() => void handleRunStage2Only()}
               disabled={isBusy || stage1IncompleteCount > 0}
-              className="inline-flex items-center gap-2 rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-editorial-primary px-6 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
             >
               {runningStep === 'stage2' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1145,14 +1145,14 @@ export default function TwoStageGeneratorPanel({
               return (
                 <div
                   key={idx}
-                  className={`space-y-2.5 rounded-lg border p-4 ${
+                  className={`space-y-2.5 rounded-lg border p-3.5 sm:p-4 ${
                     hasError
                       ? 'border-red-200 bg-red-50/35 dark:border-red-900/50 dark:bg-red-950/20'
                       : 'border-editorial-border bg-editorial-surfaceLow/50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow'
                   }`}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-bold tabular-nums text-editorial-primary dark:text-editorial-darkPrimary">
                           #{idx + 1}
@@ -1176,7 +1176,7 @@ export default function TwoStageGeneratorPanel({
                           rubyTokens={item.ruby_tokens}
                           showFuriganaOverride={true}
                           showRomajiOverride={false}
-                          className="text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk"
+                          className="break-words text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk"
                         />
                       </div>
                       <p className="font-sans text-xs text-editorial-inkMuted dark:text-editorial-darkInkMuted">
@@ -1271,12 +1271,12 @@ export default function TwoStageGeneratorPanel({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-editorial-border pt-4 dark:border-editorial-darkBorder">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-end gap-2 border-t border-editorial-border pt-4 dark:border-editorial-darkBorder">
             <button
               type="button"
               onClick={() => void handleSave(false)}
               disabled={isBusy}
-              className="inline-flex items-center gap-2 rounded-full border border-editorial-border bg-editorial-surface px-5 py-2.5 font-sans text-sm font-semibold text-editorial-ink transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-editorial-border bg-editorial-surface px-5 py-2.5 font-sans text-sm font-semibold text-editorial-ink transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInk"
             >
               {runningStep === 'saving' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -1289,7 +1289,7 @@ export default function TwoStageGeneratorPanel({
               type="button"
               onClick={() => void handleSave(true)}
               disabled={isBusy}
-              className="inline-flex items-center gap-2 rounded-full bg-editorial-primary px-5 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full bg-editorial-primary px-5 py-2.5 font-sans text-sm font-semibold text-white transition-colors hover:bg-editorial-primaryHover disabled:opacity-50 dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk"
             >
               {runningStep === 'saving' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

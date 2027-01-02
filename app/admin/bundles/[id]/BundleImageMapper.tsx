@@ -144,7 +144,7 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
   };
 
   return (
-    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-6 md:p-8 space-y-6">
+    <div className="bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceLow rounded-lg border border-editorial-border dark:border-editorial-darkBorder p-4 sm:p-6 md:p-8 space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <h3 className="font-editorial text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk flex items-center gap-2">
           <ImageIcon className="w-5 h-5 text-editorial-primary dark:text-editorial-darkPrimary" />
@@ -176,7 +176,8 @@ export default function BundleImageMapper({ items, onItemsUpdate, uploadFolder =
                 <div className="absolute top-2 right-2 z-20 flex gap-1">
                   <button 
                     onClick={(e) => { e.stopPropagation(); handleDeleteImage(url); }}
-                    className="p-1.5 bg-editorial-ink/60 hover:bg-red-500 text-white rounded-md backdrop-blur-sm transition-all opacity-0 group-hover:opacity-100 lg:opacity-100"
+                    aria-label="이미지 삭제"
+                    className="p-1.5 bg-editorial-ink/70 hover:bg-red-500 text-white rounded-md backdrop-blur-sm transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

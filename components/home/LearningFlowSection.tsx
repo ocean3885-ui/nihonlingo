@@ -1,11 +1,27 @@
 import Link from 'next/link';
-import { ArrowRight, Headphones, PenLine, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
+import { CharacterAsset } from '@/components/assets';
+import type { CharacterAssetName } from '@/lib/assets/character-assets';
 
 interface LearningFlowSectionProps {
   lang?: 'ko' | 'en';
 }
 
-const translations = {
+const translations: Record<
+  'ko' | 'en',
+  {
+    title: string;
+    subtitle: string;
+    learnLink: string;
+    bundlesLink: string;
+    steps: Array<{
+      num: string;
+      asset: CharacterAssetName;
+      title: string;
+      description: string;
+    }>;
+  }
+> = {
   ko: {
     title: '매일 5분, 3단계 일본어 학습 루틴',
     subtitle: '듣고, 조립하고, 잊기 전에 다시 꺼내는 흐름으로 자연스럽게 익힙니다.',
@@ -14,21 +30,21 @@ const translations = {
     steps: [
       {
         num: '01',
-        icon: Headphones,
+        asset: 'nikoStudy',
         title: '듣고 구조 파악',
         description:
           '원어민 음성(0.9x/1.0x)과 후리가나·로마자로 문장의 호흡과 어순을 먼저 익힙니다.',
       },
       {
         num: '02',
-        icon: PenLine,
+        asset: 'nikoWriting',
         title: '직접 조립하고 풀기',
         description:
           '퀴즈, 어절 배열, 문맥 빈칸, 가나 철자 연습으로 눈이 아닌 손과 입으로 체화합니다.',
       },
       {
         num: '03',
-        icon: RotateCcw,
+        asset: 'nikoStreak',
         title: '잊기 전 스마트 복습',
         description:
           '숙련도가 낮은 문장과 단어만 자동으로 모아 짧은 복습 루틴을 이어갑니다.',
@@ -43,21 +59,21 @@ const translations = {
     steps: [
       {
         num: '01',
-        icon: Headphones,
+        asset: 'nikoStudy',
         title: 'Listen & grasp structure',
         description:
           'Start with native audio (0.9x/1.0x), furigana, and romaji to feel how each sentence flows.',
       },
       {
         num: '02',
-        icon: PenLine,
+        asset: 'nikoWriting',
         title: 'Build & practice actively',
         description:
           'Lock in expressions through quizzes, chunk ordering, fill-in-the-blank, and kana spelling.',
       },
       {
         num: '03',
-        icon: RotateCcw,
+        asset: 'nikoStreak',
         title: 'Review before forgetting',
         description:
           'Automatically bring back lower-proficiency sentences and words for focused daily review.',
@@ -104,32 +120,33 @@ export default function LearningFlowSection({ lang = 'ko' }: LearningFlowSection
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {t.steps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <div
-                key={step.num}
-                className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface flex flex-col gap-3"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-editorial-secondaryBg text-editorial-primary dark:bg-editorial-darkSecondaryBg dark:text-editorial-darkPrimary">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <span className="font-mono text-xs font-semibold text-editorial-inkMuted/70 dark:text-editorial-darkInkMuted/70 tabular-nums">
-                    {step.num}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-1">
-                  <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk break-keep">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted break-keep">
-                    {step.description}
-                  </p>
-                </div>
+          {t.steps.map((step) => (
+            <div
+              key={step.num}
+              className="rounded-lg border border-editorial-border bg-editorial-surface p-5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface flex flex-col gap-3"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <CharacterAsset
+                  name={step.asset}
+                  alt=""
+                  size={72}
+                  unoptimized
+                  className="!h-16 !w-16 sm:!h-[72px] sm:!w-[72px] rounded-2xl bg-editorial-surfaceLow dark:bg-editorial-darkSurfaceHigh/80 border border-editorial-border/60 dark:border-editorial-darkBorder/70 p-1.5"
+                />
+                <span className="font-mono text-xs font-semibold text-editorial-inkMuted/70 dark:text-editorial-darkInkMuted/70 tabular-nums">
+                  {step.num}
+                </span>
               </div>
-            );
-          })}
+              <div className="flex flex-col gap-1">
+                <h3 className="font-editorial text-base sm:text-lg font-semibold text-editorial-ink dark:text-editorial-darkInk break-keep">
+                  {step.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-editorial-inkMuted dark:text-editorial-darkInkMuted break-keep">
+                  {step.description}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>

@@ -119,6 +119,46 @@ export const characterAssets = {
     path: '/assets/characters/welcomehalf.webp',
     alt: 'Welcomehalf',
   },
+  nikoAchievement: {
+    fileName: 'niko-achievement.webp',
+    path: '/assets/characters/niko-achievement.webp',
+    alt: 'Niko Achievement',
+  },
+  nikoCorrect: {
+    fileName: 'niko-correct.webp',
+    path: '/assets/characters/niko-correct.webp',
+    alt: 'Niko Correct',
+  },
+  nikoIncorrect: {
+    fileName: 'niko-incorrect.webp',
+    path: '/assets/characters/niko-incorrect.webp',
+    alt: 'Niko Incorrect',
+  },
+  nikoStreak: {
+    fileName: 'niko-streak.webp',
+    path: '/assets/characters/niko-streak.webp',
+    alt: 'Niko Streak',
+  },
+  nikoStudy: {
+    fileName: 'niko-study.webp',
+    path: '/assets/characters/niko-study.webp',
+    alt: 'Niko Study',
+  },
+  nikoThinking: {
+    fileName: 'niko-thinking.webp',
+    path: '/assets/characters/niko-thinking.webp',
+    alt: 'Niko Thinking',
+  },
+  nikoWelcome: {
+    fileName: 'niko-welcome.webp',
+    path: '/assets/characters/niko-welcome.webp',
+    alt: 'Niko Welcome',
+  },
+  nikoWriting: {
+    fileName: 'niko-writing.webp',
+    path: '/assets/characters/niko-writing.webp',
+    alt: 'Niko Writing',
+  },
 } as const;
 
 export type CharacterAssetName = keyof typeof characterAssets;

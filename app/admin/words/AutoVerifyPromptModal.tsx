@@ -76,14 +76,14 @@ export default function AutoVerifyPromptModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-editorial-ink/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-editorial-ink/60 p-2 sm:p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="auto-verify-prompt-modal-title"
         className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-editorial-border bg-editorial-surface shadow-2xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-editorial-border bg-editorial-surfaceLow px-5 py-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-editorial-border bg-editorial-surfaceLow px-4 py-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6 sm:py-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3
@@ -117,7 +117,7 @@ export default function AutoVerifyPromptModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-5 sm:p-6">
+        <div className="flex-1 space-y-3 overflow-y-auto p-4 sm:p-6">
           <div className="rounded-lg border border-editorial-border/80 bg-editorial-surfaceLow/80 p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow">
             <p className="mb-2 font-sans text-xs font-semibold text-editorial-inkMuted dark:text-editorial-darkInkMuted">
               치환 변수 (클릭하면 복사)
@@ -159,7 +159,7 @@ export default function AutoVerifyPromptModal({
             }}
             spellCheck={false}
             aria-label="자동 검수 프롬프트 내용"
-            className="h-[420px] w-full resize-none rounded-lg border border-editorial-border bg-editorial-darkSurfaceLowest p-4 font-mono text-xs leading-relaxed text-editorial-darkInk outline-none transition-colors focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 sm:text-[13px]"
+            className="h-[240px] sm:h-[420px] w-full resize-none rounded-lg border border-editorial-border bg-editorial-darkSurfaceLowest p-4 font-mono text-xs leading-relaxed text-editorial-darkInk outline-none transition-colors focus:border-editorial-primary focus:ring-2 focus:ring-editorial-secondaryBg/70 dark:border-editorial-darkBorder dark:focus:border-editorial-darkPrimary dark:focus:ring-editorial-darkSecondaryBg/50 sm:text-[13px]"
           />
 
           {error && (
@@ -169,7 +169,7 @@ export default function AutoVerifyPromptModal({
           )}
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-editorial-border bg-editorial-surface px-5 py-4 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-col gap-2 border-t border-editorial-border bg-editorial-surface px-4 py-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurface sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

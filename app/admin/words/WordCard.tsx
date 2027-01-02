@@ -89,11 +89,12 @@ export default function WordCard({ word, deleting, onDelete }: WordCardProps) {
         </div>
       </Link>
 
-      <div className="absolute right-3 top-3 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute right-3 top-3 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
         <button
           type="button"
           onClick={() => onDelete(word.id)}
           disabled={deleting}
+          aria-label="단어 삭제"
           className="rounded-lg p-1.5 text-editorial-inkMuted transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50 dark:text-editorial-darkInkMuted dark:hover:bg-red-950/40 dark:hover:text-red-300"
           title="삭제"
         >

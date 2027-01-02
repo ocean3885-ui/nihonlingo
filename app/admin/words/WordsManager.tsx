@@ -138,11 +138,11 @@ export default function WordsManager({
   };
 
   return (
-    <div className="md:ml-64 p-4 md:p-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
+    <div className="md:ml-64 p-4 pb-24 md:p-8 md:pb-8 pt-20 md:pt-8 bg-editorial-bg dark:bg-editorial-darkBg text-editorial-ink dark:text-editorial-darkInk min-h-[calc(100vh-5rem)] transition-colors duration-300">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-6">
           <div>
-            <h1 className="font-editorial text-3xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">단어 관리</h1>
+            <h1 className="font-editorial text-2xl sm:text-3xl font-semibold tracking-tight text-editorial-ink dark:text-editorial-darkInk">단어 관리</h1>
             <p className="font-sans text-editorial-inkMuted dark:text-editorial-darkInkMuted mt-1">학습할 단어를 관리합니다.</p>
           </div>
         </div>
@@ -232,11 +232,11 @@ export default function WordsManager({
         )}
 
         {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-2 mt-8">
+          <div className="flex flex-wrap justify-center items-center gap-1.5 sm:gap-2 mt-8">
             <button
               onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
               disabled={currentPage === 1}
-              className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-xs sm:text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
             >
               이전
             </button>
@@ -254,7 +254,7 @@ export default function WordsManager({
                   <button
                     key={pageNum}
                     onClick={() => setCurrentPage(pageNum)}
-                    className={`w-10 h-10 flex items-center justify-center rounded-full font-mono text-sm font-semibold tabular-nums transition-colors ${currentPage === pageNum
+                    className={`w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full font-mono text-xs sm:text-sm font-semibold tabular-nums transition-colors ${currentPage === pageNum
                         ? 'bg-editorial-primary text-white border border-editorial-primary dark:bg-editorial-darkPrimary dark:text-editorial-darkPrimaryInk dark:border-editorial-darkPrimary'
                         : 'text-editorial-inkMuted bg-editorial-surface border border-editorial-border hover:border-editorial-primary hover:text-editorial-primary dark:text-editorial-darkInkMuted dark:bg-editorial-darkSurface dark:border-editorial-darkBorder dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary'
                       }`}
@@ -267,7 +267,7 @@ export default function WordsManager({
             <button
               onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full border border-editorial-border bg-editorial-surface font-sans text-xs sm:text-sm font-semibold text-editorial-inkMuted transition-colors hover:border-editorial-primary hover:text-editorial-primary disabled:opacity-50 disabled:cursor-not-allowed dark:border-editorial-darkBorder dark:bg-editorial-darkSurface dark:text-editorial-darkInkMuted dark:hover:border-editorial-darkPrimary dark:hover:text-editorial-darkPrimary"
             >
               다음
             </button>
@@ -282,7 +282,7 @@ export default function WordsManager({
       </div>
 
       {isAutoVerifyModelModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-editorial-ink/50 px-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-editorial-ink/50 px-3 sm:px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-lg border border-editorial-border bg-editorial-surface p-5 shadow-xl dark:border-editorial-darkBorder dark:bg-editorial-darkSurface">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>

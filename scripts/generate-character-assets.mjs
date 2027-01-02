@@ -134,7 +134,7 @@ function appendManifestEntries(manifest, assets) {
     throw new Error(`Could not find manifest insertion point in ${MANIFEST_PATH}.`);
   }
 
-  const insert = `${assets.map(createManifestEntry).join('\n')}\n`;
+  const insert = `\n${assets.map(createManifestEntry).join('\n')}`;
   return `${manifest.slice(0, markerIndex)}${insert}${manifest.slice(markerIndex)}`;
 }
 

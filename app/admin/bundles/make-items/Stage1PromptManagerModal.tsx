@@ -218,7 +218,7 @@ export default function Stage1PromptManagerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-editorial-ink/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-editorial-ink/60 p-2 sm:p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"
@@ -255,9 +255,9 @@ export default function Stage1PromptManagerModal({
         </div>
 
         {/* Body */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[260px_1fr]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:grid md:grid-cols-[260px_1fr] md:overflow-hidden">
           {/* Left preset list */}
-          <aside className="flex flex-col border-b border-editorial-border bg-editorial-surfaceLow/60 p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow md:border-b-0 md:border-r md:overflow-y-auto">
+          <aside className="flex shrink-0 max-h-44 flex-col overflow-y-auto border-b border-editorial-border bg-editorial-surfaceLow/60 p-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow md:max-h-none md:border-b-0 md:border-r md:overflow-y-auto">
             <button
               type="button"
               onClick={() => selectEditorItem('new')}
@@ -333,7 +333,7 @@ export default function Stage1PromptManagerModal({
           </aside>
 
           {/* Right editor */}
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-5 space-y-3">
+          <div className="flex flex-1 flex-col p-4 sm:p-5 space-y-3 md:min-h-0 md:overflow-y-auto">
             {error && (
               <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 font-sans text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/25 dark:text-red-300">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -394,7 +394,7 @@ export default function Stage1PromptManagerModal({
                     key={item.token}
                     type="button"
                     onClick={() => void insertToken(item.token)}
-                    className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-2.5 py-0.5 text-[11px] transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
+                    className="inline-flex items-center gap-1 rounded-full border border-editorial-border bg-editorial-surface px-2.5 py-1 text-[11px] transition-colors hover:border-editorial-primary hover:text-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurface"
                   >
                     <code className="font-mono font-semibold text-editorial-ink dark:text-editorial-darkInk">
                       {copiedToken === item.token ? '완료!' : item.token}
@@ -425,7 +425,7 @@ export default function Stage1PromptManagerModal({
                 setError(null);
               }}
               spellCheck={false}
-              className={`min-h-[300px] flex-1 w-full resize-y rounded-lg border p-3.5 font-mono text-xs leading-relaxed outline-none ${
+              className={`min-h-[220px] sm:min-h-[300px] flex-1 w-full resize-y rounded-lg border p-3.5 font-mono text-xs leading-relaxed outline-none ${
                 isViewingDefault
                   ? 'border-editorial-border/70 bg-editorial-surfaceLow text-editorial-inkMuted dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInkMuted'
                   : 'border-editorial-border bg-editorial-surface text-editorial-ink focus:border-editorial-primary dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLowest dark:text-editorial-darkInk'
@@ -435,7 +435,7 @@ export default function Stage1PromptManagerModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-editorial-border bg-editorial-surfaceLow px-5 py-3.5 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-editorial-border bg-editorial-surfaceLow px-4 py-3 dark:border-editorial-darkBorder dark:bg-editorial-darkSurfaceLow sm:px-6 sm:py-3.5">
           <div className="flex items-center gap-2">
             {!isViewingDefault && !isCreatingNew && (
               <>
